@@ -1,0 +1,84 @@
+# Registro de Decisões (ADR)
+
+> Revisão 2 — 2026-12-21. Incorpora a auditoria `docs/AUDIT_PLANNING.md` e as respostas do usuário.
+> Status possíveis: **Aceita** (aprovada pelo usuário) · **Aceita (técnica)** (detalhe técnico derivado de uma decisão aceita, sem escolha nova do usuário) · **Proposta** (aguarda aprovação).
+
+---
+
+## ADR-001 — Motor/tecnologia do jogo
+- **Status:** **Aceita** — 2026-12-21
+- **Contexto:** RPG 2D com mapa explorável (tilemap), Web/PWA + Android, custo zero, desenvolvedor com experiência prévia em programação. O usuário cogitou inicialmente Kotlin + Compose (citado na conversa inicial com o coordenador; não era requisito).
+- **Opções:** Godot 4 (GDScript) · Flutter + Flame · Kotlin + Compose / Compose Multiplatform Web · Godot com C# (descartada: sem export Web no Godot 4).
+- **Decisão:** **Godot 4.8.x** (estável desde 10/12/2026, edição padrão — não a .NET), GDScript, renderer *Compatibility*, export Web **single-threaded** com PWA. Versão fixada; não atualizar no meio de um módulo.
+- **Justificativa:** tilemap/colisão/câmera nativos; um projeto gera Web e Android; single-threaded dispensa SharedArrayBuffer/COOP/COEP (funciona em hospedagem estática e no Safari iOS); GDScript parecido com Python.
+- **Critério de reversão:** se o spike do Módulo 1 falhar no Safari iOS (tela preta, travamento ou < 20 FPS na cena de teste) sem solução em 2 sessões de trabalho → reavaliar com **Flutter + Flame**.
+
+## ADR-002 — Backend
+- **Status:** **Aceita** — 2026-12-21
+- **Decisão:** **Supabase Free**. Desenvolvimento e testes com **Supabase CLI local (Docker Desktop)**; projeto na nuvem usado como **staging/produção** (`reinos-prod`; um segundo projeto de nuvem `reinos-staging` é opcional — limite Free: 2 projetos ativos).
+- **Justificativa:** pontuação derivada no servidor e ranking via SQL; Firebase Spark não tem Cloud Functions nem agregação no servidor; VPS grátis sem cartão é rara.
+- **Consequências:** pausa por inatividade no Free (ver ADR-011); dependência de fornecedor mitigada por Postgres portável.
+
+## ADR-003 — Anti-trapaça no ranking
+- **Status:** **Aceita (técnica)** — 2026-12-21 (revisada após auditoria M4)
+- **Decisão:** o cliente envia *respostas*, nunca pontos. RPC **em lote** `submit_answers(items)` (até 25 itens) valida contra `private.challenge_keys` e grava `completions` uma vez por desafio. Ranking = soma no servidor. **Sem bônus de 1ª tentativa no MVP** (tentativas offline não chegam ao servidor, o bônus seria sem sentido). Heurísticas de trapaça só **marcam** (`flagged`) para revisão manual, nunca punem automaticamente, e ignoram envios em lote de fila offline.
+- **Limitação aceita:** as respostas estão no pacote do jogo (necessário offline). Teto de pontos = soma dos desafios.
+- `command_sequence` fica `ranked = false` no MVP.
+
+## ADR-004 — Autenticação e recuperação de conta
+- **Status:** **Aceita** — 2026-12-21
+- **Contexto:** o SMTP embutido do Supabase só entrega para membros da equipe do projeto e tem limite de 2 e-mails/h; SMTP próprio com domínio custa dinheiro.
+- **Decisão:** convidado local + conta **e-mail + senha**, **sem SMTP no MVP** (confirmação de e-mail desativada; o e-mail é só identificador de login e não é verificado). Recuperação por **código de recuperação** exibido uma única vez no cadastro, guardado no servidor apenas como **hash** (bcrypt via `pgcrypto`), regenerável quando logado. Fluxo e limites em SECURITY.md §4.
+- **Implementação:** a troca de senha via código exige a API administrativa do Auth → **Supabase Edge Function** `recover-account` (chave secreta só no ambiente da função, nunca no cliente/repo).
+- **Alternativa registrada (não adotada):** login por apelido + senha com e-mail sintético interno (zero e-mail coletado). Reavaliar se a análise do ECA Digital recomendar minimizar ainda mais.
+- **Futuro:** OAuth Google/GitHub; SMTP gratuito (Gmail dedicado com senha de app) se a recuperação por código gerar suporte demais.
+
+## ADR-005 — Hospedagem Web e distribuição Android
+- **Status:** **Aceita** — 2026-12-21
+- **Decisão:**
+  1. **Web/PWA é o canal principal em todas as plataformas**, inclusive Android (Chrome → "Instalar app").
+  2. Hospedagem: **GitHub Pages** com repositório **público**.
+  3. **APK é secundário:** apenas para testes do desenvolvedor, instalado via **ADB** (fora do escopo da verificação de desenvolvedor do Android).
+  4. **[PROPOSTA — aguardando decisão do usuário; itens 1–3 aceitos]** Para evitar origem compartilhada (auditoria M10), publicar a partir de uma **organização GitHub gratuita dedicada** ao jogo (URL `https://<org>.github.io/`). Alternativa sem organização: publicar pela conta pessoal e não hospedar nenhum outro site Pages nessa conta. Não é pré-requisito do Módulo 0 nem do Módulo 1.
+- **Risco documentado (não adotado agora):** *Android developer verification* em vigor no Brasil desde 30/09/2026 para dispositivos certificados; expansão global prevista para 2027. Opções futuras para distribuir APK a alunos: conta de **distribuição limitada** (grátis, até 50 aparelhos; confirmar se o perfil de pagamentos do Google exige cartão) ou conta completa (**US$ 25**, viola o orçamento — só com decisão explícita do usuário). Ver R7.
+
+## ADR-006 — Formato do conteúdo
+- **Status:** **Aceita (técnica)**
+- **Decisão:** JSON por região em `game/content/pt_BR/`, `schema_version`, IDs estáveis/imutáveis, linter automático; seed de respostas do servidor gerado do mesmo JSON.
+
+## ADR-007 — Diálogos
+- **Status:** **Aceita (técnica)**
+- **Decisão:** sistema próprio mínimo em JSON (linear + condição por flag + ações). Dialogic avaliado no futuro.
+
+## ADR-008 — Arte e áudio
+- **Status:** **Aceita (técnica)**
+- **Decisão:** Kenney (CC0) como base visual única 16×16, fontes OFL com acentos, áudio CC0; registro obrigatório em `assets/LICENSES.md`.
+
+## ADR-009 — Desafios sem digitação
+- **Status:** **Aceita** (o usuário aceitou formatos sem execução)
+- **Decisão:** todos os desafios por toque/arraste.
+
+## ADR-010 — Escopo do MVP e tom
+- **Status:** **Aceita** — 2026-12-21
+- **Decisão:** MVP = **Lógica + Python**. C# e Kotlin em versões futuras. Tom da história **épico**. Nome **provisório**: "Reinos do Código" (definitivo a decidir).
+
+## ADR-011 — Disponibilidade e backup do Supabase Free
+- **Status:** **Aceita (técnica)** — 2026-12-21
+- **Decisão:** RPC `ping()` **grava** um heartbeat; workflow agendado do GitHub Actions a cada 3 dias usando só a chave publishable. Como o GitHub desativa workflows agendados após **60 dias sem atividade** no repositório público, há um checklist de "volta às aulas" (verificar painel, restaurar projeto pausado, reativar workflow). Backup: `supabase db dump` **manual mensal para a máquina do usuário**, compactado com senha, **nunca** no repositório nem em artifacts do Actions (contém dados pessoais). Restauração testada no Supabase local.
+
+## ADR-012 — Idade mínima e ECA Digital
+- **Status:** **Aceita** — 2026-12-21
+- **Decisão:** público **13+**. Conta na nuvem permitida a partir de 13 anos com: faixa etária declarada (13–15, 16–17, 18+ — sem data de nascimento), **ciência/consentimento do responsável para 13–17** (mecanismo a validar no texto oficial do ECA Digital — SECURITY.md §7), ranking **opt-in desmarcado**, sem chat/mensagens, sem publicidade, sem perfilamento, sem loot boxes, apelido moderado. Convidado (sem dados no servidor) sempre disponível.
+
+---
+
+## Divergências com o Auditor (AUDIT_PLANNING.md)
+
+| Achado | Recomendação do Auditor | O que foi feito | Justificativa |
+|---|---|---|---|
+| A3 | Considerar conta/ranking só 18+ (ou 16+) e menores como convidados | **Mantido 13+** com salvaguardas (ADR-012) | Decisão explícita do usuário. Riscos mitigados por dados mínimos, opt-in, ciência do responsável e revisão do texto oficial antes do Módulo 9b (bloqueante) |
+| M8 | Incluir 3–5 desafios de amostra de C# e Kotlin no MVP | **Parcial:** sem conteúdo jogável de C#/Kotlin; incluídas **fixtures de teste** (não distribuídas) de C# e Kotlin para validar formato, linter e tokenização | O usuário confirmou MVP = Lógica + Python; as fixtures cobrem o risco técnico apontado (chaves, `;`, indentação) sem custo de conteúdo |
+| M10 | Conta/organização dedicada ou Cloudflare Pages | **Organização GitHub dedicada** (gratuita) mantendo GitHub Pages | Usuário escolheu GitHub Pages público; organização resolve a origem compartilhada sem trocar de provedor |
+| A1 | Opções (a) Brevo, (b) Gmail dedicado, (c) código de recuperação | **(c)**, por decisão do usuário; (b) registrada como futuro | Zero dependência de e-mail e de terceiro adicional na política |
+| C1 | Conta de distribuição limitada para o APK | **Não adotada agora**; APK só via ADB | Usuário decidiu Web/PWA como canal principal; opção mantida como futura |
+| B2 | Confirmar ou remover a preferência por Kotlin | **Mantida**, com a fonte indicada | A preferência foi registrada na conversa inicial com o coordenador |

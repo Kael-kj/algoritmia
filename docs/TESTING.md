@@ -1,0 +1,134 @@
+# Plano de Testes
+
+> Revisão 2 — 2026-12-21.
+
+## 1. Estratégia
+
+| Nível | Ferramenta | Onde roda |
+|---|---|---|
+| Unitário (lógica pura) | **GUT** (MIT). Compatibilidade com o Godot 4.8 confirmada no M1; alternativa: gdUnit4 | Editor e CI headless |
+| Linter de conteúdo | `content_linter.gd` headless | Local e CI |
+| Backend SQL (RLS, grants, RPC) | **pgTAP** via `supabase test db` no **Supabase local (Docker)** | Local. No CI do repositório público é opcional (Docker no runner, sem segredos) |
+| Edge Functions | `supabase functions serve` + scripts de teste (Deno test ou `curl`/PowerShell) contra o **local** | Local |
+| Integração | Cenas em GUT | Local e CI |
+| Manual | Checklists abaixo | Android real, **iPhone do usuário**, desktop |
+
+**Regras para os testes:**
+- Os testes **nunca** rodam contra `reinos-prod`.
+- As contas de teste A/B são criadas pelo próprio seed local.
+- **Cobertura obrigatória:** validadores, simulador, linter, tokenizador, outbox, `save_migrator` e `DialogueRunner`.
+
+## 2. Validadores (unitários)
+
+Para cada tipo de desafio:
+- resposta certa;
+- cada alternativa errada;
+- entrada malformada (nula, tipo errado, ids inexistentes, número errado de lacunas), que retorna `false` sem lançar erro;
+- `alternatives` em `order_lines`;
+- `find_bug` com e sem `fix`.
+
+**Paridade cliente/servidor:** o arquivo `tests/vectors/answers.json` é usado pelo GUT **e** pelo pgTAP. Validador local e `submit_answers` precisam concordar em 100% dos vetores.
+
+**`CommandSim`:**
+- vetores de grade (grade + programa → resultado esperado);
+- programa vazio;
+- laço infinito (para no limite de passos);
+- colisão com parede.
+
+## 3. Linter de conteúdo
+
+Casos que o linter deve rejeitar:
+- ID duplicado ou fora do padrão;
+- tipo de desafio desconhecido;
+- `answer` inexistente entre as opções;
+- número de lacunas diferente do número de tokens;
+- diálogo referenciando desafio inexistente;
+- `points` fora da tabela de dificuldade;
+- texto vazio;
+- `schema_version` ausente.
+
+Além disso:
+- **Fixtures de C# e Kotlin** (chaves, `;`, `val`/`var`, indentação) devem passar no linter e no tokenizador.
+- Correspondência 1:1 entre o conteúdo e o `seed.sql` gerado.
+
+## 4. Manuais em dispositivo
+
+### 4.1 Android (PWA no Chrome = canal principal; APK via ADB = desenvolvimento)
+- [ ] PWA: abrir a URL, "Instalar app", abrir pelo ícone, jogar offline após o 1º carregamento.
+- [ ] APK: `adb install`/one-click deploy abre sem crash; `adb install -r` mantém o progresso.
+- [ ] Movimento, colisões, transições; diálogos; todos os tipos de desafio com o dedo.
+- [ ] Minimizar e voltar; fechar e reabrir mantém o progresso.
+- [ ] Modo avião → jogar → reconectar → sincroniza.
+- [ ] FPS ≥ 30; memória anotada. Se o usuário indicar um modelo fraco de referência, testar nele ou em emulador com pouca RAM.
+
+### 4.2 Safari iPhone (aba e "Adicionar à Tela de Início")
+- [ ] Carregamento: tempo e tamanho anotados (4G e Wi-Fi); versão do iOS registrada.
+- [ ] Renderização correta (sem tela preta); ≥ 30 FPS. Jogar 15 min contínuos sem crash nem **perda de contexto WebGL**.
+- [ ] Áudio após o 1º toque, sem estalos graves.
+- [ ] Toque e arraste sem zoom ou rolagem acidental; áreas seguras (notch).
+- [ ] Teclado virtual no login, ou fallback HTML.
+- [ ] Persistência após fechar o Safari. Atenção: o Safari pode apagar dados de sites não visitados por ~7 dias. O jogo deve avisar o convidado de que criar uma conta protege o progresso.
+- [ ] PWA instalado: tela cheia e funcionamento offline.
+- [ ] **Atualização:** publicar uma versão nova → o PWA instalado mostra "Atualizar" e carrega a nova versão.
+
+### 4.3 Desktop
+- [ ] Teclado (WASD/setas, Enter); redimensionar a janela.
+
+## 5. Segurança do backend (Supabase local)
+
+Identidades usadas nos testes:
+- **anônimo:** só a `sb_publishable`;
+- **A** e **B:** usuários autenticados;
+- **B_menor:** faixa etária 13–15.
+
+| # | Caso | Esperado |
+|---|---|---|
+| S1 | Anônimo acessa qualquer tabela via `/rest/v1/<tabela>` | Negado (sem grant) |
+| S2 | A acessa tabelas diretamente (`/rest/v1/completions` etc.) | Negado (sem grant). Dados só via RPC, que filtra por `auth.uid()` |
+| S3 | A tenta `insert`/`update` direto em `completions`, `profiles` ou `save_states` | Negado |
+| S4 | Qualquer um tenta acessar o schema `private` | Negado / não exposto |
+| S5 | `submit_answers` com resposta errada | Sem `completion`; registra `attempt` |
+| S6 | Resposta certa enviada 2× (no mesmo lote e em lotes diferentes) | Pontos contados uma vez |
+| S7 | `challenge_id` inexistente ou `ranked=false` | Item rejeitado ou 0 pontos; o resto do lote segue |
+| S8 | Lote com > 25 itens; > 120 itens/hora; > 6 lotes/min | Erro de taxa claro, com código próprio |
+| S9 | Apelido com palavrão (incluindo leetspeak), caracteres inválidos ou duplicado sem diferenciar maiúsculas | Rejeitado |
+| S10 | `get_leaderboard` | Só apelido e pontos; sem id e sem e-mail |
+| S11 | `delete-account` por A | Dados de A removidos; B intacto; A não consegue mais logar |
+| S12 | `upsert_save` > 64 KB | Rejeitado |
+| S13 | Funções `SECURITY DEFINER` com `search_path` fixo; `EXECUTE` revogado de `public`/`anon` (exceto `ping`) | Conferido por consulta ao catálogo |
+| S14 | Usuário sem opt-in, ou banido, consulta o ranking | Não aparece no ranking |
+| S15 | JWT antigo de A após a exclusão chama RPCs | Erro; nada é recriado |
+| S16 | Lote de 25 conclusões válidas de uma vez (sync offline) | Aceito, sem `flagged` |
+| S17 | `recover-account` com código certo | Senha trocada; sessões antigas revogadas; novo código emitido; o código antigo não funciona mais |
+| S18 | `recover-account` com código errado 5× | Bloqueio temporário (`locked_until`); resposta genérica igual para e-mail inexistente |
+| S19 | `recover-account` > 10 tentativas/hora do mesmo IP | Erro de taxa |
+| S20 | `regenerate_recovery_code` | O código anterior é invalidado |
+| S21 | Nenhum código ou hash aparece em resposta de RPC ou em logs | Conferido |
+| S22 | `ping` por anônimo | Grava o heartbeat; não expõe dados |
+| S23 | Menor sem `guardian_ack` em `create_profile` | Rejeitado |
+| S24 | Faixa etária < 13 | Rejeitado |
+
+## 6. Checklist LGPD / ECA Digital (Módulo 9b)
+- [ ] Caixas de consentimento desmarcadas; versão e data gravadas.
+- [ ] Ranking opt-in desmarcado; é possível desativar depois.
+- [ ] Ciência ou consentimento do responsável exigido para 13–17, conforme o mecanismo definido.
+- [ ] Política e termos acessíveis a partir do cadastro e das configurações, em linguagem simples.
+- [ ] Sem chat, mensagens, texto livre público, anúncios, analytics de terceiros ou loot boxes.
+- [ ] Exclusão de conta completa, testada.
+- [ ] Contato kaeledit@gmail.com presente na política.
+
+## 7. Operação
+- [ ] Keepalive grava o heartbeat (conferir a tabela após uma execução).
+- [ ] Procedimento de restauração: dump → `supabase db reset` local → restaurar → contagens conferidas.
+- [ ] Checklist "volta às aulas" executado uma vez como simulação.
+
+## 8. Conteúdo (humano)
+- Revisão técnica de cada desafio (o código está correto? a saída está exata? as alternativas erradas são plausíveis?).
+- Revisão pedagógica e de português pelo usuário.
+- Playtest com pelo menos 3 pessoas de fora da equipe.
+
+## 9. "Pronto" por módulo
+- CI verde.
+- Checklist do módulo preenchido.
+- Nenhum segredo no diff.
+- Critérios do ROADMAP aprovados pelo Auditor.

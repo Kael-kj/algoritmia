@@ -1,0 +1,64 @@
+# ===== Godot 4 =====
+# Cache do editor (inclui .godot/export_credentials.cfg com senhas de keystore)
+.godot/
+# Legado Godot 3 (inofensivo)
+.import/
+# Observação: arquivos *.import NÃO são ignorados no Godot 4 (devem ser commitados)
+export_presets.local.cfg
+mono_crash.*.json
+.mono/
+
+# Builds / exports (ancorados para não ignorar fontes com o mesmo nome)
+/game/build/
+/game/exports/
+/build/
+/exports/
+*.apk
+*.aab
+*.idsig
+
+# ===== Android (build Gradle futuro) =====
+local.properties
+/game/android/build/
+.gradle/
+
+# ===== Segredos =====
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+service-account*.json
+secrets/
+
+# ===== Supabase CLI =====
+**/supabase/.temp/
+**/supabase/.branches/
+**/supabase/.env
+**/supabase/functions/.env
+**/supabase/functions/**/.env
+
+# ===== Dumps / backups do banco (contêm dados pessoais) =====
+*.dump
+*.backup
+*.bak
+*.sql.gz
+*.7z
+backups/
+backup/
+dumps/
+
+# ===== Ferramentas / SO =====
+.claude/settings.local.json
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store
+node_modules/
