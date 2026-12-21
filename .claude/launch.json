@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "godot-probe-web",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve-web.ps1", "-Root", "C:/Tools/godot-probe/build/web", "-Port", "8060"],
+      "port": 8060
+    }
+  ]
+}
