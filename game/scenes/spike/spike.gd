@@ -57,6 +57,8 @@ func _process(delta: float) -> void:
 	for s in _fps_samples:
 		lowest = minf(lowest, s)
 	_fps_label.text = "FPS %d  (mín. 10 s: %d)" % [Engine.get_frames_per_second(), lowest]
+	if OS.has_feature("web"):
+		_fps_label.text += "  ·  " + _web_audio_status()
 
 
 # --- Mapa ---------------------------------------------------------------
@@ -189,6 +191,15 @@ func _build_ui() -> void:
 	sound.pressed.connect(_sfx.play)
 	panel.add_child(sound)
 
+	if OS.has_feature("web"):
+		# Diagnóstico do iOS: toca um bip pela Web Audio, sem passar pelo Godot.
+		# Se o bip toca e o "Tocar som" não, o problema está no áudio do Godot;
+		# se nenhum toca, é a chave de silencioso ou o desbloqueio do navegador.
+		var beep := Button.new()
+		beep.text = "Bip (navegador)"
+		beep.pressed.connect(_web_beep)
+		panel.add_child(beep)
+
 
 func _label(parent: Control, pos: Vector2, font_size: int) -> Label:
 	var l := Label.new()
@@ -204,9 +215,26 @@ func _label(parent: Control, pos: Vector2, font_size: int) -> Label:
 ## Fallback do teclado virtual no navegador: usa o prompt() nativo do
 ## navegador, que sempre abre o teclado do sistema (inclusive no iOS).
 func _web_prompt() -> void:
-	var typed = JavaScriptBridge.eval("window.prompt('Digite um texto:', '') ?? ''", true)
+	var typed = JavaScriptBridge.eval("(function(){try{return window.prompt('Digite um texto:', '') ?? '';}catch(e){return '';}})()", true)
 	if typed is String:
 		_input.text = typed
+
+
+## Estado dos AudioContext registrados pelo script de html/head_include
+## (export_presets.cfg) e o tipo da sessão de áudio do iOS.
+func _web_audio_status() -> String:
+	var js := "(function(){var a=window.__algoAudio||[];" \
+		+ "var s=a.map(function(c){return c.state;}).join(',')||'nenhum';" \
+		+ "var t=navigator.audioSession?navigator.audioSession.type:'n/d';" \
+		+ "return 'áudio: '+s+' | sessão: '+t;})()"
+	return str(JavaScriptBridge.eval(js, true))
+
+
+func _web_beep() -> void:
+	JavaScriptBridge.eval("(function(){var c=(window.__algoAudio||[])[0];if(!c){return;}" \
+		+ "var o=c.createOscillator();var g=c.createGain();g.gain.value=0.2;" \
+		+ "o.frequency.value=660;o.connect(g);g.connect(c.destination);" \
+		+ "o.start();o.stop(c.currentTime+0.25);})()", true)
 
 
 func _platform_info() -> String:
