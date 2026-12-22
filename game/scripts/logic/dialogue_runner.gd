@@ -19,7 +19,8 @@ extends RefCounted
 const ACTIONS := ["set_flag", "clear_flag", "open_door"]
 ## Reservadas para módulos futuros: dão erro claro se usadas antes.
 const RESERVED_ACTIONS := {"start_challenge": "Módulo 5 (desafios)"}
-const MAX_TEXT := 280
+## Cabe em 3 linhas da caixa de diálogo (medido: ~200 caracteres; margem de segurança).
+const MAX_TEXT := 180
 
 var error: String = ""
 ## id → {"name": String, "sprite": String}

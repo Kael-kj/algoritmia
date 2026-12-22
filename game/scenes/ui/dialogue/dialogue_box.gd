@@ -11,6 +11,7 @@ const CHARS_PER_SECOND := 45.0
 var _runner: DialogueRunner
 var _shown: float = 0.0
 var _open_frame: int = -1
+var _last_advance_frame: int = -1
 
 @onready var panel: Control = %Panel
 @onready var name_label: Label = %Name
@@ -55,18 +56,23 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_catcher_input(event: InputEvent) -> void:
-	var tap: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) \
-		or (event is InputEventScreenTouch and event.pressed)
-	if tap:
+	# Só clique: o toque na tela chega como clique emulado (emulate_mouse_from_touch);
+	# tratar também o InputEventScreenTouch faria um toque avançar duas vezes.
+	if event is InputEventScreenTouch:
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		get_viewport().set_input_as_handled()
 		advance()
 
 
 ## Completa a fala atual ou passa para a próxima (público para testes).
+## No máximo um avanço por quadro, e nunca no quadro em que o diálogo abriu.
 func advance() -> void:
-	# O mesmo toque que abriu o diálogo não pode pular a primeira fala.
-	if not visible or Engine.get_process_frames() == _open_frame:
+	var frame := Engine.get_process_frames()
+	if not visible or frame == _open_frame or frame == _last_advance_frame:
 		return
+	_last_advance_frame = frame
 	if not _typing_done():
 		_shown = text_label.text.length()
 		text_label.visible_characters = -1

@@ -11,6 +11,7 @@ Data: 2026-12-22. Versão 0.3.0. Plano: `PLAN_MODULE_3.md` (aprovado).
 | 4 | Nenhum texto de diálogo em `.gd` | ✅ | `test_nenhuma_fala_no_codigo` (procura os primeiros 24 caracteres de cada fala em todo `.gd`/`.tscn`, fora `addons/`) |
 | extra | Botão de interagir ≥ 48 dp, contraste | ✅ | Botão "Falar" 72×34 px lógicos (≈ 288×136 px no tablet); texto claro sobre fundo escuro |
 | extra | ≥ 30 FPS | Android ✅ · iPhone ⏳ | Tablet: 60 FPS com a caixa de diálogo aberta. iPhone: depende do deploy |
+| extra | Um toque = um avanço (M3-01) | Android ✅ · iPhone ⏳ | Tablet: 10 toques para 5 falas, sem reabrir |
 
 ## Observações
 - Porta trancada: parede no lugar da porta + área 4 px maior que mostra "Está trancada..." (narrador).

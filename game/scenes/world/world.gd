@@ -95,7 +95,9 @@ func _on_dialogue_finished(actions: Array) -> void:
 		_talking_to.restore_facing()
 	_talking_to = null
 	player.controls_enabled = true
-	hud.set_interact_visible(not _nearby.is_empty())
+	# Um quadro depois: o mesmo toque que fechou o diálogo não pode cair no botão.
+	await get_tree().process_frame
+	hud.set_interact_visible(not _nearby.is_empty() and not dialogue_box.is_open() and not _busy)
 
 
 func _on_npc_nearby(npc: Npc, near: bool) -> void:
@@ -197,6 +199,7 @@ func _build_map(data: MapData) -> Node2D:
 			continue
 		if not dialogues.has_dialogue(npc_data["dialogue"]):
 			push_error("NPC %s: diálogo inexistente '%s'" % [npc_data["id"], npc_data["dialogue"]])
+			continue
 		var npc: Npc = NPC_SCENE.instantiate()
 		npc.position = MapData.cell_center(npc_data["cell"])
 		root.add_child(npc)

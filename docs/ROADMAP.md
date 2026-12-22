@@ -137,6 +137,8 @@
 
 **Testes:** TESTING §3.
 
+**Inclui (da auditoria do Módulo 3, M3-02):** regra do linter que reprova literais de frase de diálogo em arquivos `.gd`.
+
 **Critérios:**
 1. CI falha com cada fixture inválida e passa com as válidas.
 2. `CONTENT_GUIDE.md` descreve todos os tipos com exemplo.
