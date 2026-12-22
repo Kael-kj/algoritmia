@@ -156,3 +156,48 @@ func test_porta_em_cima_de_spawn() -> void:
 	var d := _valid()
 	d["spawns"] = {"start": [2, 0]}
 	assert_string_contains(MapData.parse(d).error, "em cima de um spawn")
+
+
+# --- Módulo 3: NPCs, portas trancadas ------------------------------------
+
+func _with_npc() -> Dictionary:
+	var d := _valid()
+	d["rows"] = ["TTDTTTT", "T.....T", "T.....T", "TTTTTTT"]
+	d["spawns"] = {"start": [5, 2]}
+	d["dialogues"] = "teste"
+	d["npcs"] = [{"id": "ana", "sprite": "mentor", "cell": [3, 2], "facing": "left", "dialogue": "oi"}]
+	return d
+
+
+func test_npc_valido_e_solido() -> void:
+	var m := MapData.parse(_with_npc())
+	assert_eq(m.error, "")
+	assert_eq(m.npcs[0]["cell"], Vector2i(3, 2))
+	assert_true(m.is_blocked(Vector2i(3, 2)), "NPC bloqueia")
+
+
+func test_npc_invalido() -> void:
+	var cases := {
+		"célula sólida": func(d): d["npcs"][0]["cell"] = [0, 0],
+		"spawn ou porta": func(d): d["npcs"][0]["cell"] = [5, 2],
+		"colado numa porta": func(d): d["npcs"][0]["cell"] = [2, 1],
+		"direção inválida": func(d): d["npcs"][0]["facing"] = "norte",
+		"exige 'dialogues'": func(d): d.erase("dialogues"),
+		"repetido": func(d): d["npcs"].append(d["npcs"][0].duplicate()),
+		"precisa de 'sprite'": func(d): d["npcs"][0]["sprite"] = "../x",
+	}
+	for expected in cases:
+		var d := _with_npc()
+		cases[expected].call(d)
+		assert_string_contains(MapData.parse(d).error, expected)
+
+
+func test_porta_trancada() -> void:
+	var d := _with_npc()
+	d["doors"][0]["id"] = "casa"
+	d["doors"][0]["locked"] = {"dialogue": "trancada"}
+	var m := MapData.parse(d)
+	assert_eq(m.error, "")
+	assert_eq(m.doors[0]["locked_dialogue"], "trancada")
+	d["doors"][0].erase("id")
+	assert_string_contains(MapData.parse(d).error, "precisa de 'id'")

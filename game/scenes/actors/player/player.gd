@@ -3,7 +3,6 @@ extends CharacterBody2D
 ## Jogador: anda com joystick/teclado, anima em 4 direções e segura a câmera.
 
 const SHEET := preload("res://assets/art/characters/hero.png")
-const FRAME := 16
 
 @export var speed: float = 72.0
 
@@ -16,7 +15,7 @@ var facing: MovementMath.Facing = MovementMath.Facing.DOWN
 
 
 func _ready() -> void:
-	sprite.sprite_frames = _build_frames()
+	sprite.sprite_frames = CharacterFrames.build(SHEET)
 	sprite.play("idle_down")
 
 
@@ -46,26 +45,3 @@ func set_camera_limits(limits: Rect2i) -> void:
 	camera.limit_bottom = limits.end.y
 	camera.reset_smoothing()
 
-
-## Folha 48x64: colunas = parado, passo A, passo B; linhas = baixo, cima, esquerda, direita.
-func _build_frames() -> SpriteFrames:
-	var frames := SpriteFrames.new()
-	frames.remove_animation("default")
-	for row in MovementMath.FACING_NAMES.size():
-		var dir_name: String = MovementMath.FACING_NAMES[row]
-		var idle := "idle_" + dir_name
-		var walk := "walk_" + dir_name
-		frames.add_animation(idle)
-		frames.add_frame(idle, _frame(0, row))
-		frames.add_animation(walk)
-		frames.set_animation_speed(walk, 8.0)
-		for col in [1, 0, 2, 0]:
-			frames.add_frame(walk, _frame(col, row))
-	return frames
-
-
-func _frame(col: int, row: int) -> AtlasTexture:
-	var t := AtlasTexture.new()
-	t.atlas = SHEET
-	t.region = Rect2(col * FRAME, row * FRAME, FRAME, FRAME)
-	return t

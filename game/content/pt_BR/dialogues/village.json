@@ -1,0 +1,33 @@
+{
+  "speakers": {
+    "gabriel": {"name": "Conselheiro Gabriel", "sprite": "mentor"}
+  },
+  "dialogues": {
+    "gabriel_intro": {
+      "variants": [
+        {
+          "if": {"flag": "house_key"},
+          "lines": [
+            {"who": "gabriel", "text": "Já foi ver a casa? Pode entrar sem pressa."},
+            {"who": "gabriel", "text": "Errar faz parte. Cada erro mostra um caminho que a gente ainda não conhecia."}
+          ]
+        },
+        {
+          "lines": [
+            {"who": "gabriel", "text": "Olá! Você deve ser o novo aprendiz. Eu sou o Gabriel, conselheiro aqui da vila."},
+            {"who": "gabriel", "text": "Aqui em Algoritmia, tudo funciona com lógica: passos claros, um depois do outro."},
+            {"who": "gabriel", "text": "E já vou avisando: aqui não existe dúvida burra. Perguntar é o primeiro passo de qualquer programa."},
+            {"who": "gabriel", "text": "Tome, a chave da Casa do Aprendiz. Ela é sua agora. Lá dentro começa a sua jornada."},
+            {"who": "gabriel", "text": "Se travar em algum momento, é só vir falar comigo. A gente resolve junto."}
+          ],
+          "actions": [{"set_flag": "house_key"}, {"open_door": "house"}]
+        }
+      ]
+    },
+    "house_locked": {
+      "variants": [
+        {"lines": [{"text": "Está trancada. Talvez alguém na vila tenha a chave."}]}
+      ]
+    }
+  }
+}

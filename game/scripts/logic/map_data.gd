@@ -6,8 +6,13 @@ extends RefCounted
 ##   "legend": {".": {"ground": "grass"}, "T": {"ground": "grass", "object": "tree"}},
 ##   "rows": ["TTTT", "T..T", ...],
 ##   "spawns": {"start": [x, y]},
-##   "doors": [{"cell": [x, y], "to": "house", "spawn": "entry"}]
+##   "doors": [{"cell": [x, y], "to": "house", "spawn": "entry",
+##              "id": "house", "locked": {"dialogue": "house_locked"}}],
+##   "dialogues": "village",   (arquivo em content/pt_BR/dialogues/)
+##   "npcs": [{"id": "gabriel", "sprite": "mentor", "cell": [x, y],
+##             "facing": "left", "dialogue": "gabriel_intro"}]
 ## }
+## Porta com "locked" fica fechada até GameState.is_door_open(id); NPCs são sólidos.
 ## Use MapData.parse(); se [member error] não estiver vazio, o mapa é inválido.
 
 var id: String = ""
@@ -19,8 +24,14 @@ var ground: Dictionary = {}
 var objects: Dictionary = {}
 ## nome → Vector2i
 var spawns: Dictionary = {}
-## Array de {"cell": Vector2i, "to": String, "spawn": String}
+## Array de {"cell": Vector2i, "to": String, "spawn": String, "id": String,
+##   "locked_dialogue": String} (id e locked_dialogue vazios quando não há)
 var doors: Array = []
+## Arquivo de diálogos do mapa (id; vazio se o mapa não tem falas)
+var dialogue_file: String = ""
+## Array de {"id", "sprite", "cell": Vector2i, "facing", "dialogue"}
+var npcs: Array = []
+var _npc_cells: Dictionary = {}
 var error: String = ""
 
 ## Limite de tamanho (em células) e formato de ids de mapa/spawn: evita mapas
@@ -109,7 +120,53 @@ static func parse(d: Dictionary) -> MapData:
 			return _fail("%s: porta em %s com destino inválido" % [m.id, cell])
 		if m.spawns.values().has(cell):
 			return _fail("%s: porta em %s em cima de um spawn" % [m.id, cell])
-		m.doors.append({"cell": cell, "to": str(door["to"]), "spawn": str(door["spawn"])})
+		var door_id := str(door.get("id", ""))
+		if not door_id.is_empty() and (not is_valid_id(door_id) or m.doors.any(func(o): return o["id"] == door_id)):
+			return _fail("%s: porta em %s com id inválido ou repetido" % [m.id, cell])
+		var locked_dialogue := ""
+		if door.has("locked"):
+			var lk = door["locked"]
+			if door_id.is_empty() or not lk is Dictionary or not is_valid_id(str(lk.get("dialogue", ""))):
+				return _fail("%s: porta trancada em %s precisa de 'id' e 'locked.dialogue'" % [m.id, cell])
+			locked_dialogue = str(lk["dialogue"])
+		m.doors.append({"cell": cell, "to": str(door["to"]), "spawn": str(door["spawn"]),
+			"id": door_id, "locked_dialogue": locked_dialogue})
+
+	m.dialogue_file = str(d.get("dialogues", ""))
+	if not m.dialogue_file.is_empty() and not is_valid_id(m.dialogue_file):
+		return _fail("%s: 'dialogues' inválido" % m.id)
+
+	var npc_list = d.get("npcs", [])
+	if not npc_list is Array:
+		return _fail("%s: 'npcs' deve ser uma lista" % m.id)
+	var door_cells := m.doors.map(func(o): return o["cell"])
+	for npc in npc_list:
+		if not npc is Dictionary:
+			return _fail("%s: NPC deve ser um objeto" % m.id)
+		var nid := str(npc.get("id", ""))
+		if not is_valid_id(nid) or m.npcs.any(func(o): return o["id"] == nid):
+			return _fail("%s: NPC com id inválido ou repetido: '%s'" % [m.id, nid])
+		var ncell = _cell(npc.get("cell"))
+		if ncell == null or not m.contains(ncell) or m.is_blocked(ncell):
+			return _fail("%s: NPC '%s' fora do mapa ou em célula sólida" % [m.id, nid])
+		if m.spawns.values().has(ncell) or door_cells.has(ncell):
+			return _fail("%s: NPC '%s' em cima de spawn ou porta" % [m.id, nid])
+		for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if door_cells.has(ncell + step):
+				return _fail("%s: NPC '%s' colado numa porta (bloquearia a passagem)" % [m.id, nid])
+		var facing := str(npc.get("facing", "down"))
+		if not facing in MovementMath.FACING_NAMES:
+			return _fail("%s: NPC '%s' com direção inválida" % [m.id, nid])
+		var sprite := str(npc.get("sprite", ""))
+		var dlg := str(npc.get("dialogue", ""))
+		if not is_valid_id(sprite) or not is_valid_id(dlg):
+			return _fail("%s: NPC '%s' precisa de 'sprite' e 'dialogue'" % [m.id, nid])
+		if m.dialogue_file.is_empty():
+			return _fail("%s: NPC '%s' exige 'dialogues' no mapa" % [m.id, nid])
+		m.npcs.append({"id": nid, "sprite": sprite, "cell": ncell, "facing": facing, "dialogue": dlg})
+		m._npc_cells[ncell] = true
+	if m.doors.any(func(o): return not o["locked_dialogue"].is_empty()) and m.dialogue_file.is_empty():
+		return _fail("%s: porta trancada exige 'dialogues' no mapa" % m.id)
 	return m
 
 
@@ -123,6 +180,8 @@ func contains(cell: Vector2i) -> bool:
 
 func is_blocked(cell: Vector2i) -> bool:
 	if not contains(cell):
+		return true
+	if _npc_cells.has(cell):
 		return true
 	if objects.has(cell) and TileCatalog.is_solid(objects[cell]):
 		return true

@@ -44,5 +44,11 @@
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
   ],
   "spawns": {"start": [14, 12], "house_door": [14, 5]},
-  "doors": [{"cell": [14, 4], "to": "house", "spawn": "entry"}]
+  "doors": [
+    {"cell": [14, 4], "to": "house", "spawn": "entry", "id": "house", "locked": {"dialogue": "house_locked"}}
+  ],
+  "dialogues": "village",
+  "npcs": [
+    {"id": "gabriel", "sprite": "mentor", "cell": [17, 6], "facing": "left", "dialogue": "gabriel_intro"}
+  ]
 }
