@@ -11,7 +11,7 @@ if [ "$code" -ne 0 ]; then
   echo "::error::Godot saiu com código $code"
   exit "$code"
 fi
-if grep -En 'SCRIPT ERROR|Parse Error|^[[:space:]]*ERROR:|Failed to load script' "$log"; then
+if grep -En 'SCRIPT ERROR|Parse Error|^[[:space:]]*ERROR:|Failed to load script|SCRIPT CHECK FAILED' "$log"; then
   echo "::error::Godot imprimiu erros (acima)"
   exit 1
 fi

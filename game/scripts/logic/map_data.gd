@@ -1,0 +1,127 @@
+class_name MapData
+extends RefCounted
+## Mapa lido de um JSON. Formato:
+## {
+##   "id": "village", "name": "Vila",
+##   "legend": {".": {"ground": "grass"}, "T": {"ground": "grass", "object": "tree"}},
+##   "rows": ["TTTT", "T..T", ...],
+##   "spawns": {"start": [x, y]},
+##   "doors": [{"cell": [x, y], "to": "house", "spawn": "entry"}]
+## }
+## Use MapData.parse(); se [member error] não estiver vazio, o mapa é inválido.
+
+var id: String = ""
+var display_name: String = ""
+var size: Vector2i = Vector2i.ZERO
+## Vector2i → nome do tile de chão
+var ground: Dictionary = {}
+## Vector2i → nome do objeto (só células com objeto)
+var objects: Dictionary = {}
+## nome → Vector2i
+var spawns: Dictionary = {}
+## Array de {"cell": Vector2i, "to": String, "spawn": String}
+var doors: Array = []
+var error: String = ""
+
+
+static func load_file(path: String) -> MapData:
+	var text := FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		return _fail("arquivo de mapa vazio ou inexistente: %s" % path)
+	var parsed = JSON.parse_string(text)
+	if not parsed is Dictionary:
+		return _fail("JSON inválido em %s" % path)
+	return parse(parsed)
+
+
+static func parse(d: Dictionary) -> MapData:
+	var m := MapData.new()
+	m.id = str(d.get("id", ""))
+	m.display_name = str(d.get("name", m.id))
+	if m.id.is_empty():
+		return _fail("mapa sem 'id'")
+
+	var legend = d.get("legend")
+	if not legend is Dictionary or legend.is_empty():
+		return _fail("%s: 'legend' ausente" % m.id)
+	for key in legend:
+		if str(key).length() != 1:
+			return _fail("%s: chave de legenda '%s' deve ter 1 caractere" % [m.id, key])
+		var entry = legend[key]
+		if not entry is Dictionary or not entry.has("ground"):
+			return _fail("%s: legenda '%s' sem 'ground'" % [m.id, key])
+		for field in ["ground", "object"]:
+			if entry.has(field) and not TileCatalog.has(str(entry[field])):
+				return _fail("%s: tile desconhecido '%s' na legenda '%s'" % [m.id, entry[field], key])
+
+	var rows = d.get("rows")
+	if not rows is Array or rows.is_empty():
+		return _fail("%s: 'rows' ausente" % m.id)
+	var width := str(rows[0]).length()
+	for y in rows.size():
+		var row := str(rows[y])
+		if row.length() != width:
+			return _fail("%s: linha %d tem %d colunas (esperado %d)" % [m.id, y, row.length(), width])
+		for x in width:
+			var ch := row[x]
+			if not legend.has(ch):
+				return _fail("%s: caractere '%s' em (%d,%d) não está na legenda" % [m.id, ch, x, y])
+			var cell := Vector2i(x, y)
+			m.ground[cell] = str(legend[ch]["ground"])
+			if legend[ch].has("object"):
+				m.objects[cell] = str(legend[ch]["object"])
+	m.size = Vector2i(width, rows.size())
+
+	var spawns = d.get("spawns", {})
+	if not spawns is Dictionary or spawns.is_empty():
+		return _fail("%s: precisa de ao menos um 'spawn'" % m.id)
+	for spawn_name in spawns:
+		var cell = _cell(spawns[spawn_name])
+		if cell == null or not m.contains(cell):
+			return _fail("%s: spawn '%s' fora do mapa" % [m.id, spawn_name])
+		if m.is_blocked(cell):
+			return _fail("%s: spawn '%s' em célula sólida" % [m.id, spawn_name])
+		m.spawns[str(spawn_name)] = cell
+
+	for door in d.get("doors", []):
+		var cell = _cell(door.get("cell"))
+		if cell == null or not m.contains(cell):
+			return _fail("%s: porta fora do mapa" % m.id)
+		if str(door.get("to", "")).is_empty() or str(door.get("spawn", "")).is_empty():
+			return _fail("%s: porta em %s sem 'to' ou 'spawn'" % [m.id, cell])
+		m.doors.append({"cell": cell, "to": str(door["to"]), "spawn": str(door["spawn"])})
+	return m
+
+
+func contains(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < size.x and cell.y < size.y
+
+
+func is_blocked(cell: Vector2i) -> bool:
+	if not contains(cell):
+		return true
+	if objects.has(cell) and TileCatalog.is_solid(objects[cell]):
+		return true
+	return TileCatalog.is_solid(ground[cell])
+
+
+## Tamanho do mapa em pixels.
+func pixel_size() -> Vector2:
+	return Vector2(size * TileCatalog.TILE_SIZE)
+
+
+## Centro da célula em pixels.
+static func cell_center(cell: Vector2i) -> Vector2:
+	return Vector2(cell * TileCatalog.TILE_SIZE) + Vector2.ONE * TileCatalog.TILE_SIZE / 2.0
+
+
+static func _cell(value) -> Variant:
+	if value is Array and value.size() == 2:
+		return Vector2i(int(value[0]), int(value[1]))
+	return null
+
+
+static func _fail(message: String) -> MapData:
+	var m := MapData.new()
+	m.error = message
+	return m

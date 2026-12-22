@@ -17,7 +17,7 @@ $ignore = Join-Path $Build '.gdignore'
 if (-not (Test-Path $ignore)) { New-Item -ItemType File $ignore | Out-Null }
 
 # Linhas que reprovam o build. "WARNING" nao reprova, mas e mostrado.
-$FailPattern = 'SCRIPT ERROR|Parse Error|^\s*ERROR:|Failed to load script'
+$FailPattern = 'SCRIPT ERROR|Parse Error|^\s*ERROR:|Failed to load script|SCRIPT CHECK FAILED'
 
 function Invoke-Step([string]$Name, [string[]]$GodotArgs) {
     Write-Host "`n=== $Name ==="
@@ -38,13 +38,9 @@ function Invoke-Step([string]$Name, [string[]]$GodotArgs) {
 
 Invoke-Step 'Importar projeto' @('--headless', '--editor', '--quit', '--path', $Project) | Out-Null
 
-# A importacao so compila scripts usados por cenas; aqui todo .gd do jogo e checado.
-$scripts = Get-ChildItem $Project -Recurse -Filter *.gd |
-    Where-Object { $_.FullName -notmatch '\\(addons|\.godot|build)\\' } |
-    ForEach-Object { 'res://' + $_.FullName.Substring($Project.Length + 1).Replace('\', '/') }
-foreach ($s in $scripts) {
-    Invoke-Step "Sintaxe $s" @('--headless', '--path', $Project, '--check-only', '-s', $s) | Out-Null
-}
+# A importacao so compila scripts usados por cenas; aqui todo .gd do jogo e carregado
+# (com os autoloads ativos) pela cena tests/tools/check_scripts.tscn.
+Invoke-Step 'Sintaxe de todos os scripts' @('--headless', '--path', $Project, 'res://tests/tools/check_scripts.tscn') | Out-Null
 
 if (-not $SkipTests) {
     $out = Invoke-Step 'Testes GUT' @('--headless', '--path', $Project, '-s', 'res://addons/gut/gut_cmdln.gd', '-gconfig=res://.gutconfig.json')

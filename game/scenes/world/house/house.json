@@ -1,0 +1,22 @@
+{
+  "id": "house",
+  "name": "Casa do Aprendiz",
+  "legend": {
+    ".": {"ground": "floor"},
+    "W": {"ground": "floor", "object": "wall"},
+    "E": {"ground": "floor", "object": "door"}
+  },
+  "rows": [
+    "WWWWWWWWWWWW",
+    "W..........W",
+    "W..........W",
+    "W..........W",
+    "W..........W",
+    "W..........W",
+    "W..........W",
+    "W..........W",
+    "WWWWWEWWWWWW"
+  ],
+  "spawns": {"entry": [5, 7]},
+  "doors": [{"cell": [5, 8], "to": "village", "spawn": "house_door"}]
+}
