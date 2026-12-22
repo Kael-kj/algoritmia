@@ -17,7 +17,7 @@ Para recriar o ambiente: `tools/setup-env.ps1` e depois `tools/configure-godot.p
 | └ platform-tools (adb) | 37.0.3 | `Sdk\platform-tools` | |
 | └ build-tools | 36.0.0 e **36.1.0** (exigida pelo Godot 4.8) | `Sdk\build-tools` | 36.1.0 via `sdkmanager` |
 | └ platforms | android-36 (exigida pelo Godot 4.8) e android-37.0 | `Sdk\platforms` | android-36 via `android sdk install` |
-| └ cmdline-tools | 24.0 (latest) | `Sdk\cmdline-tools\latest` | zip oficial, SHA-1 verificado |
+| └ cmdline-tools | 24.0 (`commandlinetools-win-17093898`) | `Sdk\cmdline-tools\latest` | zip oficial, SHA-1 fixo no script |
 | **Supabase CLI** | 3.7.0 | `C:\Tools\supabase` | zip oficial (GitHub), SHA-256 verificado; telemetria **desativada** |
 | Docker Desktop | 4.103.0 | instalação padrão (winget) | instalado, mas **não funcional**: recursos de virtualização do Windows pendentes (ADR-013) |
 
@@ -81,3 +81,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\configure-godot.ps1
 ```
 
 Pré-requisitos: Android Studio instalado com o assistente concluído. Os pacotes `build-tools;36.1.0` e `platforms;android-36` são instalados com `android.exe --no-metrics sdk install`.
+
+## Versões fixas (desde o Módulo 1)
+`tools/setup-env.ps1` não consulta mais "latest" nem listas de checksum online: versões e hashes estão fixos na tabela `$Pinned` (auditoria M0, M-05). Atualizar uma ferramenta = trocar versão **e** hash num commit próprio e atualizar esta página.

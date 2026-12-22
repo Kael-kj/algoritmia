@@ -15,8 +15,31 @@ $Sdk      = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
 $GodotVer = '4.8-stable'
 $GodotRel = "https://github.com/godotengine/godot/releases/download/$GodotVer"
 $SupaVer  = '3.7.0'
+$JdkTag   = 'jdk-17.0.21.1+2'
+$JdkFile  = 'OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip'
+$CltFile  = 'commandlinetools-win-17093898_latest.zip'
 
+# Versoes e hashes FIXOS (auditoria M0, M-05). Conferidos contra as listas oficiais
+# (SHA512-SUMS.txt do Godot, API Adoptium, repository2-3.xml do Google, checksums.txt
+# do Supabase) na instalacao de 2026-12-21. Para atualizar uma ferramenta, troque a
+# versao E o hash aqui, num commit proprio, e registre em docs/ENVIRONMENT.md.
+$Pinned = @{
+    "Godot_v${GodotVer}_win64.exe.zip"           = 'SHA512:77434F7784AF1CDEC189904028A8BA1FE491C101D95EED480F9FE09D960EB33C06BD1115B03F5AD70A644315973B869296EB1CC9B8BE45940B0ACCE4A0DD9B7A'
+    "Godot_v${GodotVer}_export_templates.tpz"    = 'SHA512:1A9F118018565249D83751C9278940B08C1C00BF5C02951A55741A122CEFED497FE7178832EC3818B3887F7ADAB03B0E4F07B0526080325292D2A08679F7E307'
+    $JdkFile                                     = 'SHA256:EAFBA0944F777ABDC74D5AAD16049C9B5A1275B6CE99E2939BA9F7F3E6F08C87'
+    $CltFile                                     = 'SHA1:967EC3B35648FEC8BB5720E2745B04073767A1CE'
+    "supabase_${SupaVer}_windows_amd64.zip"      = 'SHA256:5F3BB0B416EF19AC8A8EB29B7DAE003CF2CF71C5636689D209D56D6690C59621'
+}
+
+if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA) -or [string]::IsNullOrWhiteSpace($env:APPDATA)) {
+    throw 'LOCALAPPDATA/APPDATA nao definidos; rode em uma sessao normal do usuario.'
+}
 New-Item -ItemType Directory -Force $Tools, $Cache | Out-Null
+
+function Get-Pinned([string]$Url, [string]$File) {
+    $algo, $hash = $Pinned[$File] -split ':', 2
+    return Get-Verified $Url $File $algo $hash
+}
 
 function Get-Verified([string]$Url, [string]$File, [string]$Algo, [string]$Expected) {
     if ([string]::IsNullOrWhiteSpace($Expected)) { throw "Checksum esperado vazio para $File" }
@@ -36,33 +59,19 @@ function Get-Verified([string]$Url, [string]$File, [string]$Algo, [string]$Expec
 }
 
 # --- Godot 4.8 ---
-function Get-SumsFile([string]$Url) {
-    $f = Join-Path $Cache ([guid]::NewGuid().ToString() + '.txt')
-    Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $f
-    $lines = Get-Content $f | ForEach-Object { $_.Trim() } | Where-Object { $_ }
-    Remove-Item $f
-    return $lines
-}
-function Find-Sum($lines, [string]$name) {
-    $line = $lines | Where-Object { ($_ -split '\s+')[-1].TrimStart('*') -eq $name } | Select-Object -First 1
-    if (-not $line) { throw "Checksum nao encontrado para $name" }
-    return ($line -split '\s+')[0]
-}
-$sums = Get-SumsFile "$GodotRel/SHA512-SUMS.txt"
-function Get-GodotSum([string]$name) { Find-Sum $sums $name }
 
 $godotDir = Join-Path $Tools 'Godot'
 $godotExe = Join-Path $godotDir "Godot_v${GodotVer}_win64.exe"
 if (-not (Test-Path $godotExe)) {
     $n = "Godot_v${GodotVer}_win64.exe.zip"
-    $zip = Get-Verified "$GodotRel/$n" $n 'SHA512' (Get-GodotSum $n)
+    $zip = Get-Pinned "$GodotRel/$n" $n
     Expand-Archive $zip $godotDir -Force
 }
 
 $tplDir = Join-Path $env:APPDATA 'Godot\export_templates\4.8.stable'
 if (-not (Test-Path (Join-Path $tplDir 'version.txt'))) {
     $n = "Godot_v${GodotVer}_export_templates.tpz"
-    $tpz = Get-Verified "$GodotRel/$n" $n 'SHA512' (Get-GodotSum $n)
+    $tpz = Get-Pinned "$GodotRel/$n" $n
     $tmp = Join-Path $Cache 'tpl_extract'
     if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
     Copy-Item $tpz "$tpz.zip"
@@ -76,8 +85,8 @@ if (-not (Test-Path (Join-Path $tplDir 'version.txt'))) {
 # --- Temurin JDK 17 ---
 $jdkDir = Join-Path $Tools 'jdk-17'
 if (-not (Test-Path (Join-Path $jdkDir 'bin\java.exe'))) {
-    $meta = (Invoke-RestMethod 'https://api.adoptium.net/v3/assets/latest/17/hotspot?architecture=x64&image_type=jdk&os=windows&vendor=eclipse')[0].binary.package
-    $zip = Get-Verified $meta.link $meta.name 'SHA256' $meta.checksum
+    $url = "https://github.com/adoptium/temurin17-binaries/releases/download/$([uri]::EscapeDataString($JdkTag))/$JdkFile"
+    $zip = Get-Pinned $url $JdkFile
     $tmp = Join-Path $Cache 'jdk_extract'
     if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
     Expand-Archive $zip $tmp -Force
@@ -85,14 +94,10 @@ if (-not (Test-Path (Join-Path $jdkDir 'bin\java.exe'))) {
     Remove-Item $tmp -Recurse -Force
 }
 
-# --- Android cmdline-tools (latest) ---
+# --- Android cmdline-tools (versao fixa) ---
 $cltDir = Join-Path $Sdk 'cmdline-tools\latest'
 if (-not (Test-Path (Join-Path $cltDir 'bin\sdkmanager.bat'))) {
-    [xml]$repo = (Invoke-WebRequest -UseBasicParsing 'https://dl.google.com/android/repository/repository2-3.xml').Content
-    $pkg = $repo.SelectNodes("//remotePackage[@path='cmdline-tools;latest']") | Where-Object { $_.channelRef.ref -eq 'channel-0' } | Select-Object -First 1
-    $arc = $pkg.archives.archive | Where-Object { $_.'host-os' -eq 'windows' }
-    $file = $arc.complete.url
-    $zip = Get-Verified "https://dl.google.com/android/repository/$file" $file 'SHA1' $arc.complete.checksum.'#text'
+    $zip = Get-Pinned "https://dl.google.com/android/repository/$CltFile" $CltFile
     $tmp = Join-Path $Cache 'clt_extract'
     if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
     Expand-Archive $zip $tmp -Force
@@ -117,13 +122,15 @@ $supaDir = Join-Path $Tools 'supabase'
 if (-not (Test-Path (Join-Path $supaDir 'supabase.exe'))) {
     $rel = "https://github.com/supabase/cli/releases/download/v$SupaVer"
     $n = "supabase_${SupaVer}_windows_amd64.zip"
-    $zip = Get-Verified "$rel/$n" $n 'SHA256' (Find-Sum (Get-SumsFile "$rel/checksums.txt") $n)
+    $zip = Get-Pinned "$rel/$n" $n
     Expand-Archive $zip $supaDir -Force
 }
+# Telemetria do Supabase CLI desligada (auditoria M0, baixo)
+cmd /c "`"$(Join-Path $supaDir 'supabase.exe')`" telemetry disable >nul 2>&1" | Out-Null
 
-$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+$userPath = [string][Environment]::GetEnvironmentVariable('Path', 'User')
 foreach ($p in @($supaDir, (Join-Path $cltDir 'bin'))) {
-    if (($userPath -split ';') -notcontains $p) { $userPath = $userPath.TrimEnd(';') + ';' + $p }
+    if (($userPath -split ';') -notcontains $p) { $userPath = (($userPath.TrimEnd(';'), $p) | Where-Object { $_ }) -join ';' }
 }
 [Environment]::SetEnvironmentVariable('Path', $userPath, 'User')
 
