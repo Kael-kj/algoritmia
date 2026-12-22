@@ -1,0 +1,7 @@
+# Avisa (via PR) quando houver versão nova das GitHub Actions usadas nos workflows.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

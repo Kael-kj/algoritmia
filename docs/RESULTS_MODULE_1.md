@@ -22,7 +22,7 @@ Datas: 2026-12-22. Build: `game/` (Godot 4.8.stable), site https://kael-kj.githu
 - O Godot exporta com exit 0 mesmo com script quebrado → `build-game.ps1` e `ci-godot.sh` checam a saída e a sintaxe de todo `.gd`.
 - O tile (4,0) do Tiny Town tem o miolo da cor da grama → usamos (4,2) e (3,2).
 - O service worker do PWA serve a versão antiga até a página ser recarregada → tratar no Módulo 13 (botão Atualizar / `version.json`).
-- O iOS bloqueia o áudio da Web se o desbloqueio não acontecer dentro do evento de toque, e respeita a chave de silencioso → `html/head_include` em `export_presets.cfg`.
+- O iOS bloqueia o áudio da Web se o desbloqueio não acontecer dentro do evento de toque, e, por padrão, respeita a chave de silencioso. Correção em `html/head_include` (`export_presets.cfg`): desbloqueio dentro do toque + `audioSession=playback`. **Não se sabe qual das duas resolveu** (a 1ª falha pode ter sido só a chave de silencioso); o modo `playback` está sob decisão do usuário (auditoria M1-02).
 
 ## ADR-001 (critério de reversão)
 O spike **não falhou** no Safari iOS (sem tela preta, sem travamento, áudio resolvido). Godot 4.8 mantido.

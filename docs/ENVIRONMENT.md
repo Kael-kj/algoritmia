@@ -15,7 +15,7 @@ Para recriar o ambiente: `tools/setup-env.ps1` e depois `tools/configure-godot.p
 | **Temurin JDK 17** | 17.0.21.1+2 | `C:\Tools\jdk-17` | zip oficial (Adoptium), SHA-256 verificado; **usado só pelo Godot** |
 | Android SDK | — | `%LOCALAPPDATA%\Android\Sdk` | assistente do Android Studio (Standard) |
 | └ platform-tools (adb) | 37.0.3 | `Sdk\platform-tools` | |
-| └ build-tools | 36.0.0 e **36.1.0** (exigida pelo Godot 4.8) | `Sdk\build-tools` | 36.1.0 via `sdkmanager` |
+| └ build-tools | 36.0.0 e **36.1.0** (exigida pelo Godot 4.8) | `Sdk\build-tools` | 36.1.0 via `android.exe --no-metrics sdk install` |
 | └ platforms | android-36 (exigida pelo Godot 4.8) e android-37.0 | `Sdk\platforms` | android-36 via `android sdk install` |
 | └ cmdline-tools | 24.0 (`commandlinetools-win-17093898`) | `Sdk\cmdline-tools\latest` | zip oficial, SHA-1 fixo no script |
 | **Supabase CLI** | 3.7.0 | `C:\Tools\supabase` | zip oficial (GitHub), SHA-256 verificado; telemetria **desativada** |
