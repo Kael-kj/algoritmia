@@ -17,9 +17,9 @@
 ### Em andamento: Módulo 1, testes nos aparelhos
 | Critério | Situação |
 |---|---|
-| 1. ≥ 30 FPS em Android e iPhone | Android (APK, Galaxy Tab A9+): **59 FPS** (mín. 58). iPhone: **pendente** |
-| 2. Áudio no iOS após o toque | **pendente** (iPhone). Android: pendente confirmação do usuário |
-| 3. Teclado virtual no iOS ou fallback | **pendente** (iPhone). Android: pendente confirmação do usuário |
+| 1. ≥ 30 FPS em Android e iPhone | Android 59 FPS; iPhone OK (relato, sem número) |
+| 2. Áudio no iOS após o toque | ✅ após a correção fac822f. Android: pendente |
+| 3. Teclado virtual no iOS ou fallback | ✅ iPhone. Android: pendente |
 | 4. Tamanho do download e versão do iOS | Web: 32,7 MB sem compressão / **~9,7 MB gzip** (debug local e release no Pages). iOS: **pendente** |
 | 5. GUT no CI | ✅ |
 
