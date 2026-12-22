@@ -84,3 +84,12 @@ Pré-requisitos: Android Studio instalado com o assistente concluído. Os pacote
 
 ## Versões fixas (desde o Módulo 1)
 `tools/setup-env.ps1` não consulta mais "latest" nem listas de checksum online: versões e hashes estão fixos na tabela `$Pinned` (auditoria M0, M-05). Atualizar uma ferramenta = trocar versão **e** hash num commit próprio e atualizar esta página.
+
+## GitHub (desde o Módulo 1)
+| Item | Valor |
+|---|---|
+| GitHub CLI | 2.108.0 em `C:\Tools\gh\bin\gh.exe` (zip oficial, SHA-256 verificado contra `gh_2.108.0_checksums.txt`) |
+| Login | `gh auth login --web` feito pelo usuário; token no Cofre de Credenciais do Windows; `gh` configurado como credential helper do Git |
+| Repositório | https://github.com/Kael-kj/algoritmia (público) |
+| Pages | https://kael-kj.github.io/algoritmia/ (fonte: GitHub Actions, `deploy-web.yml`, manual ou tag `v*`) |
+| Git local | `core.longpaths=true` (a pasta da sessão tem caminho longo) |

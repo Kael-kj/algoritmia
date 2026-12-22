@@ -67,7 +67,7 @@
   - ativar Opções do desenvolvedor (tocar 7× em "Número da versão") → **Depuração USB**;
   - conectar o cabo e aceitar a chave RSA do PC.
 - **Instaladores:** aprovar os que pedem permissão de administrador e aceitar a licença do Docker Desktop.
-- **GitHub:** confirmar a conta e criar a **organização dedicada** (PERGUNTA 2 do OVERVIEW).
+- **GitHub:** conta `Kael-kj` confirmada; publicação inicial pela conta pessoal (ADR-005 item 4); organização dedicada fica opcional até o Módulo 13.
 - **Supabase:** criar a conta (login GitHub, sem cartão) — pode ficar para o M8a.
 
 **Critérios de aprovação (objetivos):**
@@ -85,7 +85,7 @@
 
 **Funcionalidade:**
 - Cena de teste com tilemap Kenney, personagem com joystick, botão, campo de texto, som após o 1º toque e contador de FPS.
-- Export Web single-threaded + PWA publicado no GitHub Pages da organização.
+- Export Web single-threaded + PWA publicado no GitHub Pages (conta pessoal por ora; ver ADR-005 item 4).
 - APK debug via ADB.
 - GUT rodando headless no CI.
 
