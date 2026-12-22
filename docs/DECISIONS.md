@@ -60,7 +60,7 @@
 
 ## ADR-010 — Escopo do MVP e tom
 - **Status:** **Aceita** — 2026-12-21
-- **Decisão:** MVP = **Lógica + Python**. C# e Kotlin em versões futuras. Tom da história **épico**. Nome **provisório**: "Reinos do Código" (definitivo a decidir).
+- **Decisão:** MVP = **Lógica + Python**. C# e Kotlin em versões futuras. Tom da história **épico**. Nome: **Algoritmia** (definido pelo usuário em 2026-12-22; substitui o provisório "Reinos do Código"). Contato público do projeto: **suportealgoritmia@gmail.com**, conta criada só para o jogo, de modo que o e-mail pessoal do usuário não aparece na política nem no repositório.
 
 ## ADR-011 — Disponibilidade e backup do Supabase Free
 - **Status:** **Aceita (técnica)** — 2026-12-21

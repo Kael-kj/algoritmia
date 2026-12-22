@@ -219,3 +219,4 @@ Nenhum conteúdo de pasta irmã ou da pasta pai foi servido. Isso confirma a tab
 - Os 6 commits foram regravados com `git filter-branch --env-filter`, mudando só o e-mail de autor e committer. Datas, mensagens e árvore de arquivos não mudaram (árvore final idêntica à do backup).
 - `git log --format='%ae %ce'` não mostra mais nenhum Gmail.
 - **Ainda pendente (decisão do usuário):** o Gmail aparece no *conteúdo* dos docs como contato público da política de privacidade (README.md:26, PROJECT_OVERVIEW.md:84, ROADMAP.md:295, SECURITY.md:105, TESTING.md:118). Isso foi definido no planejamento; confirmar antes do 1º push.
+- **Atualização 2026-12-22:** o contato público passou a ser `suportealgoritmia@gmail.com` (conta só do jogo) nos 5 documentos. O Gmail pessoal ainda existe no *conteúdo* de versões antigas desses arquivos no histórico; removê-lo exige regravar o histórico com aprovação do usuário antes do 1º push.

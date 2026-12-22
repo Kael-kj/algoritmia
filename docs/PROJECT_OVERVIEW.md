@@ -4,7 +4,7 @@
 
 ## 1. O que é
 
-**Reinos do Código** *(nome provisório)* é um RPG 2D **épico**, visto de cima, para celular e navegador. O personagem anda por cenários, conversa com NPCs e entra em regiões/"dungeons" de cada assunto. No MVP são **Lógica** e **Python**; C# e Kotlin vêm em versões futuras. Para avançar, o jogador resolve **desafios de código sem execução real**:
+**Algoritmia** é um RPG 2D **épico**, visto de cima, para celular e navegador. O personagem anda por cenários, conversa com NPCs e entra em regiões/"dungeons" de cada assunto. No MVP são **Lógica** e **Python**; C# e Kotlin vêm em versões futuras. Para avançar, o jogador resolve **desafios de código sem execução real**:
 
 | Tipo de desafio | Exemplo no jogo |
 |---|---|
@@ -39,7 +39,7 @@ Todos os desafios são respondidos **tocando ou arrastando**, sem teclado.
 | Web | GitHub Pages, repositório público | Aceita |
 | Idade | 13+, ranking opt-in, ciência do responsável para 13–17 | Aceita |
 | Escopo MVP | Lógica + Python | Aceita |
-| Tom | Épico; nome provisório | Aceita |
+| Tom e nome | Épico; nome **Algoritmia** | Aceita |
 
 ## 5. Escopo
 
@@ -81,12 +81,12 @@ Tamanho total: **~20–25 desafios, 6–10 NPCs, 3 mapas**. O formato de conteú
 | iPhone para testes | Tem |
 | Escopo do MVP | Lógica + Python |
 | Contas GitHub e Supabase | Confirmadas |
-| Contato da política | kaeledit@gmail.com |
+| Contato da política | suportealgoritmia@gmail.com |
 | Docker | Pode instalar |
 | Tom | Épico |
 
 ### PERGUNTAS AO USUÁRIO (abertas)
-1. **Nome definitivo** do jogo.
+1. ~~**Nome definitivo** do jogo.~~ Resolvido: **Algoritmia** (2026-12-22).
 2. **Organização GitHub dedicada** para publicar o jogo: aceita criar (grátis)? Qual nome?
 3. **Ranking:** o global basta no MVP, ou já precisa de ranking por turma?
 4. **Celulares fracos:** algum modelo de referência (RAM e ano) para definir o orçamento de memória?

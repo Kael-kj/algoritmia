@@ -292,7 +292,7 @@
 **Critérios:**
 1. Checklist LGPD/ECA do TESTING §6 100%.
 2. Exclusão remove todos os registros (consulta no banco).
-3. Política publicada com contato kaeledit@gmail.com.
+3. Política publicada com contato suportealgoritmia@gmail.com.
 
 ## Módulo 10 — Sincronização e migração convidado → conta
 **Arquivos:** `scripts/autoload/sync_service.gd`.

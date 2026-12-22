@@ -1,4 +1,4 @@
-# Reinos do Código *(nome provisório)*
+# Algoritmia
 
 RPG 2D épico, com mapa explorável, para ensinar **lógica de programação** e o básico de **Python** (MVP), e depois de **C#** e **Kotlin**, a estudantes de TI (pt-BR, 13+).
 O jogador explora uma vila e regiões, conversa com NPCs e resolve desafios de código (sem executar código real) para abrir portas, vencer inimigos e consertar máquinas. O progresso fica salvo na nuvem e há um ranking opcional (opt-in).
@@ -23,4 +23,4 @@ O jogador explora uma vila e regiões, conversa com NPCs e resolve desafios de c
 | [docs/SECURITY.md](docs/SECURITY.md) | Segurança, anti-trapaça, LGPD e ECA Digital |
 | [docs/AUDIT_PLANNING.md](docs/AUDIT_PLANNING.md) | Relatório do Auditor sobre o planejamento (somente leitura) |
 
-Contato do projeto (política de privacidade): kaeledit@gmail.com
+Contato do projeto (política de privacidade): suportealgoritmia@gmail.com

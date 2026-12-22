@@ -115,7 +115,7 @@ Identidades usadas nos testes:
 - [ ] Política e termos acessíveis a partir do cadastro e das configurações, em linguagem simples.
 - [ ] Sem chat, mensagens, texto livre público, anúncios, analytics de terceiros ou loot boxes.
 - [ ] Exclusão de conta completa, testada.
-- [ ] Contato kaeledit@gmail.com presente na política.
+- [ ] Contato suportealgoritmia@gmail.com presente na política.
 
 ## 7. Operação
 - [ ] Keepalive grava o heartbeat (conferir a tabela após uma execução).

@@ -102,7 +102,7 @@
 | Base legal | Consentimento (art. 7º, I) para a conta e o ranking. Melhor interesse do adolescente (art. 14) |
 | **Dados mínimos** | E-mail (só para login), apelido, faixa etária (não a data de nascimento), registros de consentimento, progresso e datas. **Não coletamos:** nome real, telefone, localização, contatos, identificadores de publicidade, analytics de terceiros |
 | Consentimento | Caixas desmarcadas, com versão e data gravadas: termos/política, ranking (opt-in, separado) e ciência/consentimento do responsável para 13–17 |
-| Transparência | `web/privacy.html` e `web/termos.html` em linguagem simples, voltada a adolescentes. O controlador e o contato aparecem como **kaeledit@gmail.com** (PERGUNTA sobre incluir nome). A política informa: operador (Supabase), local de armazenamento, retenção, direitos e ausência de anúncios |
+| Transparência | `web/privacy.html` e `web/termos.html` em linguagem simples, voltada a adolescentes. O controlador e o contato aparecem como **suportealgoritmia@gmail.com** (PERGUNTA sobre incluir nome). A política informa: operador (Supabase), local de armazenamento, retenção, direitos e ausência de anúncios |
 | Direitos | **Exclusão no jogo** (Edge Function `delete-account` → cascata). Acesso, correção e portabilidade por e-mail no MVP |
 | Transferência internacional | Região São Paulo se disponível no plano Free. Caso contrário, isso é declarado na política |
 | Retenção (proposta) | Contas sem login por 24 meses: aviso e exclusão. `attempts` com mais de 90 dias: apagados ou agregados. Hash de IP de recuperação: 24 h. Backups: apenas os 3 últimos dumps mensais. **PERGUNTA** ao usuário para confirmar |
