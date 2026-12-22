@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "godot-probe-web",
+      "name": "algoritmia-web",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve-web.ps1", "-Root", "C:/Tools/godot-probe/build/web", "-Port", "8060"],
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/serve-web.ps1", "-Root", "game/build/web", "-Port", "8060"],
       "port": 8060
     }
   ]

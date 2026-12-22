@@ -1,0 +1,45 @@
+# CI: importa o projeto Godot e roda os testes GUT em modo headless.
+# Sem segredos. Godot com versão e SHA-512 fixos (mesma política do tools/setup-env.ps1).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.8-stable
+  GODOT_SHA512: 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar Godot (verificado)
+        run: |
+          set -euo pipefail
+          f="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL -o "$f" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/$f"
+          echo "${GODOT_SHA512}  $f" | sha512sum -c -
+          unzip -q "$f" -d "$HOME/godot"
+          echo "GODOT=$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Importar projeto
+        run: bash tools/ci-godot.sh "$GODOT" --headless --editor --quit --path game
+
+      - name: Sintaxe de todos os scripts
+        run: bash tools/ci-check-scripts.sh "$GODOT"
+
+      - name: Testes GUT
+        run: bash tools/ci-godot.sh "$GODOT" --headless --path game -s res://addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
