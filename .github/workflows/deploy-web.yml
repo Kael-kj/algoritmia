@@ -72,7 +72,7 @@ jobs:
           bash tools/ci-godot.sh "$GODOT" --headless --path game --export-release Web build/web/index.html
           du -ah game/build/web | sort -h | tail -n 20
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: game/build/web
 
