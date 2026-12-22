@@ -343,4 +343,4 @@ Reconfirmar limites em supabase.com/pricing no Módulo 8a.
 | R13 | Origem compartilhada no GitHub Pages expõe tokens | Baixa | Alto | Organização dedicada; nenhum outro site na mesma origem |
 | R14 | Perda de dados do banco | Baixa | Alto | Dump mensal local cifrado; restauração testada |
 | R15 | GUT incompatível com Godot 4.8 | Baixa | Baixo | Verificar no M1; alternativa gdUnit4 |
-| R16 | Docker Desktop pesado/instável com Hyper-V/WSL2 | Baixa | Médio | 32 GB de RAM suficientes; fallback: testar no projeto de nuvem staging |
+| R16 | Docker Desktop pesado/instável com Hyper-V/WSL2 (**ocorrido**, ver ADR-013) | Média | Médio | 32 GB de RAM suficientes; fallback: testar no projeto de nuvem staging |

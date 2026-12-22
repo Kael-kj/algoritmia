@@ -70,6 +70,15 @@
 - **Status:** **Aceita** — 2026-12-21
 - **Decisão:** público **13+**. Conta na nuvem permitida a partir de 13 anos com: faixa etária declarada (13–15, 16–17, 18+ — sem data de nascimento), **ciência/consentimento do responsável para 13–17** (mecanismo a validar no texto oficial do ECA Digital — SECURITY.md §7), ranking **opt-in desmarcado**, sem chat/mensagens, sem publicidade, sem perfilamento, sem loot boxes, apelido moderado. Convidado (sem dados no servidor) sempre disponível.
 
+## ADR-013 — Docker/Supabase local adiado
+- **Status:** **Aceita** — 2026-12-22 (decisão do usuário: "Pular Docker por ora")
+- **Contexto:** Docker Desktop 4.103.0 e WSL 3.0.5 instalados; VT-x ativo na BIOS (hipervisor rodando). Porém os recursos do Windows *Plataforma de Máquina Virtual*, *WSL* e *Hyper-V*, ativados em 2026-12-21, seguem com instalação pendente: o servicing do Windows (CBS) adia a aplicação a cada reinício ("Deferring startup/shutdown processing at users request"). O Windows também registrou, em 2026-12-18, 5.074 corrupções não reparadas no armazenamento de componentes. O critério 7 do Módulo 0 fica **adiado**, e não reprovado.
+- **Decisão:** o Módulo 0 é concluído sem o critério 7. Nada até o Módulo 7 depende do Supabase.
+- **Gatilho obrigatório:** antes do **Módulo 8a**, escolher uma destas opções, com aprovação do usuário:
+  1. Destravar o Docker com `DISM /Online /Enable-Feature /FeatureName:VirtualMachinePlatform /All` (reinício feito pelo próprio DISM) ou com "Atualizar e reiniciar"; se falhar, `DISM /Online /Cleanup-Image /RestoreHealth`.
+  2. Usar um **projeto Supabase Free separado só para desenvolvimento/testes** (sem dados reais, sem cartão), como já previsto no fallback do risco R16. Consequências: pgTAP roda contra a nuvem (exige cuidado para nunca apontar para o projeto de produção), e o teste de restauração de backup do ADR-011 passa a ser feito nesse projeto de desenvolvimento.
+- **Não muda:** a stack (Supabase Free) e a arquitetura.
+
 ---
 
 ## Divergências com o Auditor (AUDIT_PLANNING.md)

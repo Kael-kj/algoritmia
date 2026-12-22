@@ -60,7 +60,7 @@ APK debug vazio (só arm64): ~27 MB. Export Web vazio: `index.wasm` ~32 MB sem c
 | 4 | `adb devices` lista o aparelho | ✅ tablet Samsung Galaxy Tab A9+ (SM-X216B), Android 16 / API 36, arm64-v8a, estado `device` (autorizado) |
 | 5 | APK debug instala e abre no aparelho | ✅ `adb install` = Success; app abre e mostra "Godot 4.8 OK" (OpenGL ES 3.2, GPU Adreno 619, renderer Compatibility) — 2026-12-22 |
 | 6 | Export Web abre em `localhost` | ✅ "Godot 4.8 OK" renderizado; console: WebGL 2.0, single-threaded, sem cabeçalhos COOP/COEP |
-| 7 | Docker + `supabase start` | ⛔ bloqueado: Docker Desktop e WSL 2 instalados, mas a virtualização (Intel VT-x) está desativada na BIOS da placa Gigabyte H610M H. Também impede o emulador Android. |
+| 7 | Docker + `supabase start` | ⏸️ **adiado (ADR-013)**. Docker Desktop 4.103.0 e WSL 3.0.5 instalados e VT-x ativo, mas a instalação dos recursos Plataforma de Máquina Virtual/WSL/Hyper-V segue pendente: o Windows adia a cada reinício. Também impede o emulador Android. Resolver antes do Módulo 8a. |
 | 8 | Este documento | ✅ |
 
 ## Observações
