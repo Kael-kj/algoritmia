@@ -46,7 +46,7 @@ Nenhum.
 - **Correção:** marcar no ROADMAP o critério 7 como "⏸️ adiado — ADR-013" e incluir no 8a a dependência "gatilho do ADR-013 resolvido (opção 1 ou 2, aprovada pelo usuário)". O critério 7, ou o equivalente da opção 2, vira critério de entrada do 8a.
 
 #### M-02 — E-mail pessoal nos metadados dos commits de um repositório que será público
-- **Onde:** os 4 commits (`c9b2e25`…`56397fd`) têm autor e committer `kaeledit <kaeledit@gmail.com>`.
+- **Onde:** os 4 commits (`c9b2e25`…`56397fd`) têm autor e committer o Gmail pessoal do usuário.
 - **Impacto:** no push para o GitHub público, o e-mail fica permanentemente no histórico e é coletado por raspadores. O usuário forneceu esse e-mail como contato da política de privacidade, não necessariamente como identidade de commit. Ainda não há `remote`, então a correção é barata agora e cara depois.
 - **Correção (decisão do usuário):**
   - Configurar `user.email` com o endereço *noreply* do GitHub (`<id>+<login>@users.noreply.github.com`) e ativar "Block command line pushes that expose my email".
@@ -213,3 +213,9 @@ Nenhum conteúdo de pasta irmã ou da pasta pai foi servido. Isso confirma a tab
 |---|---|---|
 | R0-B1 | ✅ Corrigido | O prefixo `localhost` foi mantido, porque o painel de preview usa `http://localhost:<porta>`. Em vez de removê-lo, toda conexão com `RemoteEndPoint` que não seja loopback recebe **403**. Teste pelo IP de rede com `Host: localhost`: 403. Por `127.0.0.1` e `localhost`: 200. |
 | R0-B2 | ✅ Corrigido | Caracteres inválidos (`<>"\|?*` e controles) são recusados antes do `GetFullPath`, e há `try/catch` por requisição. `/a%3Cb`, `/a%22b` e `/a%7Cb` → 404; o processo continua vivo. Traversal (`%2e%2e`, `C:\`, `....//`, `::$DATA`) segue barrado. |
+
+### M-02 — resolvido em 2026-12-22 (aprovado pelo usuário)
+- E-mail do repositório (`git config --local`) passou a ser o noreply do GitHub.
+- Os 6 commits foram regravados com `git filter-branch --env-filter`, mudando só o e-mail de autor e committer. Datas, mensagens e árvore de arquivos não mudaram (árvore final idêntica à do backup).
+- `git log --format='%ae %ce'` não mostra mais nenhum Gmail.
+- **Ainda pendente (decisão do usuário):** o Gmail aparece no *conteúdo* dos docs como contato público da política de privacidade (README.md:26, PROJECT_OVERVIEW.md:84, ROADMAP.md:295, SECURITY.md:105, TESTING.md:118). Isso foi definido no planejamento; confirmar antes do 1º push.
