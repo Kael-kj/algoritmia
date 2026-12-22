@@ -10,5 +10,6 @@ Todo arquivo de terceiros incluído no jogo precisa estar listado aqui (ROADMAP,
 | `addons/gut/**` (só testes; fora dos exports) | https://github.com/bitwes/Gut, tag `v9.7.1` (commit `aeb5d4f`) | Butch Wesley e colaboradores | MIT (`addons/gut/LICENSE.md`) | 9.7.1 | `14969AA46ADC84AA08CDD21B9F6D1A64ADDD92AE60B36F02D0521ED305AA4086` |
 | `icon.svg` | criado para o projeto | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`) | 2026-12-22 | — |
 | `assets/art/characters/hero.png` | gerado por `tools/art/make-character.ps1` | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`) | 2026-12-22 | — |
+| `assets/art/characters/mentor.png` (Conselheiro Gabriel) | gerado por `tools/art/make-character.ps1 -Preset mentor`; versão estilizada a partir de descrição (ADR-015), sem fotos | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`); uso da imagem autorizado pela pessoa retratada | 2026-12-22 | — |
 
 O texto de licença original de cada pacote Kenney está ao lado do arquivo (`License.txt`). O CC0 não exige crédito, mas os créditos do jogo vão citar Kenney (www.kenney.nl).
