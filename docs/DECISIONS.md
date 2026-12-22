@@ -99,8 +99,11 @@
 
 ## ADR-015 — Personagem Mentor: Conselheiro Gabriel (RF-14)
 - **Status:** **Aceita** — 2026-12-22 (decisões do usuário)
-- **Autorização:** a pessoa retratada (professor e mentor do usuário) autorizou por mensagem. A prova fica **com o usuário, fora do repositório**. Ela pode pedir alteração ou remoção a qualquer momento, e isso tem prioridade sobre o conteúdo.
+- **Autorização:** a pessoa retratada (professor e mentor do usuário) autorizou por mensagem. A prova fica **com o usuário, fora do repositório**. Ela pode pedir alteração ou remoção a qualquer momento, e isso tem prioridade sobre o conteúdo (vale para versões futuras e o site; o histórico público do Git não é apagado, ver correção abaixo).
 - **Nome no jogo:** "Conselheiro Gabriel". Sem sobrenome e sem nenhum dado de contato ou rede social no jogo ou no repositório. Observação registrada: "Gabriel" é o primeiro nome real; o usuário pode trocar por um nome fictício se quiser.
 - **Papel:** guia do jogo inteiro. Dá os tutoriais de cada mecânica e as **dicas quando o jogador trava** num desafio (ligado às dicas progressivas dos desafios).
 - **Personalidade e tom das falas:** querido e atencioso; explica de forma leve para todos entenderem; não deixa ninguém sair com dúvida; **"não existe dúvida burra"**. As falas dele devem acolher o erro ("Errar faz parte, vamos ver juntos?"), nunca ridicularizar, e sempre terminar com um próximo passo concreto.
 - **Aparência:** sprite 16×16 **estilizado** gerado por `tools/art/make-character.ps1`, a partir de uma **descrição** (cabelo, barba, óculos, cor de roupa). Fotos de referência enviadas pelo usuário servem só para essa descrição: **não são salvas no repositório nem incluídas no jogo**.
+- **Correção após a auditoria do Módulo 2 (M2-03), 2026-12-22:**
+  - a caracterização do personagem (sprite, preset, nome, falas) fica **fora da CC BY 4.0 e da MIT** (todos os direitos reservados, uso só no jogo), registrado em `LICENSE-CONTENT.md`;
+  - **limite da remoção:** se a pessoa pedir, o personagem sai das versões futuras e do site publicado, mas o repositório é público: **commits antigos e forks já feitos não podem ser apagados**. O usuário deve confirmar que a autorização foi dada sabendo disso (repositório público e permanência do histórico).

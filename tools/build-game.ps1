@@ -18,15 +18,18 @@ if (-not (Test-Path $ignore)) { New-Item -ItemType File $ignore | Out-Null }
 
 # Linhas que reprovam o build. "WARNING" nao reprova, mas e mostrado.
 $FailPattern = 'SCRIPT ERROR|Parse Error|^\s*ERROR:|Failed to load script|SCRIPT CHECK FAILED'
+# No GUT, push_error esperado por um teste imprime "ERROR:"; o proprio GUT reprova erros
+# inesperados (exit 1), entao ali so procuramos falhas de compilacao.
+$GutFailPattern = 'SCRIPT ERROR|Parse Error|Failed to load script'
 
-function Invoke-Step([string]$Name, [string[]]$GodotArgs) {
+function Invoke-Step([string]$Name, [string[]]$GodotArgs, [string]$Pattern = $FailPattern) {
     Write-Host "`n=== $Name ==="
     $quoted = ($GodotArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join ' '
     $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     $out = cmd /c "`"$Godot`" $quoted 2>&1"
     $code = $LASTEXITCODE
     $ErrorActionPreference = $prev
-    $errors = @($out | Where-Object { "$_" -match $FailPattern })
+    $errors = @($out | Where-Object { "$_" -match $Pattern })
     $out | Where-Object { "$_" -match 'WARNING' } | ForEach-Object { Write-Host "  aviso: $_" }
     if ($code -ne 0 -or $errors.Count -gt 0) {
         $out | Select-Object -Last 40 | ForEach-Object { Write-Host "  $_" }
@@ -43,7 +46,7 @@ Invoke-Step 'Importar projeto' @('--headless', '--editor', '--quit', '--path', $
 Invoke-Step 'Sintaxe de todos os scripts' @('--headless', '--path', $Project, 'res://tests/tools/check_scripts.tscn') | Out-Null
 
 if (-not $SkipTests) {
-    $out = Invoke-Step 'Testes GUT' @('--headless', '--path', $Project, '-s', 'res://addons/gut/gut_cmdln.gd', '-gconfig=res://.gutconfig.json')
+    $out = Invoke-Step 'Testes GUT' @('--headless', '--path', $Project, '-s', 'res://addons/gut/gut_cmdln.gd', '-gconfig=res://.gutconfig.json') $GutFailPattern
     $out | Where-Object { "$_" -match 'passed|Tests\s+\d|Asserts' } | ForEach-Object { Write-Host "  $_" }
 }
 if (-not $SkipAndroid) {

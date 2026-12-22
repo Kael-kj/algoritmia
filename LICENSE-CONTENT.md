@@ -17,3 +17,9 @@ Indique se houve alterações.
 ## O que NÃO está coberto
 - **Código** (scripts, cenas, ferramentas e workflows): licença MIT, arquivo `LICENSE`.
 - **Arquivos de terceiros** (pacotes Kenney em CC0, GUT em MIT e outros): mantêm as próprias licenças, listadas em `game/assets/LICENSES.md`.
+- **Mapas** (`game/scenes/world/**/*.json`) são conteúdo (CC BY 4.0), embora fiquem junto do código.
+- **Personagem Conselheiro Gabriel**: o sprite `game/assets/art/characters/mentor.png`, o preset
+  `mentor` de `tools/art/make-character.ps1` e o nome, a caracterização e as falas desse
+  personagem **não estão sob CC BY 4.0 nem sob MIT**. Ele é inspirado numa pessoa real, que
+  autorizou o uso **somente dentro do jogo Algoritmia**. Todos os direitos reservados; não
+  reutilize nem modifique fora do projeto.

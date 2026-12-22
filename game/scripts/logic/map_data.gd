@@ -23,6 +23,11 @@ var spawns: Dictionary = {}
 var doors: Array = []
 var error: String = ""
 
+## Limite de tamanho (em células) e formato de ids de mapa/spawn: evita mapas
+## gigantes e destinos como "../x" virando caminho de arquivo.
+const MAX_SIDE := 256
+const ID_PATTERN := "^[a-z0-9_]{1,32}$"
+
 
 static func load_file(path: String) -> MapData:
 	var text := FileAccess.get_file_as_string(path)
@@ -40,6 +45,8 @@ static func parse(d: Dictionary) -> MapData:
 	m.display_name = str(d.get("name", m.id))
 	if m.id.is_empty():
 		return _fail("mapa sem 'id'")
+	if not is_valid_id(m.id):
+		return _fail("id de mapa inválido: '%s'" % m.id)
 
 	var legend = d.get("legend")
 	if not legend is Dictionary or legend.is_empty():
@@ -57,7 +64,11 @@ static func parse(d: Dictionary) -> MapData:
 	var rows = d.get("rows")
 	if not rows is Array or rows.is_empty():
 		return _fail("%s: 'rows' ausente" % m.id)
+	if rows.size() > MAX_SIDE:
+		return _fail("%s: mapa com mais de %d linhas" % [m.id, MAX_SIDE])
 	var width := str(rows[0]).length()
+	if width == 0 or width > MAX_SIDE:
+		return _fail("%s: largura inválida (%d)" % [m.id, width])
 	for y in rows.size():
 		var row := str(rows[y])
 		if row.length() != width:
@@ -83,14 +94,27 @@ static func parse(d: Dictionary) -> MapData:
 			return _fail("%s: spawn '%s' em célula sólida" % [m.id, spawn_name])
 		m.spawns[str(spawn_name)] = cell
 
-	for door in d.get("doors", []):
+	var door_list = d.get("doors", [])
+	if not door_list is Array:
+		return _fail("%s: 'doors' deve ser uma lista" % m.id)
+	for door in door_list:
+		if not door is Dictionary:
+			return _fail("%s: porta deve ser um objeto" % m.id)
 		var cell = _cell(door.get("cell"))
 		if cell == null or not m.contains(cell):
 			return _fail("%s: porta fora do mapa" % m.id)
 		if str(door.get("to", "")).is_empty() or str(door.get("spawn", "")).is_empty():
 			return _fail("%s: porta em %s sem 'to' ou 'spawn'" % [m.id, cell])
+		if not is_valid_id(str(door["to"])) or not is_valid_id(str(door["spawn"])):
+			return _fail("%s: porta em %s com destino inválido" % [m.id, cell])
+		if m.spawns.values().has(cell):
+			return _fail("%s: porta em %s em cima de um spawn" % [m.id, cell])
 		m.doors.append({"cell": cell, "to": str(door["to"]), "spawn": str(door["spawn"])})
 	return m
+
+
+static func is_valid_id(value: String) -> bool:
+	return RegEx.create_from_string(ID_PATTERN).search(value) != null
 
 
 func contains(cell: Vector2i) -> bool:

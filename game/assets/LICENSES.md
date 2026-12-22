@@ -9,7 +9,7 @@ Todo arquivo de terceiros incluído no jogo precisa estar listado aqui (ROADMAP,
 | `assets/audio/kenney_interface_sounds/confirmation_001.ogg` | https://kenney.nl/assets/interface-sounds | Kenney | CC0 1.0 | baixado em 2026-12-22 | `F2193D072726D6758A5F7871B2DCC54DCCE0D5C35C6F0A62F92549B327C81232` |
 | `addons/gut/**` (só testes; fora dos exports) | https://github.com/bitwes/Gut, tag `v9.7.1` (commit `aeb5d4f`) | Butch Wesley e colaboradores | MIT (`addons/gut/LICENSE.md`) | 9.7.1 | `14969AA46ADC84AA08CDD21B9F6D1A64ADDD92AE60B36F02D0521ED305AA4086` |
 | `icon.svg` | criado para o projeto | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`) | 2026-12-22 | — |
-| `assets/art/characters/hero.png` | gerado por `tools/art/make-character.ps1` | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`) | 2026-12-22 | — |
-| `assets/art/characters/mentor.png` (Conselheiro Gabriel) | gerado por `tools/art/make-character.ps1 -Preset mentor`; versão estilizada a partir de descrição (ADR-015), sem fotos | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`); uso da imagem autorizado pela pessoa retratada | 2026-12-22 | — |
+| `assets/art/characters/hero.png` | gerado por `tools/art/make-character.ps1` | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`) | 2026-12-22 | SHA-256 `ea78a855…2203306` (reproduzível: `-Preset hero`) |
+| `assets/art/characters/mentor.png` (Conselheiro Gabriel) | gerado por `tools/art/make-character.ps1 -Preset mentor`; versão estilizada a partir de descrição (ADR-015), sem fotos | Projeto Algoritmia | **Todos os direitos reservados** (fora da CC BY e da MIT; ver `LICENSE-CONTENT.md`); uso autorizado pela pessoa retratada só no jogo | 2026-12-22 | SHA-256 `473fa2fc…432def06` (reproduzível: `-Preset mentor`) |
 
 O texto de licença original de cada pacote Kenney está ao lado do arquivo (`License.txt`). O CC0 não exige crédito, mas os créditos do jogo vão citar Kenney (www.kenney.nl).

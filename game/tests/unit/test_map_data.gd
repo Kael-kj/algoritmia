@@ -121,3 +121,38 @@ func _flood(m: MapData, start: Vector2i) -> Dictionary:
 				seen[n] = true
 				queue.append(n)
 	return seen
+
+
+func test_id_de_destino_invalido() -> void:
+	var d := _valid()
+	d["doors"] = [{"cell": [2, 0], "to": "../segredo", "spawn": "y"}]
+	assert_string_contains(MapData.parse(d).error, "destino inválido")
+
+
+func test_id_do_mapa_invalido() -> void:
+	var d := _valid()
+	d["id"] = "Vila Nova"
+	assert_string_contains(MapData.parse(d).error, "id de mapa inválido")
+
+
+func test_porta_que_nao_e_objeto() -> void:
+	var d := _valid()
+	d["doors"] = ["porta"]
+	assert_string_contains(MapData.parse(d).error, "objeto")
+	d["doors"] = {"cell": [2, 0]}
+	assert_string_contains(MapData.parse(d).error, "lista")
+
+
+func test_mapa_grande_demais() -> void:
+	var d := _valid()
+	var rows := []
+	for i in MapData.MAX_SIDE + 1:
+		rows.append(".")
+	d["rows"] = rows
+	assert_string_contains(MapData.parse(d).error, "linhas")
+
+
+func test_porta_em_cima_de_spawn() -> void:
+	var d := _valid()
+	d["spawns"] = {"start": [2, 0]}
+	assert_string_contains(MapData.parse(d).error, "em cima de um spawn")
