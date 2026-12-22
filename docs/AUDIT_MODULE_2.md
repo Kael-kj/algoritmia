@@ -165,7 +165,7 @@ Nenhum.
 |---|---|---|
 | M2-01 (MÉDIO) porta na borda / saída para o vazio | `world.gd`: removida a janela `DOOR_GRACE` (portas só são ignoradas enquanto `_busy`, com controles desligados); paredes invisíveis (`build_boundary`) em volta de todo mapa; destino inválido mantém o mapa atual e devolve os controles **depois** do fade; `MapData` recusa porta em cima de spawn | `test_borda_bloqueia_saida_pela_porta`, `test_destino_invalido_mantem_o_mapa`, `test_porta_em_cima_de_spawn`; tablet: 2 idas e voltas sem erro |
 | M2-02 (MÉDIO) transição sem teste | `tests/integration/test_world.gd` com a cena real: início, ida e volta (posição e direção), porta ignorada durante a transição, destino inválido, parede da borda. `.gutconfig.json` inclui `tests/integration/` (fora dos exports pelo filtro `tests/*`) | GUT 36/36 |
-| M2-03 (MÉDIO) consentimento × licença aberta | `LICENSE-CONTENT.md`: caracterização do Conselheiro Gabriel fora da CC BY e da MIT (todos os direitos reservados, uso só no jogo); `LICENSES.md` atualizado; ADR-015 e RF-14 deixam claro que a remoção vale para versões futuras e o site, não para o histórico público do Git e forks. **Pendente do usuário:** confirmar que a autorização foi dada sabendo que o repositório é público | docs |
+| M2-03 (MÉDIO) consentimento × licença aberta | `LICENSE-CONTENT.md`: caracterização do Conselheiro Gabriel fora da CC BY e da MIT (todos os direitos reservados, uso só no jogo); `LICENSES.md` atualizado; ADR-015 e RF-14 deixam claro que a remoção vale para versões futuras e o site, não para o histórico público do Git e forks. **Confirmado pelo usuário (2026-12-22):** a autorização foi dada sabendo que o repositório é público e que o histórico permanece | docs |
 | BAIXO — MapData | ids de mapa/destino/spawn com `^[a-z0-9_]{1,32}$` (sem `../`), `doors` precisa ser lista de objetos, limite de 256 células por lado | 5 testes novos em `test_map_data.gd` |
 | BAIXO — câmera ao girar a tela | `size_changed` do viewport atualiza os limites | — |
 | BAIXO — comentário invertido | corrigido em `_load_map` | — |
@@ -175,3 +175,109 @@ Nenhum.
 | Novo (achado ao corrigir) | o build/CI reprovava `push_error` **esperado** por teste: no passo do GUT a varredura procura só erros de compilação (o GUT já reprova erros inesperados); `FAIL_PATTERN` em `ci-godot.sh`/`ci.yml` | build local OK |
 | BAIXO — checagem não pega membro inexistente de autoload | **não corrigido**: limitação do carregamento; coberto pelos testes de integração que executam o código | — |
 | BAIXO — commits sem CI / PRs do Dependabot | push pendente de autorização; PRs do Dependabot ficam para o Módulo 13 (fixação por SHA) | — |
+
+---
+
+## Re-auditoria 2026-12-22
+
+> Escopo: commits locais `993cb86` (sprite do mentor) e `8f07e97` (correções), além da confirmação do usuário registrada no ADR-015 e na tabela acima.
+> Método:
+> - leitura do diff;
+> - `tools/build-game.ps1 -SkipAndroid -SkipWeb`: **GUT 36/36, 204 asserts**, `BUILD_GAME_OK`;
+> - **experimento numa cópia do projeto no scratchpad** (já apagada): testes injetados para conferir o novo padrão de erro do passo do GUT.
+>
+> Somente leitura. Só acrescentei esta seção; a linha "Confirmado pelo usuário" da tabela foi preservada.
+
+### Veredito final do Módulo 2
+
+**APROVADO.** Os três MÉDIOS foram resolvidos, os três critérios do ROADMAP estão atendidos (iPhone 59 FPS na v0.2.0), e não há achado CRÍTICO, ALTO nem MÉDIO aberto que impeça o fechamento do módulo.
+
+**A tag `m-2` pode ser criada depois do push.** A tag `m-2` não dispara o `deploy-web`, que só reage a tags `v*`. O próximo deploy, porém, vai falhar se o R2-M1 não for corrigido antes; ver abaixo.
+
+### Verificações pedidas
+
+**1. A remoção do `DOOR_GRACE` abre alguma corrida? Não.**
+- **Áreas do mapa antigo:** durante toda a transição `_busy` fica `true` (`world.gd:41` até `:45`), então qualquer `door_entered` é ignorado. Além disso, o `queue_free` só apaga o mapa antigo no fim do quadro em que é chamado, e o próximo passo de física já não tem essas áreas.
+- **Porta nova disparando no teleporte:** o `MapData` agora recusa porta na mesma célula de um spawn. Conferi a geometria para spawns **vizinhos** de uma porta (pés: círculo de raio 5 deslocado 3 px; área da porta de 10×10 no centro da célula):
+  - porta abaixo do spawn: 3 px de folga;
+  - porta acima: 9 px;
+  - porta ao lado: 6 px.
+  
+  Não há sobreposição no teleporte.
+- Os controles só voltam depois do fade (`world.gd:54-55` e `:79-80`). Com o jogador parado sobre uma porta depois de um destino inválido, a área não dispara de novo, e a parede da borda impede a saída (testado).
+- Coberto por `test_porta_ignorada_durante_a_transicao` e `test_destino_invalido_mantem_o_mapa`.
+- Observação BAIXA (R2-B1): `map_loaded` é emitido (`world.gd:82`) **antes** de `_busy = false` (`:31`, `:45`). Um ouvinte do M3 que reaja a `map_loaded` (ex.: cutscene que move o jogador para uma porta) teria a porta ignorada. Sugestão: emitir depois de liberar `_busy`, ou documentar.
+
+**2. As paredes da borda fecham a saída sem bloquear caminhos legítimos? Sim.**
+- `build_boundary` cria 4 retângulos de 16 px **por fora** do mapa; os de cima e de baixo se estendem para cobrir os cantos. Nenhum invade células do mapa, então nenhum caminho interno muda.
+- Na porta da borda da casa, os pés do jogador ainda alcançam a área da porta antes de encostar na parede: centro do círculo até y=139, área até y=141. A transição continua funcionando, como o tablet confirmou em duas idas e voltas.
+- `test_borda_bloqueia_saida_pela_porta` usa `test_move` de 32 px para baixo a partir da porta → bloqueado. A camada de colisão é a padrão (1), a mesma do jogador e dos tiles.
+
+**3. O padrão de erro mais restrito no passo do GUT deixa passar algo? Não, no que importa.** Testes injetados numa cópia do projeto, com `$GutFailPattern`:
+
+| Caso injetado | exit | Resultado |
+|---|---|---|
+| Controle (teste OK) | 0 | passa ✅ |
+| `assert_eq(1, 2)` | 1 | **reprova** ✅ |
+| `push_error` inesperado | 1 | **reprova** (GUT: "Unexpected Errors") ✅ |
+| Erro de engine (`get_node` inexistente) | 1 | **reprova** ✅ |
+| Erro de execução (método em `null`) | 1 | **reprova** (também casa `SCRIPT ERROR`) ✅ |
+| Teste sem nenhum assert | 0 | passa, marcado como *Risky* (R2-B2) |
+
+O GUT 9.7.1 já transforma erros inesperados em falha de teste, então tirar `^\s*ERROR:` do passo do GUT é seguro. Os outros passos (importação, checagem de scripts, exports) continuam com o padrão completo.
+
+**4. O M2-03 está suficiente? Sim.**
+- A caracterização (sprite, preset, nome, falas) foi tirada da CC BY e da MIT (`LICENSE-CONTENT.md`).
+- O limite da remoção está documentado (ADR-015, RF-14).
+- A confirmação do usuário de que a autorização foi dada sabendo que o repositório é público e o histórico permanece está registrada no ADR-015, linha 109.
+- O preset `mentor` traz só uma descrição física genérica (pele, cabeça raspada, óculos, barba, roupa), sem nome completo, foto ou rede social.
+- Informativo: o `mentor.png` entra nos exports (filtro `all_resources`) e será publicado no próximo deploy, mesmo antes de ser usado no M3. Isso está coberto pela autorização confirmada.
+
+### Novos achados
+
+#### R2-M1 — MÉDIO: o `deploy-web.yml` não recebeu o `FAIL_PATTERN` e vai falhar no próximo deploy
+- **Onde:** `.github/workflows/deploy-web.yml:71` (passo do GUT dentro de "Importar, testar e exportar"); só o `ci.yml:45-47` foi ajustado.
+- **Problema:** o novo teste `test_destino_invalido_mantem_o_mapa` gera um `push_error` **esperado** ("ERROR: Mapa inválido…"). No `deploy-web` o `ci-godot.sh` usa o padrão completo, com `^\s*ERROR:`, e vai reprovar o passo. Nenhum deploy (manual ou por tag `v*`) passa até isso ser corrigido.
+- **Correção:** na linha 71, `FAIL_PATTERN='SCRIPT ERROR|Parse Error|Failed to load script' bash tools/ci-godot.sh "$GODOT" ... gut_cmdln.gd ...`, só no comando do GUT. Melhor ainda: extrair um `tools/ci-gut.sh` usado pelos dois workflows, para não divergirem de novo.
+- **Bloqueia:** o próximo deploy e qualquer tag `v*`. **Não** bloqueia a tag `m-2` nem o M3.
+
+#### R2-B1 — BAIXO: `map_loaded` emitido com `_busy` ainda verdadeiro
+Ver o item 1. Ajustar antes de o M3 conectar lógica a `map_loaded`.
+
+#### R2-B2 — BAIXO: teste sem assert não reprova
+Teste sem assert passa como *Risky*. Opcional: tratar *Risky* como falha (opção do GUT) ou checar no CI a linha "Risky/Pending".
+
+#### R2-B3 — BAIXO: chamada externa a função "privada"
+`world.gd:50` chama `MapData._fail(...)`, função que por convenção é privada. Expor um construtor público (`MapData.failed(msg)`) ou validar o id dentro de `load_file`.
+
+### Status dos achados anteriores
+
+| Achado | Status |
+|---|---|
+| M2-01 Porta na borda / vazio | **RESOLVIDO** (paredes externas, sem janela de tempo, spawn fora de porta, controles depois do fade, testes) |
+| M2-02 Transição sem teste | **RESOLVIDO** (`tests/integration/test_world.gd`, 5 testes com a cena real) |
+| M2-03 Consentimento × licença | **RESOLVIDO** (exclusão de licença + limite documentado + confirmação do usuário) |
+| M2-B1 Validação do MapData | **RESOLVIDO** (ids restritos, tipos, tamanho; 5 testes) |
+| M2-B2 Membro de autoload na checagem | **ACEITO** como limitação (mitigado pelos testes de integração) |
+| M2-B3 Câmera ao girar | **RESOLVIDO** |
+| M2-B4 Comentário invertido | **RESOLVIDO** |
+| M2-B5 `print` em produção | **RESOLVIDO** (`_log` só em debug) |
+| M2-B6 Licença dos mapas | **RESOLVIDO** (CC BY, declarado) |
+| M2-B7 Hash dos sprites | **RESOLVIDO** |
+| M2-B8 Commits sem CI / Dependabot | **PENDENTE**: 4 commits locais; o CI roda no push. Dependabot fica para o M13 |
+| Critério 3 (FPS iPhone) | **RESOLVIDO** (59 FPS na v0.2.0, relato do usuário) |
+
+### O que bloqueia o quê
+
+| Item | Push | Tag `m-2` | Próximo deploy / tag `v*` | Módulo 3 |
+|---|---|---|---|---|
+| R2-M1 `FAIL_PATTERN` no deploy | não | não | **sim** | não |
+| CI verde depois do push | — | **sim** (confirmar o `ci` verde antes de criar a tag) | — | não |
+| R2-B1 a R2-B3 | não | não | não | não (R2-B1 recomendado no início do M3) |
+
+### Correções após a re-auditoria (Desenvolvedor, 2026-12-22)
+- **MÉDIO (deploy-web com o padrão antigo):** novo `tools/ci-gut.sh`, único lugar com o padrão do passo do GUT, usado por `ci.yml` e `deploy-web.yml`.
+- **BAIXO `map_loaded` antes de `_busy = false`:** `_busy` volta a falso dentro de `_load_map`, antes de emitir o sinal (também no caminho de erro).
+- **BAIXO `MapData._fail` usado fora:** `MapData.invalid()` público.
+- **BAIXO teste sem assert passa como "Risky":** mantido (comportamento do GUT); revisão de testes cobre.
+- GUT 36/36 depois das mudanças.

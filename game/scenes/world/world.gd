@@ -28,7 +28,6 @@ func _ready() -> void:
 	fade.color.a = 1.0
 	_busy = true
 	await _load_map(start_map, start_spawn)
-	_busy = false
 
 
 func _on_door_entered(map_id: String, spawn: String) -> void:
@@ -42,17 +41,17 @@ func _on_door_entered(map_id: String, spawn: String) -> void:
 	player.controls_enabled = false
 	await _fade_to(1.0)
 	await _load_map(map_id, spawn)
-	_busy = false
 
 
 func _load_map(map_id: String, spawn: String) -> void:
 	var data := MapData.load_file(MAP_DIR % [map_id, map_id]) if MapData.is_valid_id(map_id) \
-		else MapData._fail("id de mapa inválido: '%s'" % map_id)
+		else MapData.invalid("id de mapa inválido: '%s'" % map_id)
 	if not data.error.is_empty():
 		push_error("Mapa inválido: " + data.error)
 		# Fica no mapa atual; as paredes da borda impedem sair pela porta.
 		await _fade_to(0.0)
 		player.controls_enabled = true
+		_busy = false
 		return
 	if not data.spawns.has(spawn):
 		push_error("Mapa %s não tem o spawn '%s'" % [map_id, spawn])
@@ -79,6 +78,7 @@ func _load_map(map_id: String, spawn: String) -> void:
 	await _fade_to(0.0)
 	player.controls_enabled = true
 	hud.show_map_title(data.display_name)
+	_busy = false  # antes do sinal: quem ouve map_loaded já vê o mundo pronto
 	EventBus.map_loaded.emit(map_id)
 
 

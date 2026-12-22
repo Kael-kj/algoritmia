@@ -68,7 +68,7 @@ jobs:
           mkdir -p game/build/web && touch game/build/.gdignore
           bash tools/ci-godot.sh "$GODOT" --headless --editor --quit --path game
           bash tools/ci-check-scripts.sh "$GODOT"
-          bash tools/ci-godot.sh "$GODOT" --headless --path game -s res://addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
+          bash tools/ci-gut.sh "$GODOT"
           bash tools/ci-godot.sh "$GODOT" --headless --path game --export-release Web build/web/index.html
           du -ah game/build/web | sort -h | tail -n 20
 

@@ -145,6 +145,11 @@ static func _cell(value) -> Variant:
 	return null
 
 
+## Mapa vazio com [member error] preenchido (para quem chama tratar como inválido).
+static func invalid(message: String) -> MapData:
+	return _fail(message)
+
+
 static func _fail(message: String) -> MapData:
 	var m := MapData.new()
 	m.error = message

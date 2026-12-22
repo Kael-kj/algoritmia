@@ -106,4 +106,4 @@
 - **Aparência:** sprite 16×16 **estilizado** gerado por `tools/art/make-character.ps1`, a partir de uma **descrição** (cabelo, barba, óculos, cor de roupa). Fotos de referência enviadas pelo usuário servem só para essa descrição: **não são salvas no repositório nem incluídas no jogo**.
 - **Correção após a auditoria do Módulo 2 (M2-03), 2026-12-22:**
   - a caracterização do personagem (sprite, preset, nome, falas) fica **fora da CC BY 4.0 e da MIT** (todos os direitos reservados, uso só no jogo), registrado em `LICENSE-CONTENT.md`;
-  - **limite da remoção:** se a pessoa pedir, o personagem sai das versões futuras e do site publicado, mas o repositório é público: **commits antigos e forks já feitos não podem ser apagados**. O usuário deve confirmar que a autorização foi dada sabendo disso (repositório público e permanência do histórico).
+  - **limite da remoção:** se a pessoa pedir, o personagem sai das versões futuras e do site publicado, mas o repositório é público: **commits antigos e forks já feitos não podem ser apagados**. **Confirmado pelo usuário em 2026-12-22:** a pessoa autorizou sabendo que o repositório é público e que o histórico permanece.
