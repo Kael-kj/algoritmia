@@ -6,7 +6,7 @@ Datas: 2026-12-22. Build: `game/` (Godot 4.8.stable), site https://kael-kj.githu
 
 | # | Critério | Resultado | Evidência |
 |---|---|---|---|
-| 1 | ≥ 30 FPS em Android e iPhone | ✅ Android · ✅ iPhone (relato) | Tablet Galaxy Tab A9+ (APK): 58–59 FPS, mínimo de 10 s = 58 (capturas via adb). iPhone: o usuário relatou que "funcionou certinho"; **valor numérico não registrado** |
+| 1 | ≥ 30 FPS em Android e iPhone | ✅ | Tablet Galaxy Tab A9+ (APK): 58–59 FPS, mínimo de 10 s = 58 (capturas via adb). iPhone (Safari): **59 FPS**, informado pelo usuário em 2026-12-22 |
 | 2 | Áudio toca no iOS após o toque | ✅ (após correção) | 1º teste: sem som. Correção `fac822f` (`navigator.audioSession='playback'` + desbloqueio dentro do toque). 2º teste: "Tocar som" (Godot) e "Bip (navegador)" funcionando |
 | 3 | Teclado virtual no iOS ou fallback | ✅ | Relato do usuário no iPhone ("o restante funcionou certinho") |
 | 4 | Tamanho do download e versão do iOS | Parcial | Web: 32,7 MB sem compressão / ~9,7 MB transferidos com gzip pelo Pages. **Versão do iOS não registrada** (aparece na linha de user agent do spike) |
@@ -15,7 +15,7 @@ Datas: 2026-12-22. Build: `game/` (Godot 4.8.stable), site https://kael-kj.githu
 ## Android (tablet)
 - APK debug instala via `adb install -r` e abre (critério M0 reconfirmado).
 - Joystick, colisão com árvores e pedras, e limites da câmera: OK.
-- Som e teclado virtual no APK: **não confirmados** (o adb perdeu a autorização antes do teste automatizado; falta o relato do usuário).
+- Som e teclado virtual no APK: ✅ confirmados pelo usuário em 2026-12-22.
 
 ## Achados durante o módulo
 - O Godot 4.8 tem classe nativa `VirtualJoystick` → a nossa virou `TouchJoystick`.
