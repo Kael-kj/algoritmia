@@ -31,7 +31,9 @@ func _ready() -> void:
 
 func _on_door_entered(map_id: String, spawn: String) -> void:
 	if _busy or Time.get_ticks_msec() / 1000.0 < _doors_ready_at:
+		print("[world] porta ignorada → %s:%s (busy=%s)" % [map_id, spawn, _busy])
 		return
+	print("[world] porta → %s:%s (jogador em %s)" % [map_id, spawn, player.position])
 	_busy = true
 	player.controls_enabled = false
 	await _fade_to(1.0)
@@ -65,6 +67,7 @@ func _load_map(map_id: String, spawn: String) -> void:
 	player.teleport(MapData.cell_center(spawn_cell), facing)
 	player.set_camera_limits(MovementMath.camera_limits(data.pixel_size(), get_viewport_rect().size))
 	_doors_ready_at = Time.get_ticks_msec() / 1000.0 + DOOR_GRACE
+	print("[world] mapa %s carregado, spawn %s em %s" % [map_id, spawn, player.position])
 
 	await get_tree().process_frame
 	await _fade_to(0.0)
