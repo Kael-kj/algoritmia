@@ -22,7 +22,7 @@
 | RF-11 | Diálogos em arquivos JSON, não no código. | MVP | A |
 | RF-12 | Fala condicional por flag (antes/depois do desafio). | MVP | M |
 | RF-13 | Escolhas com ramificação. | FUT | B |
-| RF-14 | **Personagem Mentor inspirado em pessoa real** (professor e mentor do usuário), como NPC guia da história. **Pré-requisitos (bloqueantes):** autorização por escrito da pessoa retratada para uso do nome, da aparência estilizada e do papel no jogo público, guardada fora do repositório; descrição feita pelo usuário (sem coletar fotos ou dados de redes sociais); a pessoa pode pedir alteração ou remoção a qualquer momento. Sprite gerado por `tools/art/make-character.ps1`. Pedido do usuário em 2026-12-22. | MVP (Módulo 3) | A |
+| RF-14 | **Personagem Mentor inspirado em pessoa real** (professor e mentor do usuário), como NPC guia da história. **Pré-requisitos (bloqueantes):** autorização por escrito da pessoa retratada para uso do nome, da aparência estilizada e do papel no jogo público, guardada fora do repositório; descrição feita pelo usuário (sem coletar fotos ou dados de redes sociais); a pessoa pode pedir alteração ou remoção a qualquer momento. Sprite gerado por `tools/art/make-character.ps1`. Pedido do usuário em 2026-12-22. **Definido no ADR-015: "Conselheiro Gabriel", guia de tutoriais e dicas.** | MVP (Módulo 3) | A |
 
 ### Desafios
 | ID | Requisito | Fase | Prio |

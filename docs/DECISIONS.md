@@ -96,3 +96,11 @@
 - **Status:** **Aceita** — 2026-12-22 (decisões do usuário após a auditoria do Módulo 1, M1-02 e M1-03)
 - **Licença:** código sob **MIT** (`LICENSE`); conteúdo (história, desafios, docs, arte própria) sob **CC BY 4.0** (`LICENSE-CONTENT.md`); arquivos de terceiros mantêm as próprias licenças (`game/assets/LICENSES.md`).
 - **Áudio no iOS:** `navigator.audioSession.type = 'ambient'`. O jogo **respeita a chave de silencioso** e não interrompe a música de outros apps. O desbloqueio do áudio dentro do evento de toque continua (`html/head_include`). Consequência: com o iPhone no silencioso, o jogo fica mudo. Uma dica na tela inicial ou nas Configurações (Módulo 7) deve avisar o jogador.
+
+## ADR-015 — Personagem Mentor: Conselheiro Gabriel (RF-14)
+- **Status:** **Aceita** — 2026-12-22 (decisões do usuário)
+- **Autorização:** a pessoa retratada (professor e mentor do usuário) autorizou por mensagem. A prova fica **com o usuário, fora do repositório**. Ela pode pedir alteração ou remoção a qualquer momento, e isso tem prioridade sobre o conteúdo.
+- **Nome no jogo:** "Conselheiro Gabriel". Sem sobrenome e sem nenhum dado de contato ou rede social no jogo ou no repositório. Observação registrada: "Gabriel" é o primeiro nome real; o usuário pode trocar por um nome fictício se quiser.
+- **Papel:** guia do jogo inteiro. Dá os tutoriais de cada mecânica e as **dicas quando o jogador trava** num desafio (ligado às dicas progressivas dos desafios).
+- **Personalidade e tom das falas:** querido e atencioso; explica de forma leve para todos entenderem; não deixa ninguém sair com dúvida; **"não existe dúvida burra"**. As falas dele devem acolher o erro ("Errar faz parte, vamos ver juntos?"), nunca ridicularizar, e sempre terminar com um próximo passo concreto.
+- **Aparência:** sprite 16×16 **estilizado** gerado por `tools/art/make-character.ps1`, a partir de uma **descrição** (cabelo, barba, óculos, cor de roupa). Fotos de referência enviadas pelo usuário servem só para essa descrição: **não são salvas no repositório nem incluídas no jogo**.
