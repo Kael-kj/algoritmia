@@ -57,10 +57,10 @@ APK debug vazio (só arm64): ~27 MB. Export Web vazio: `index.wasm` ~32 MB sem c
 | 1 | Godot 4.8 abre e tem os templates da mesma versão | ✅ `--version` = 4.8.stable; templates 4.8.stable instalados |
 | 2 | Java SDK Path → Temurin 17 | ✅ `java -version` = 17.0.21.1 e configurado no editor |
 | 3 | Validação do preset Android sem erros (sem Gradle) | ✅ após instalar build-tools 36.1.0, android-36 e ativar ETC2/ASTC |
-| 4 | `adb devices` lista o celular | ⏳ depende do usuário conectar o celular |
-| 5 | APK debug instala e abre no celular | ⏳ APK gerado e assinado; falta instalar (depende do item 4) |
+| 4 | `adb devices` lista o aparelho | ✅ tablet Samsung Galaxy Tab A9+ (SM-X216B), Android 16 / API 36, arm64-v8a, estado `device` (autorizado) |
+| 5 | APK debug instala e abre no aparelho | ✅ `adb install` = Success; app abre e mostra "Godot 4.8 OK" (OpenGL ES 3.2, GPU Adreno 619, renderer Compatibility) — 2026-12-22 |
 | 6 | Export Web abre em `localhost` | ✅ "Godot 4.8 OK" renderizado; console: WebGL 2.0, single-threaded, sem cabeçalhos COOP/COEP |
-| 7 | Docker + `supabase start` | ⏳ aguarda aceite da licença do Docker Desktop |
+| 7 | Docker + `supabase start` | ⛔ bloqueado: Docker Desktop e WSL 2 instalados, mas a virtualização (Intel VT-x) está desativada na BIOS da placa Gigabyte H610M H. Também impede o emulador Android. |
 | 8 | Este documento | ✅ |
 
 ## Observações
@@ -68,6 +68,8 @@ APK debug vazio (só arm64): ~27 MB. Export Web vazio: `index.wasm` ~32 MB sem c
 - **Android CLI coleta métricas:** desde a cmdline-tools 24, `sdkmanager` delega para a nova `android` CLI, que coleta métricas de uso por padrão. Use sempre `android.exe --no-metrics sdk install '<pacote>'`. Dois comandos rodaram antes de percebermos isso.
 - `sdkmanager.bat` chamado pelo PowerShell quebra argumentos com `;`. Use `android.exe` direto ou `cmd /c '... "pacote;versao"'`.
 - O instalador MSI do Temurin falha em modo silencioso sem admin (1603); por isso usamos o zip portátil.
+- **Conexão USB do aparelho:** o tablet só apareceu para o Windows depois de trocar o cabo/modo USB (a 1ª tentativa não gerou nenhum dispositivo USB). Se `adb devices` vier vazio, confira primeiro se o aparelho aparece no Explorador de Arquivos.
+- No PowerShell, `adb exec-out screencap -p > arquivo.png` corrompe o PNG (o `>` reescreve como texto). Use `cmd /c "adb exec-out screencap -p > arquivo.png"`.
 - Projeto de teste descartável: `C:\Tools\godot-probe` (fora do repositório).
 - Servidor local para testar exports Web: `tools/serve-web.ps1` (o Python não está instalado).
 
