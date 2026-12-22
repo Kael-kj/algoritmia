@@ -141,3 +141,75 @@ Nenhum.
 | Demais B | ⏳ Backlog | Ícone, PATH vazio, MIME, `launch.json` absoluto, telemetria do Supabase no script e texto do `sdkmanager`: serão tratados no Módulo 1, que recria o projeto e os presets. |
 
 Sintaxe dos dois scripts validada com o parser do PowerShell (0 erros).
+
+---
+
+## Re-auditoria 2026-12-22
+
+> Escopo: commit `43fbd61` e a seção "Correções do Desenvolvedor". Somente leitura, sem commit, push nem instalação.
+> Teste prático: rodei o `tools/serve-web.ps1` do commit em portas livres (8173 e 8174) com pastas temporárias no scratchpad:
+> - `web/` com `index.html`;
+> - `web2/x.txt`, pasta irmã com o mesmo prefixo;
+> - `fora.txt`, na pasta pai.
+>
+> Usei `curl.exe --path-as-is`. Os processos que iniciei foram encerrados e as pastas temporárias, apagadas.
+
+### Veredito final do Módulo 0
+
+**APROVADO COM RESSALVAS.** As correções obrigatórias antes da tag `m-0` (M-01 e M-04) estão feitas, e o path traversal do M-03 está resolvido, o que confirmei com o servidor rodando. **Nenhuma pendência bloqueia o início do Módulo 1.** Uma ressalva bloqueia o **primeiro push**: M-02, o e-mail dos commits, que depende de decisão do usuário.
+
+### Status dos achados
+
+| Achado | Status | Evidência |
+|---|---|---|
+| M-01 ROADMAP × ADR-013 | **RESOLVIDO** | `ROADMAP.md:24`: o 8a depende de "0 + gatilho do ADR-013". `ROADMAP.md:80`: critério 7 marcado como adiado, com substituição prevista. As notas das linhas 54/69 sobre o Docker continuam sem menção ao adiamento, o que é cosmético |
+| M-02 E-mail nos commits | **PENDENTE (usuário)** | O novo commit `43fbd61` também usa o Gmail pessoal. Agora são **5** commits a reescrever. **Bloqueia o 1º push**, não o M1 |
+| M-03 Traversal no `serve-web` | **RESOLVIDO** | Resultados na tabela abaixo |
+| M-04 Docker no `ENVIRONMENT` | **RESOLVIDO** | `ENVIRONMENT.md:22`: 4.103.0, instalado e não funcional (ADR-013) |
+| M-05 Versões e hashes fixados | **ADIADO (aceitável)** | Programado para o início do M1, antes de qualquer reinstalação. Não afeta o ambiente já verificado |
+| M-06 DISM/SFC | **PENDENTE (usuário)** | Ação com admin recomendada. Não bloqueia o M1, porque Godot, ADB e Web funcionam |
+| B-04 Exit do configure-godot | **RESOLVIDO** | `configure-godot.ps1:125-128`: `exit 1` se algum export falhar |
+| B-07 Bind 127.0.0.1 | **PARCIAL** | Ver R0-B1 |
+| B-01/02/03/05/06/08 | **BACKLOG (aceitável)** | Previstos para o M1, que recria o projeto e os presets |
+
+**Teste do M-03 (servidor rodando, porta 8173):**
+
+| Requisição | Resultado | Quem barrou |
+|---|---|---|
+| `/` e `/index.html` | 200 | — |
+| `/../web2/x.txt`, `/%2e%2e/web2/x.txt`, `/..%2ffora.txt`, `/%2e%2e%5cfora.txt`, `/..%5cweb2%5cx.txt`, `/%2e%2e%2f%2e%2e%2ffora.txt` | 403 | http.sys |
+| `/C:%5cWindows%5cwin.ini` | 404 | Nova checagem do script |
+| `/....//fora.txt` | 404 | Script |
+| `/index.html::$DATA` | 404 | Script (ADS) |
+
+Nenhum conteúdo de pasta irmã ou da pasta pai foi servido. Isso confirma a tabela do Desenvolvedor.
+
+### Novos achados (re-auditoria)
+
+#### R0-B1 — BAIXO: o prefixo `localhost` ainda aceita conexões pelo IP da rede
+- **Onde:** `tools/serve-web.ps1:20`.
+- **Evidência:** com o servidor na porta 8174, uma requisição ao **IP de rede da máquina** com o cabeçalho `Host: localhost` respondeu **200**. Com outros `Host`, respondeu 400. O prefixo `localhost` do http.sys roteia pelo cabeçalho Host e não restringe a interface. Na prática, a exposição na rede local depende do Firewall do Windows (o teste foi feito da própria máquina, então não passou pelo firewall). O conteúdo servido é apenas o export de teste.
+- **Correção:** remover a linha 20 e manter apenas `http://127.0.0.1:$Port/`, que respondeu 400 a qualquer acesso pelo IP de rede. Atualizar também os comentários das linhas 1 e 3. Fazer no M1.
+
+#### R0-B2 — BAIXO: uma única requisição derruba o servidor
+- **Onde:** `tools/serve-web.ps1:32`.
+- **Evidência:** `GET /a%3Cb` (caractere `<`, inválido em caminho) fez o `GetFullPath` lançar "Caracteres inválidos no caminho". Como o script usa `ErrorActionPreference = Stop` e não há `try` no laço, o processo **terminou**, e as requisições seguintes receberam conexão recusada.
+- **Impacto:** só no desenvolvimento local, sem risco de dados.
+- **Correção:** tratar como inseguro qualquer `rel` com caracteres de `[IO.Path]::GetInvalidPathChars()` ou `[<>|"?*]` e caractere de controle, ou envolver o tratamento de cada requisição em `try/catch` que responda 400 e continue o laço. Fazer no M1.
+
+### O que bloqueia o quê
+
+| Pendência | Bloqueia o M1? | Bloqueia o 1º push? | Bloqueia o 8a? |
+|---|---|---|---|
+| M-02 E-mail nos commits | Não | **Sim** (decisão do usuário; reescrever os 5 commits locais) | — |
+| M-05 Fixar versões e hashes | Não (fazer no início do M1) | Não | — |
+| M-06 DISM/SFC | Não | Não | Só se o usuário escolher a opção 1 do ADR-013 |
+| Gatilho do ADR-013 | Não | Não | **Sim** |
+| R0-B1, R0-B2 e BAIXOS de backlog | Não (corrigir durante o M1) | Não | — |
+
+### Correções após a re-auditoria — 2026-12-22
+
+| Achado | Situação | Evidência |
+|---|---|---|
+| R0-B1 | ✅ Corrigido | O prefixo `localhost` foi mantido, porque o painel de preview usa `http://localhost:<porta>`. Em vez de removê-lo, toda conexão com `RemoteEndPoint` que não seja loopback recebe **403**. Teste pelo IP de rede com `Host: localhost`: 403. Por `127.0.0.1` e `localhost`: 200. |
+| R0-B2 | ✅ Corrigido | Caracteres inválidos (`<>"\|?*` e controles) são recusados antes do `GetFullPath`, e há `try/catch` por requisição. `/a%3Cb`, `/a%22b` e `/a%7Cb` → 404; o processo continua vivo. Traversal (`%2e%2e`, `C:\`, `....//`, `::$DATA`) segue barrado. |
