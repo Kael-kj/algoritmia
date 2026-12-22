@@ -91,3 +91,8 @@
 | A1 | Opções (a) Brevo, (b) Gmail dedicado, (c) código de recuperação | **(c)**, por decisão do usuário; (b) registrada como futuro | Zero dependência de e-mail e de terceiro adicional na política |
 | C1 | Conta de distribuição limitada para o APK | **Não adotada agora**; APK só via ADB | Usuário decidiu Web/PWA como canal principal; opção mantida como futura |
 | B2 | Confirmar ou remover a preferência por Kotlin | **Mantida**, com a fonte indicada | A preferência foi registrada na conversa inicial com o coordenador |
+
+## ADR-014 — Licença do repositório e áudio no iOS
+- **Status:** **Aceita** — 2026-12-22 (decisões do usuário após a auditoria do Módulo 1, M1-02 e M1-03)
+- **Licença:** código sob **MIT** (`LICENSE`); conteúdo (história, desafios, docs, arte própria) sob **CC BY 4.0** (`LICENSE-CONTENT.md`); arquivos de terceiros mantêm as próprias licenças (`game/assets/LICENSES.md`).
+- **Áudio no iOS:** `navigator.audioSession.type = 'ambient'`. O jogo **respeita a chave de silencioso** e não interrompe a música de outros apps. O desbloqueio do áudio dentro do evento de toque continua (`html/head_include`). Consequência: com o iPhone no silencioso, o jogo fica mudo. Uma dica na tela inicial ou nas Configurações (Módulo 7) deve avisar o jogador.

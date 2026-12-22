@@ -24,3 +24,8 @@ O jogador explora uma vila e regiões, conversa com NPCs e resolve desafios de c
 | [docs/AUDIT_PLANNING.md](docs/AUDIT_PLANNING.md) | Relatório do Auditor sobre o planejamento (somente leitura) |
 
 Contato do projeto (política de privacidade): suportealgoritmia@gmail.com
+
+## Licença
+- **Código:** MIT — [LICENSE](LICENSE).
+- **Conteúdo** (história, desafios, documentação, arte própria): CC BY 4.0 — [LICENSE-CONTENT.md](LICENSE-CONTENT.md).
+- **Terceiros** (Kenney CC0, GUT MIT): [game/assets/LICENSES.md](game/assets/LICENSES.md).

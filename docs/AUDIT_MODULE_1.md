@@ -129,8 +129,8 @@ Nenhum.
 | Achado | Situação | O que foi feito |
 |---|---|---|
 | M1-01 | ⏳ Usuário | Faltam FPS numérico e versão do iOS (o spike mostra os dois), som e teclado no APK, e o Chrome/PWA no Android. Bloqueia só a tag `m-1`. |
-| M1-02 | ⏳ Decisão do usuário | `playback` (toca no silencioso, pausa outros apps) × `ambient` (respeita o silencioso) × opção nas Configurações. RESULTS:25 corrigido: não se sabe se a 1ª falha era só a chave de silencioso. |
-| M1-03 | ⏳ Decisão do usuário | Escolher a licença do repositório público (código, docs e arte própria). |
+| M1-02 | ✅ Decidido (ADR-014): `ambient` | `playback` (toca no silencioso, pausa outros apps) × `ambient` (respeita o silencioso) × opção nas Configurações. RESULTS:25 corrigido: não se sabe se a 1ª falha era só a chave de silencioso. |
+| M1-03 | ✅ Decidido (ADR-014): MIT + CC BY 4.0 | Escolher a licença do repositório público (código, docs e arte própria). |
 | B: templates do cache | ✅ | `deploy-web.yml` confere o SHA-256 de `web_nothreads_debug.zip` e `web_nothreads_release.zip` em toda execução, inclusive depois do cache. |
 | B: deploy de qualquer branch | ✅ | Job `build` só roda em `refs/heads/main` ou em tag `v*`. |
 | B: actions por tag / sem Dependabot | ✅ parcial | `.github/dependabot.yml` (github-actions, mensal). A fixação por SHA fica para o Módulo 13. |
