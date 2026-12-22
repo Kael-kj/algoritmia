@@ -122,4 +122,8 @@ $w = Invoke-Godot @('--headless', '--path', $Probe, '--export-debug', 'Web', (Jo
 Write-Host "WEB_EXIT=$w"
 
 Get-ChildItem $Out -Recurse -File | ForEach-Object { '{0,10:N0}  {1}' -f $_.Length, $_.FullName.Substring($Out.Length + 1) }
+if ($a -ne 0 -or $w -ne 0) {
+    Write-Host "FALHA: export Android=$a, Web=$w"
+    exit 1
+}
 Write-Host 'CONFIGURE_GODOT_CONCLUIDO'

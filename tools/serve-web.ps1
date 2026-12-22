@@ -7,7 +7,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Root = (Resolve-Path $Root).Path
+$Root = (Resolve-Path $Root).Path.TrimEnd('\')
+$rootPrefix = $Root + '\'
 $mime = @{
     '.html' = 'text/html; charset=utf-8'; '.js' = 'application/javascript'; '.wasm' = 'application/wasm'
     '.pck' = 'application/octet-stream'; '.png' = 'image/png'; '.json' = 'application/json'
@@ -15,18 +16,21 @@ $mime = @{
 }
 
 $listener = New-Object System.Net.HttpListener
+$listener.Prefixes.Add("http://127.0.0.1:$Port/")
 $listener.Prefixes.Add("http://localhost:$Port/")
 $listener.Start()
-Write-Host "Servindo $Root em http://localhost:$Port/ (Ctrl+C para parar)"
+Write-Host "Servindo $Root em http://127.0.0.1:$Port/ (Ctrl+C para parar)"
 
 try {
     while ($listener.IsListening) {
         $ctx = $listener.GetContext()
         $rel = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath.TrimStart('/'))
         if ($rel -eq '') { $rel = 'index.html' }
-        $path = [IO.Path]::GetFullPath((Join-Path $Root $rel))
         $res = $ctx.Response
-        if (-not $path.StartsWith($Root, [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path $path -PathType Leaf)) {
+        # Rejeita segmentos '..', separador '\' e ':' (unidade/ADS) antes de montar o caminho.
+        $unsafe = ($rel -match '[\\:]') -or (($rel -split '/') -contains '..')
+        $path = if ($unsafe) { '' } else { [IO.Path]::GetFullPath((Join-Path $Root $rel)) }
+        if ($unsafe -or -not $path.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $path -PathType Leaf)) {
             $res.StatusCode = 404
         } else {
             $ext = [IO.Path]::GetExtension($path).ToLower()

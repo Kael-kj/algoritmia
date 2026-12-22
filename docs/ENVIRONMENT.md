@@ -19,7 +19,7 @@ Para recriar o ambiente: `tools/setup-env.ps1` e depois `tools/configure-godot.p
 | └ platforms | android-36 (exigida pelo Godot 4.8) e android-37.0 | `Sdk\platforms` | android-36 via `android sdk install` |
 | └ cmdline-tools | 24.0 (latest) | `Sdk\cmdline-tools\latest` | zip oficial, SHA-1 verificado |
 | **Supabase CLI** | 3.7.0 | `C:\Tools\supabase` | zip oficial (GitHub), SHA-256 verificado; telemetria **desativada** |
-| Docker Desktop | — | — | **pendente** (aguarda aceite da licença pelo usuário) |
+| Docker Desktop | 4.103.0 | instalação padrão (winget) | instalado, mas **não funcional**: recursos de virtualização do Windows pendentes (ADR-013) |
 
 Sem NDK e sem CMake: o export Android é feito **sem Gradle** (ADR em DECISIONS.md).
 

@@ -21,7 +21,7 @@
 | 5c | Realce de sintaxe (pseudocódigo + Python; fixtures C#/Kotlin) | 5a |
 | 6 | Desafio de comandos (simulador em grade) | 5a |
 | 7 | Save local, outbox e fluxo offline | 3, 5b |
-| 8a | Backend: schema, RLS, grants e testes de acesso | 0 |
+| 8a | Backend: schema, RLS, grants e testes de acesso | 0 + gatilho do ADR-013 (Docker local ou projeto Supabase de dev) |
 | 8b | Backend: RPCs de jogo, limites de taxa, apelido, ranking | 8a |
 | 8c | Backend: Edge Functions (recuperação, exclusão), keepalive, backup | 8b |
 | 9a | Conta: cadastro, login, refresh, logout, código de recuperação | 7, 8c |
@@ -77,7 +77,7 @@
 4. `adb devices` lista o celular como `device`.
 5. Projeto vazio: APK debug **instala e abre no celular via one-click deploy/`adb install`**.
 6. Projeto vazio exporta para Web e abre em `localhost` no navegador.
-7. `docker run hello-world` OK; `supabase start` sobe a stack local e `supabase status` mostra as URLs.
+7. `docker run hello-world` OK; `supabase start` sobe a stack local e `supabase status` mostra as URLs. **Adiado (ADR-013, 2026-12-22):** deve estar resolvido, ou substituído por um projeto Supabase Free de desenvolvimento, antes do Módulo 8a.
 8. `docs/ENVIRONMENT.md` criado com versões exatas, `min_sdk`/`target_sdk` padrão do Godot 4.8 e caminhos.
 
 ## Módulo 1 — Esqueleto + spike de plataformas
