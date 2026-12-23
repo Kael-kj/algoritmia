@@ -259,6 +259,8 @@ func test_regras_novas_da_auditoria() -> void:
 	assert_eq(_check(c), ["bad_code"], "conserto segue as regras de código")
 	c["fixes"] = [{"id": "a", "text": "x = 1"}, {"id": "b", "text": "x = 1"}]
 	assert_eq(_check(c), ["bad_answer"], "consertos repetidos")
+	c["fixes"] = [{"id": "a", "text": "    x = 1"}, {"id": "b", "text": "x = 1"}, {"id": "c", "text": "        x = 1"}]
+	assert_eq(_check(c), [], "mesma linha com indentação diferente não é repetição (M4-R1)")
 	c = _order_challenge()
 	c["prompt"] = 5
 	assert_eq(_check(c), ["bad_type"], "texto com tipo errado")

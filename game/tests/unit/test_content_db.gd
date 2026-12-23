@@ -38,6 +38,7 @@ func test_desafio_invalido_fica_de_fora() -> void:
 	assert_push_error("[bad_answer]")
 	assert_push_error("regions/sumida.json ausente")
 	assert_push_error("nome de região inválido")
+	assert_push_error("nome de região inválido")  # [] no manifesto (M4-R2)
 	assert_eq(db.content_version, 7)
 	assert_true(db.has_challenge("py.mista.print.001"))
 	assert_false(db.has_challenge("py.mista.print.002"))

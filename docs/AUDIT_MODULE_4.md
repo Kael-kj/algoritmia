@@ -195,3 +195,101 @@ Nenhum.
 | M4-B10 | ARCHITECTURE cita `fixes`; guia avisa do `SCRIPT ERROR` e diz que a 3ª parte do id é livre | docs |
 | M4-B11 | `RegEx` em cache (`MapData.is_valid_id`, contagem de palavras, chamadas técnicas) | — |
 | M4-B12 | Fixture `bundle_completo.json` sem o nome e o sprite do Conselheiro Gabriel (usa "Guia de Teste" e `hero`) | `grep` sem ocorrências |
+
+## Re-auditoria (2026-12-22)
+
+> Auditor: Agente 3 (QA) · Escopo: `git diff 434779f..2d1a269` (commit `2d1a269`).
+> Método:
+> - leitura integral do diff (linter, `ContentDB`, `MapData`, testes, fixtures, docs);
+> - `tools/build-game.ps1 -SkipAndroid -SkipWeb`: verificador OK, **GUT 82/82 (522 asserts)**, `BUILD_GAME_OK`;
+> - repetição, numa cópia no scratchpad (já apagada), dos 10 casos de `SCRIPT ERROR` do M4-01 e das brechas do `text_in_code`, mais cerca de 30 casos novos.
+>
+> Somente leitura; só esta seção foi acrescentada.
+
+### Veredito final
+
+**APROVADO COM RESSALVAS.**
+
+O ALTO (M4-01) e o MÉDIO (M4-02) estão corrigidos e com teste:
+- nenhum dos casos de borda produz mais `SCRIPT ERROR` no linter;
+- desafio com tipo errado nunca é aceito como válido.
+
+As correções introduziram **um falso positivo novo de severidade média** (M4-R1): consertos que diferem só na indentação são recusados como "texto repetido". Ele não bloqueia a tag, mas deve ser corrigido antes do conteúdo do Módulo 12, porque indentação em Python é tema central. Os demais pontos novos são BAIXOS.
+
+**Tag `m-4`: liberada** depois de o CI ficar verde com o push de `2d1a269`.
+
+### Status de cada achado
+
+| Achado | Status | Evidência da re-auditoria |
+|---|---|---|
+| M4-01 (ALTO) | ✅ **Corrigido** | Os 10 casos originais dão o código certo, sem `SCRIPT ERROR`, e nenhum desafio fica válido: `concepts [[]]`/`[[1,2]]` → `bad_type`; `answer.option []`/`[1,2]`, `answer.line []`, `answer.fix []` e `blanks [[]]` → `bad_answer`; linha sem `text` → `empty_text`; `schema_version []` no manifesto → `schema_version`; `start_challenge []` → `missing_challenge`. Também testei sem erro de script: `order`/`alternatives` aninhados, id de opção ou linha como lista, porta com `to`/`spawn` lista e `regions [[]]` no manifesto. Nenhum `"%s" % valor` sem lista restou no linter. O teste de fuzz (`test_tipos_errados_nao_derrubam_o_linter`, >500 casos) cobre `check_challenge`. Resíduo no `ContentDB`: M4-R2 |
+| M4-02 (MÉDIO) | ✅ **Corrigido**, com limites conhecidos | Agora detectados: `print(` só no comentário, `blueprint(`, `is_invalid(`, `print(` dentro da string, `"""` numa linha e em várias linhas, `"" + "frase"`, `"""` sem fechar e cópia de enunciado em `.tscn`. Continuam passando (BAIXO, M4-R3): `"frase"; print("")` na mesma linha, `obj.print("frase")`, continuação com `\` e `'''` em várias linhas. A concatenação em pedaços de ≤ 2 palavras está documentada no guia. Plano e guia agora têm a mesma lista |
+| M4-B1 | ✅ | `content_version: [1]` → `ERROR: ContentDB: 'content_version' inválido` e a carga segue (5 desafios, v0); `test_content_version_invalida` |
+| M4-B2 | ✅ | `check_region` devolve `[]` com `region` ≠ nome do arquivo; `test_regiao_com_nome_diferente_fica_de_fora` |
+| M4-B3 | ✅ (ver M4-R1, M4-R4) | `[__]` fora de `fill_blanks` → `bad_code`; `x = "abc` → `bad_code`; opções repetidas → `bad_answer`; `fixes` passam pelas regras de código |
+| M4-B4 | ⏸ Adiado para o 5c | Aceito |
+| M4-B5 | ✅ | Bloco sem `fim` → `text_in_code` apontando a linha de abertura |
+| M4-B6 | ✅ | `"prompt": 5` → `bad_type`; guia atualizado |
+| M4-B7 | ⏸ Adiado para o 5a | Aceito; RESULTS corrigido |
+| M4-B8 | ✅ | Ramos novos testados (`rev` 0, `\r`, `content_version`, spawn, sprite, fuzz) |
+| M4-B9 | ✅ | Teste compara com a soma das regiões do manifesto |
+| M4-B10 | ✅ | ARCHITECTURE, aviso de `SCRIPT ERROR` e 3ª parte do id livre: conferidos |
+| M4-B11 | ✅ | `RegEx` estáticas em `MapData.is_valid_id`, `_word_count` e `_tech_regex` |
+| M4-B12 | ✅ | `bundle_completo.json` usa "Guia de Teste"/`hero`; `grep` por Gabriel/`mentor` nas fixtures: nada |
+
+### Achados novos
+
+#### M4-R1 (MÉDIO) — Consertos que diferem só na indentação são recusados como repetidos
+- **Onde:** `content_linter.gd`, `_items`: `texts.has(text.strip_edges())`. O `strip_edges` também apaga os espaços do início.
+- **Evidência:** em `find_bug`, `fixes` = `"    print(i)"` e `"        print(i)"` → `["bad_answer"]` ("texto repetido em 'fixes'"). O mesmo acontece com `"    print(i)"` × `"print(i)"`.
+- **Impacto:** a escolha do recuo certo é justamente o que se ensina num `find_bug` de Python (o próprio `py.tutorial.bug.001` é sobre indentação). Hoje o tutorial passa só porque as opções também diferem em outra coisa.
+- **Correção:** para `fixes` (e para qualquer texto que seja código), comparar o texto exato ou só com `rstrip`. Manter o `strip_edges` para opções e tokens de texto. Teste: duas opções que diferem só no recuo passam.
+
+#### M4-R2 (BAIXO) — `ContentDB` ainda tem um `%` sem lista
+- **Onde:** `content_db.gd:40`, `push_error("... nome de região inválido no manifesto: %s" % name)`.
+- **Evidência:** com `"regions": [[], "tutorial"]`:
+  ```
+  SCRIPT ERROR: not enough arguments for format string in operator '%'.
+      [0] load_from (res://scripts/autoload/content_db.gd:40)
+  ```
+  A carga aborta e nem o `tutorial` é carregado (0 desafios; o log `[content]` nem aparece). O linter pega o caso (`bad_manifest`) e o CI reprova, então só importa se o CI for contornado.
+- **Correção:** `% [name]` (e, por padrão, em `:26` e `:45`, que hoje recebem `String`).
+
+#### M4-R3 (BAIXO) — Brechas que restam no `text_in_code`
+- Uma chamada técnica **no código** libera todas as strings da linha: `label.text = "Bem-vindo à vila, herói"; print("")` → 0 erros.
+- A lookbehind aceita `.`, então `obj.print("Bem-vindo à vila, herói")` também passa. Isso é intencional para `MapData.invalid(...)`, mas vale para qualquer objeto.
+- Não são vistas: continuação de linha com `\` dentro da string e `'''` (três aspas simples, que o GDScript também aceita) em várias linhas.
+
+Sugestão: isentar só as strings que estão **entre os parênteses** da chamada técnica e tratar `'''` como `"""`. Pode esperar o Módulo 5a.
+
+#### M4-R4 (BAIXO) — Regra de aspas recusa docstring de Python em várias linhas
+- **Evidência:** em `predict_output` Python, `def f():\n    """Soma dois\n    numeros."""\n    return 1` → `bad_code` ("texto entre aspas sem fechar").
+- **Análise:** o guia agora documenta "aspas abertas e fechadas na mesma linha", então é uma restrição declarada. Mesmo assim, ela vai pesar em desafios de funções em Python. Tratar `"""`/`'''` junto com o M4-B4, no Módulo 5c.
+- **Sem falso positivo** nos casos testados: apóstrofo em comentário `#`/`//`, f-string com aspas simples internas, `char c = '"'` e `@"C:\pasta"` em C#.
+
+#### M4-R5 (BAIXO/informativo) — Detecção de cópias também pega comentários
+- `check_copies` procura o prefixo de 24 caracteres no arquivo inteiro, inclusive em comentários: um `# Comentário: Variáveis são trocadas pelo seu valor` é recusado.
+- A diferença de maiúsculas escapa.
+- O erro não traz número de linha.
+
+Aceitável: é o mesmo comportamento do teste antigo do Módulo 3. Sugestão: incluir a linha no `where`.
+
+### O que bloqueia o quê (após a re-auditoria)
+
+| Pendência | Bloqueia a tag `m-4`? | Quando resolver |
+|---|---|---|
+| CI verde depois do push de `2d1a269` | **Sim** | Agora |
+| M4-R1 consertos que diferem só no recuo | Não | Antes do conteúdo do Módulo 12 (de preferência no 5a) |
+| M4-R2, M4-R3 | Não | Módulo 5a |
+| M4-R4 e M4-B4 | Não | Módulo 5c (tokenizador) |
+| M4-B7 | Não | Módulo 5a |
+| M4-R5 | Não | Opcional |
+
+## Correções após a re-auditoria (2026-12-22)
+
+| Achado | Correção | Evidência |
+|---|---|---|
+| M4-R1 (MÉDIO) indentação apagada na comparação de textos repetidos | Compara o texto sem tirar o recuo do começo (só os espaços do fim), então `"    x = 1"`, `"x = 1"` e `"        x = 1"` são consertos diferentes | `test_regras_novas_da_auditoria` |
+| M4-R2 (BAIXO) `% name` sem lista no `ContentDB` | Todos os `%` do `content_db.gd` com lista | Fixture `db/manifest.json` com `[]` em `regions`: erro "nome de região inválido", sem `SCRIPT ERROR` |
+| M4-R3, M4-R5 (BAIXO) | Aceitos; registrados como limites conhecidos da regra (o guia já cita a frase partida em pedaços) | — |
+| M4-R4 (BAIXO) docstring multilinha | **Adiado para o Módulo 5c**, junto com o B4 | — |

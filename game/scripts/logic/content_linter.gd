@@ -398,9 +398,11 @@ func _items(list, field: String, min_n: int, max_n: int, max_len: int, where: St
 		var text = item.get("text")
 		_text(text, max_len, where, field)
 		if text is String:
-			if texts.has(text.strip_edges()):
+			# Compara o texto inteiro: em código, a indentação faz diferença (M4-R1).
+			var key: String = text.strip_edges(false, true)
+			if texts.has(key):
 				_err("bad_answer", where, "texto repetido em '%s': '%s'" % [field, text])
-			texts[text.strip_edges()] = true
+			texts[key] = true
 	return ids
 
 

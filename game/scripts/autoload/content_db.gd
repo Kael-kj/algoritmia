@@ -23,7 +23,7 @@ func load_from(root: String) -> int:
 	var manifest = _read(root + "manifest.json")
 	if not manifest is Dictionary or not ContentLinter.is_int(manifest.get("schema_version")) \
 			or int(manifest["schema_version"]) != ContentLinter.SCHEMA_VERSION:
-		push_error("ContentDB: manifesto ausente ou com schema_version não suportado em %s" % root)
+		push_error("ContentDB: manifesto ausente ou com schema_version não suportado em %s" % [root])
 		return 0
 	var version = manifest.get("content_version")
 	if ContentLinter.is_int(version) and int(version) >= 1:
@@ -37,12 +37,12 @@ func load_from(root: String) -> int:
 	var linter := ContentLinter.new()
 	for name in regions:
 		if not name is String or not MapData.is_valid_id(name):
-			push_error("ContentDB: nome de região inválido no manifesto: %s" % name)
+			push_error("ContentDB: nome de região inválido no manifesto: %s" % [name])
 			continue
-		var where := "regions/%s.json" % name
+		var where := "regions/%s.json" % [name]
 		var region = _read(root + where)
 		if not region is Dictionary:
-			push_error("ContentDB: %s ausente ou com JSON inválido" % where)
+			push_error("ContentDB: %s ausente ou com JSON inválido" % [where])
 			continue
 		linter.errors = []
 		var valid := linter.check_region(region, where, name)
