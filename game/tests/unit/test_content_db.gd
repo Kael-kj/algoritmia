@@ -6,10 +6,17 @@ const FIXTURE_ROOT := "res://tests/fixtures/content/db/"
 
 
 func test_conteudo_real_carregado_pelo_autoload() -> void:
-	assert_eq(ContentDB.count(), 5)
-	assert_eq(ContentDB.content_version, 1)
+	# Total = desafios das regiões do manifesto (o conteúdo real passa no linter).
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/pt_BR/manifest.json"))
+	var total := 0
+	for name in manifest["regions"]:
+		var region: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/pt_BR/regions/%s.json" % [name]))
+		total += region["challenges"].size()
+	assert_gt(total, 0)
+	assert_eq(ContentDB.count(), total)
+	assert_eq(ContentDB.content_version, int(manifest["content_version"]))
 	assert_true(ContentDB.has_challenge("py.tutorial.print.001"))
-	assert_eq(ContentDB.challenges_in_region("tutorial").size(), 5)
+	assert_gt(ContentDB.challenges_in_region("tutorial").size(), 0)
 	assert_eq(ContentDB.challenges_in_region("tutorial")[0], "lg.tutorial.sequencia.001", "ordem do arquivo")
 
 
@@ -42,3 +49,10 @@ func test_manifesto_ausente() -> void:
 	assert_eq(db.load_from("res://tests/fixtures/content/nao_existe/"), 0)
 	assert_push_error("manifesto ausente")
 	assert_eq(db.count(), 0)
+
+
+func test_content_version_invalida() -> void:
+	var db: Node = autofree(ContentDBScript.new())
+	assert_eq(db.load_from("res://tests/fixtures/content/db_versao/"), 0)
+	assert_push_error("'content_version' inválido")
+	assert_eq(db.content_version, 0)

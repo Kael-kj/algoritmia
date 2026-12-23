@@ -7,6 +7,8 @@ O **verificador de conteúdo** (`scripts/logic/content_linter.gd`) confere tudo 
 - só ele, mais rápido: `godot --headless --path game res://tests/tools/lint_content.tscn`;
 - no CI, a cada push (passo "Verificador de conteúdo"). Conteúdo inválido reprova o CI e o deploy.
 
+O passo reprova se houver erro de conteúdo **ou** se o Godot imprimir `SCRIPT ERROR` (o Godot sai com código 0 mesmo assim; `tools/ci-godot.sh` e o `build-game.ps1` conferem o log). Rodando a ferramenta direto, confira também o log.
+
 Cada erro sai assim: `[codigo] onde: o que está errado`. A lista de códigos está na seção 7.
 
 ## 1. Arquivos
@@ -47,7 +49,7 @@ Cada erro sai assim: `[codigo] onde: o que está errado`. A lista de códigos es
 
 | Campo | Regra |
 |---|---|
-| `id` | `<lingua>.<regiao>.<conceito>.<nnn>`, ex.: `py.tutorial.print.001`. Prefixos: `lg` (lógica), `py`, `cs`, `kt`. A 2ª parte é a região. **Imutável** depois de publicado: o progresso e o ranking dos jogadores apontam para ele. |
+| `id` | `<lingua>.<regiao>.<conceito>.<nnn>`, ex.: `py.tutorial.print.001`. Prefixos: `lg` (lógica), `py`, `cs`, `kt`. A 2ª parte é a região. A 3ª parte é livre (não precisa estar em `concepts`). **Imutável** depois de publicado: o progresso e o ranking dos jogadores apontam para ele. |
 | `rev` | Inteiro ≥ 1. Corrigiu o texto de um desafio publicado? Aumente o `rev` e mantenha o `id`. |
 | `language` | `logica`, `python`, `csharp` ou `kotlin` (C# e Kotlin ficam fora do MVP; hoje só nas fixtures de teste). |
 | `type` | Um dos tipos da seção 4. |
@@ -63,6 +65,8 @@ Qualquer campo fora da lista é erro (`unknown_field`): pega erro de digitação
 **Código** (`code` e as linhas de `lines`), nas quatro linguagens:
 - 4 espaços por nível de indentação, sem tabulação, sem `\r`, sem espaço no fim da linha;
 - até 12 linhas de até 60 caracteres (cabe na tela do celular);
+- aspas abertas e fechadas na mesma linha;
+- `[__]` só em `fill_blanks`;
 - parênteses, colchetes e chaves balanceados (o que estiver dentro de strings e de comentários `#` / `//` não conta). Não vale para `find_bug`, em que o erro pode ser justamente um parêntese faltando.
 
 ## 4. Tipos
@@ -175,20 +179,22 @@ Formato no topo de `scripts/logic/map_data.gd`. Além das regras do `MapData`, o
 | `unknown_type` | Tipo de desafio desconhecido. |
 | `unknown_field` | Campo que não existe no formato. |
 | `missing_field` | Campo obrigatório ausente. |
-| `bad_type` | Valor do tipo errado ou fora do permitido (ex.: `ranked: "sim"`, `difficulty: 4`). |
-| `bad_answer` | Resposta que não existe entre opções/tokens/linhas, ordem incompleta, alternativa repetida ou falta de distrator. |
+| `bad_type` | Valor do tipo errado ou fora do permitido (ex.: `ranked: "sim"`, `difficulty: 4`); texto que não é texto (ex.: `"prompt": 5`). |
+| `bad_answer` | Resposta que não existe entre opções/tokens/linhas, ordem incompleta, alternativa repetida, opções/tokens/consertos com o mesmo texto ou falta de distrator. |
 | `blank_count` | Número de `[__]` diferente do número de respostas. |
 | `bad_points` | Pontos fora da tabela de dificuldade. |
 | `empty_text` | Texto vazio ou só com espaços. |
 | `text_too_long` | Texto ou código acima do limite. |
-| `bad_code` | Tabulação, `\r`, espaço no fim, indentação fora de 4 em 4 ou parênteses/chaves desbalanceados. |
+| `bad_code` | Tabulação, `\r`, espaço no fim, indentação fora de 4 em 4, aspas sem fechar, `[__]` fora de `fill_blanks` ou parênteses/chaves desbalanceados. |
 | `missing_challenge` | `start_challenge` aponta para desafio inexistente. |
 | `bad_dialogue` | Arquivo de diálogos inválido ou sprite de falante inexistente. |
 | `bad_map` | Mapa inválido ou com referência quebrada (seção 6). |
-| `text_in_code` | Frase (3+ palavras) numa string de `.gd`. Texto do jogo vai para `content/`. |
+| `text_in_code` | Frase (3+ palavras) numa string de `.gd` (inclusive `"""` em várias linhas), cópia de um texto do conteúdo num `.gd` ou `.tscn`, ou bloco de texto técnico sem fim. Texto do jogo vai para `content/`. |
 
 ### Mensagens técnicas em `.gd`
-O `text_in_code` ignora strings em linhas com `push_error`, `push_warning`, `print`, `printerr`, `print_debug`, `assert`, `_log`, `_fail`, `_err` e `invalid` (mensagens para quem desenvolve, não para o jogador), além de comentários. Para outra string técnica, ponha `# texto técnico` no fim da linha; para várias linhas (ex.: JavaScript), envolva com `# texto técnico: início` e `# texto técnico: fim`.
+O `text_in_code` ignora comentários e as strings de linhas que **chamam** `push_error`, `push_warning`, `print`, `printerr`, `print_debug`, `assert`, `_log`, `_fail`, `_err` ou `invalid` (mensagens para quem desenvolve, não para o jogador). A chamada precisa estar no código: `print(` num comentário, dentro de uma string ou como parte de outro nome (`blueprint(`) não libera a linha. Para outra string técnica, ponha `# texto técnico` no fim da linha; para várias linhas (ex.: JavaScript), envolva com `# texto técnico: início` e `# texto técnico: fim`. Um bloco sem o `fim` é erro.
+
+Limite conhecido: uma frase partida em pedaços de até 2 palavras (`"Olá, " + "herói" + ...`) não é detectada; a revisão de código continua valendo.
 
 ## 8. Testes do próprio verificador
 

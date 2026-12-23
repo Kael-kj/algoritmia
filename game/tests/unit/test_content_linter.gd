@@ -159,6 +159,136 @@ func test_codigo_python_indentacao_e_espacos() -> void:
 	assert_eq(_check(c), ["bad_code"], "espaço no fim")
 
 
+## M4-01: cada campo (e cada item de lista) trocado por um valor de tipo errado
+## deve gerar erro, nunca derrubar o linter (o GUT reprova erros de script).
+func test_tipos_errados_nao_derrubam_o_linter() -> void:
+	var bad_values := [[], {}, null, [[1]], {"x": [2]}]
+	var tried := 0
+	for fixture in ["logica", "python", "csharp", "kotlin"]:
+		var bundle: Dictionary = _fixtures("valid")[fixture]
+		for region in bundle["regions"].values():
+			for original in region["challenges"]:
+				if original["type"] == "command_sequence":
+					continue
+				for path in _paths(original):
+					for bad in bad_values:
+						if str(path[-1]) == "alternatives" and bad is Array and bad.is_empty():
+							continue  # lista vazia de alternativas é válida
+						var c: Dictionary = original.duplicate(true)
+						_set_path(c, path, bad)
+						var l := ContentLinter.new()
+						var ok := l.check_challenge(c, region["region"], "fuzz")
+						tried += 1
+						if ok or l.errors.is_empty():
+							fail_test("%s %s = %s passou sem erro" % [original["id"], path, bad])
+	assert_gt(tried, 500, "casos testados")
+
+
+## Caminhos de todos os campos e itens de um desafio: ["answer", "option"], ["options", 0, "text"]...
+func _paths(c: Dictionary) -> Array:
+	var out := []
+	for k in c:
+		if k == "id":
+			continue
+		out.append([k])
+		var v = c[k]
+		if v is Dictionary:
+			for k2 in v:
+				out.append([k, k2])
+		elif v is Array and not v.is_empty():
+			out.append([k, 0])
+			if v[0] is Dictionary:
+				for k2 in v[0]:
+					out.append([k, 0, k2])
+			elif v[0] is Array:
+				out.append([k, 0, 0])
+	return out
+
+
+func _set_path(c: Dictionary, path: Array, value) -> void:
+	var node = c
+	for i in path.size() - 1:
+		node = node[path[i]]
+	node[path[-1]] = value
+
+
+func test_brechas_do_texto_no_codigo() -> void:
+	var cases := {
+		"var a := \"Olá, herói da vila\"  # print(x)": "print( só no comentário",
+		"var b := blueprint(\"Olá, herói da vila\")": "blueprint( não é print(",
+		"var c := \"use print(x) para ver o valor\"": "print( dentro da string",
+		"var d := \"\"\"Olá, herói da vila\"\"\"": "três aspas numa linha",
+	}
+	for code in cases:
+		var l := ContentLinter.new()
+		l.check_source(code, "x.gd")
+		assert_eq(_codes(l.errors), ["text_in_code"], cases[code])
+	var l := ContentLinter.new()
+	l.check_source("var e := \"\"\"Olá,\nherói da\nvila\"\"\"\nvar f := 1", "x.gd")
+	assert_eq(_codes(l.errors), ["text_in_code"], "três aspas em várias linhas")
+	assert_eq(l.errors[0]["where"], "x.gd:1")
+	l = ContentLinter.new()
+	l.check_source("push_error(\"\"\"mensagem técnica\nem várias linhas\"\"\")", "x.gd")
+	assert_eq(l.errors.size(), 0, "três aspas em chamada técnica")
+	l = ContentLinter.new()
+	l.check_source("# texto técnico: início\nvar g := \"três palavras aqui\"", "x.gd")
+	assert_eq(_codes(l.errors), ["text_in_code"], "bloco sem fim")
+	l = ContentLinter.new()
+	l.check_source("\tMapData.invalid(\"mensagem bem técnica aqui\")", "x.gd")
+	assert_eq(l.errors.size(), 0, "chamada qualificada")
+
+
+func test_copia_de_fala_em_cena() -> void:
+	var bundle: Dictionary = _fixtures("valid")["bundle_completo"].duplicate(true)
+	bundle["regions"]["fx_ok"]["challenges"][0]["prompt"] = "Qual comando mostra um texto na tela do herói?"
+	bundle["sources"] = {"res://fx/cena.tscn": "[node name=\"L\" type=\"Label\"]\ntext = \"Qual comando mostra um texto\"\n"}
+	assert_eq(_codes(ContentLinter.new().lint_bundle(bundle)), ["text_in_code"])
+
+
+func test_regras_novas_da_auditoria() -> void:
+	var c := _order_challenge()
+	c["lines"][0]["text"] = "x = [__]"
+	assert_eq(_check(c), ["bad_code"], "lacuna fora de fill_blanks")
+	c = _order_challenge()
+	c["lines"][0]["text"] = "print(\"oi)"
+	assert_eq(_check(c), ["bad_code"], "string sem fechar")
+	c = _order_challenge()
+	c["type"] = "find_bug"
+	c["answer"] = {"line": "l2", "fix": "a"}
+	c["fixes"] = [{"id": "a", "text": "x  = 1 "}, {"id": "b", "text": "x == 1"}]
+	assert_eq(_check(c), ["bad_code"], "conserto segue as regras de código")
+	c["fixes"] = [{"id": "a", "text": "x = 1"}, {"id": "b", "text": "x = 1"}]
+	assert_eq(_check(c), ["bad_answer"], "consertos repetidos")
+	c = _order_challenge()
+	c["prompt"] = 5
+	assert_eq(_check(c), ["bad_type"], "texto com tipo errado")
+	c = _order_challenge()
+	c["rev"] = 0
+	assert_eq(_check(c), ["bad_type"], "rev 0")
+	c = _order_challenge()
+	c["lines"][0]["text"] = "x = 0\r"
+	assert_eq(_check(c), ["bad_code"], "\\r")
+
+
+func test_regiao_com_nome_diferente_fica_de_fora() -> void:
+	var region: Dictionary = _fixtures("valid")["python"]["regions"]["fx_py"]
+	var l := ContentLinter.new()
+	assert_eq(l.check_region(region, "regions/outro.json", "outro"), [])
+	assert_eq(_codes(l.errors), ["bad_id"])
+
+
+func test_manifesto_e_mapas_referencias() -> void:
+	var bundle: Dictionary = _fixtures("valid")["bundle_completo"].duplicate(true)
+	bundle["manifest"]["content_version"] = "abc"
+	assert_eq(_codes(ContentLinter.new().lint_bundle(bundle)), ["bad_manifest"])
+	bundle = _fixtures("valid")["bundle_completo"].duplicate(true)
+	bundle["maps"]["fx_a"]["doors"][0]["spawn"] = "nada"
+	assert_eq(_codes(ContentLinter.new().lint_bundle(bundle)), ["bad_map"], "spawn inexistente no destino")
+	bundle = _fixtures("valid")["bundle_completo"].duplicate(true)
+	bundle["maps"]["fx_a"]["npcs"][0]["sprite"] = "sem_folha"
+	assert_eq(_codes(ContentLinter.new().lint_bundle(bundle)), ["bad_map"], "sprite inexistente")
+
+
 func _order_challenge() -> Dictionary:
 	return {"id": "py.fx.ordem.001", "rev": 1, "language": "python", "type": "order_lines",
 		"difficulty": 1, "points": 10, "ranked": true, "concepts": ["sequencia"], "prompt": "Ordene.",

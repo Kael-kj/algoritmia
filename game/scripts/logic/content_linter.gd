@@ -52,9 +52,12 @@ const TECH_CALLS := ["push_error(", "push_warning(", "print(", "printerr(", "pri
 	"_log(", "_fail(", "_err(", "invalid(", "assert("]
 const TECH_MARKER := "# texto técnico"
 ## Bloco inteiro (ex.: JavaScript em várias linhas): entre estas duas linhas de comentário.
-const TECH_BLOCK_START := "# texto técnico: início"
-const TECH_BLOCK_END := "# texto técnico: fim"
+const TECH_BLOCK_START := "# texto técnico: início"  # texto técnico
+const TECH_BLOCK_END := "# texto técnico: fim"  # texto técnico
 const TEXT_MIN_WORDS := 3
+## Cópia de texto do conteúdo em .gd/.tscn: textos com 12+ caracteres, pelos 24 primeiros.
+const COPY_MIN_LENGTH := 12
+const COPY_PREFIX := 24
 
 ## Todos os códigos de erro (cada um tem uma fixture em tests/fixtures/content/invalid/).
 const CODES := ["bad_json", "bad_manifest", "schema_version", "bad_id", "duplicate_id",
@@ -83,13 +86,17 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 		_check_manifest(bundle["manifest"], regions, dialogues)
 
 	var seen := {}  # id do desafio → onde apareceu
+	var texts := []  # textos do conteúdo (para achar cópias em .gd/.tscn)
 	for name in regions:
-		var where := "regions/%s.json" % name
+		var where := "regions/%s.json" % [name]
 		var region = regions[name]
 		if not region is Dictionary:
 			_err("bad_json", where, "JSON inválido ou não é um objeto")
 			continue
 		for c in check_region(region, where, str(name)):
+			texts.append(c["prompt"])
+			texts.append(c["explanation"])
+			texts.append_array(c["hints"])
 			var cid := str(c.get("id", ""))
 			if seen.has(cid):
 				_err("duplicate_id", where, "id '%s' repetido (já existe em %s)" % [cid, seen[cid]])
@@ -98,7 +105,7 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 
 	var runners := {}  # arquivo de diálogo → DialogueRunner válido
 	for name in dialogues:
-		var where := "dialogues/%s.json" % name
+		var where := "dialogues/%s.json" % [name]
 		var d = dialogues[name]
 		if not d is Dictionary:
 			_err("bad_json", where, "JSON inválido ou não é um objeto")
@@ -106,10 +113,14 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 		var r := _check_dialogue_file(d, where, seen, sprite_exists)
 		if r != null:
 			runners[str(name)] = r
+			for variants in r.dialogues.values():
+				for v in variants:
+					for line in v["lines"]:
+						texts.append(line["text"])
 
 	for id in maps:
 		var m = maps[id]
-		var where := "maps/%s.json" % id
+		var where := "maps/%s.json" % [id]
 		if not m is Dictionary:
 			_err("bad_json", where, "JSON inválido ou não é um objeto")
 			continue
@@ -117,7 +128,10 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 
 	var sources: Dictionary = bundle.get("sources", {})
 	for path in sources:
-		check_source(str(sources[path]), str(path))
+		var code := str(sources[path])
+		if str(path).ends_with(".gd"):
+			check_source(code, str(path))
+		check_copies(code, str(path), texts)
 	return errors
 
 
@@ -158,10 +172,11 @@ func check_region(region: Dictionary, where: String, file_name: String = "") -> 
 	_unknown_fields(region, REGION_FIELDS, where)
 	var rid := str(region.get("region", ""))
 	if not MapData.is_valid_id(rid):
-		_err("bad_id", where, "'region' inválido: '%s'" % rid)
+		_err("bad_id", where, "'region' inválido: '%s'" % [rid])
 		return valid
 	if not file_name.is_empty() and rid != file_name:
 		_err("bad_id", where, "'region' '%s' diferente do nome do arquivo '%s'" % [rid, file_name])
+		return valid
 	if region.has("name"):
 		_text(region["name"], 40, where, "name")
 	var list = region.get("challenges")
@@ -188,27 +203,27 @@ func check_challenge(c: Dictionary, region_id: String, where: String) -> bool:
 
 	for f in COMMON_FIELDS:
 		if not c.has(f):
-			_err("missing_field", where, "campo obrigatório '%s' ausente" % f)
+			_err("missing_field", where, "campo obrigatório '%s' ausente" % [f])
 	if errors.size() > before:
 		return false
 
 	var type := str(c["type"])
 	if not type in TYPES:
-		_err("unknown_type", where, "tipo desconhecido '%s'" % type)
+		_err("unknown_type", where, "tipo desconhecido '%s'" % [type])
 		return false
 
 	# id e linguagem
 	var language := str(c["language"])
 	if not LANGUAGES.has(language):
-		_err("bad_type", where, "'language' desconhecida '%s'" % language)
+		_err("bad_type", where, "'language' desconhecida '%s'" % [language])
 	if _id_regex.search(cid) == null:
-		_err("bad_id", where, "id fora do padrão <lingua>.<regiao>.<conceito>.<nnn>: '%s'" % cid)
+		_err("bad_id", where, "id fora do padrão <lingua>.<regiao>.<conceito>.<nnn>: '%s'" % [cid])
 	else:
 		var parts := cid.split(".")
 		if LANGUAGES.has(language) and parts[0] != LANGUAGES[language]:
 			_err("bad_id", where, "prefixo '%s' não combina com a linguagem '%s' (esperado '%s')" % [parts[0], language, LANGUAGES[language]])
 		if not region_id.is_empty() and parts[1] != region_id:
-			_err("bad_id", where, "o id deve começar com '<lingua>.%s.'" % region_id)
+			_err("bad_id", where, "o id deve começar com '<lingua>.%s.'" % [region_id])
 
 	# números e booleanos
 	if not is_int(c["rev"]) or int(c["rev"]) < 1:
@@ -230,7 +245,7 @@ func check_challenge(c: Dictionary, region_id: String, where: String) -> bool:
 		var seen := {}
 		for k in concepts:
 			if not k is String or not MapData.is_valid_id(k) or seen.has(k):
-				_err("bad_type", where, "conceito inválido ou repetido: '%s'" % k)
+				_err("bad_type", where, "conceito inválido ou repetido: '%s'" % [k])
 			seen[str(k)] = true
 	_text(c["prompt"], MAX_PROMPT, where, "prompt")
 	_text(c["explanation"], MAX_EXPLANATION, where, "explanation")
@@ -279,14 +294,14 @@ func _check_choice(c: Dictionary, language: String, where: String) -> void:
 	if not answer.has("option"):
 		_err("missing_field", where, "'answer.option' ausente")
 	elif not str(answer["option"]) in ids:
-		_err("bad_answer", where, "resposta '%s' não está entre as opções" % answer["option"])
+		_err("bad_answer", where, "resposta '%s' não está entre as opções" % [answer["option"]])
 
 
 func _check_fill_blanks(c: Dictionary, language: String, where: String) -> void:
 	var answer: Dictionary = c["answer"]
 	_unknown_fields(answer, ["blanks"], where + " answer")
 	var code = c["code"]
-	_code(code, language, where, true)
+	_code(code, language, where, true, true)
 	var tokens := _items(c["tokens"], "tokens", 2, 12, MAX_OPTION, where, false)
 	var blanks = answer.get("blanks")
 	if not blanks is Array or blanks.is_empty():
@@ -300,7 +315,7 @@ func _check_fill_blanks(c: Dictionary, language: String, where: String) -> void:
 	var used := {}
 	for b in blanks:
 		if not str(b) in tokens:
-			_err("bad_answer", where, "resposta '%s' não está entre os tokens" % b)
+			_err("bad_answer", where, "resposta '%s' não está entre os tokens" % [b])
 		used[str(b)] = true
 	if tokens.size() <= used.size():
 		_err("bad_answer", where, "falta pelo menos um token a mais (distrator)")
@@ -318,7 +333,7 @@ func _check_order_lines(c: Dictionary, language: String, where: String) -> void:
 		return
 	var lines_by_id := {}
 	for l in c["lines"]:
-		lines_by_id[str(l["id"])] = str(l["text"])
+		lines_by_id[str(l["id"])] = str(l.get("text", ""))
 	var program := PackedStringArray()
 	for id in order:
 		program.append(lines_by_id[str(id)])
@@ -345,13 +360,17 @@ func _check_find_bug(c: Dictionary, language: String, where: String) -> void:
 	if not answer.has("line"):
 		_err("missing_field", where, "'answer.line' ausente")
 	elif not str(answer["line"]) in ids:
-		_err("bad_answer", where, "linha '%s' não existe" % answer["line"])
+		_err("bad_answer", where, "linha '%s' não existe" % [answer["line"]])
 	if c.has("fixes"):
 		var fixes := _items(c["fixes"], "fixes", 2, OPTION_IDS.size(), MAX_OPTION, where, true)
+		if c["fixes"] is Array:
+			for fx in c["fixes"]:
+				if fx is Dictionary and fx.get("text") is String:
+					_code(fx["text"], language, where, false)
 		if not answer.has("fix"):
 			_err("missing_field", where, "com 'fixes', 'answer.fix' é obrigatório")
 		elif not fixes.is_empty() and not str(answer["fix"]) in fixes:
-			_err("bad_answer", where, "conserto '%s' não está entre os 'fixes'" % answer["fix"])
+			_err("bad_answer", where, "conserto '%s' não está entre os 'fixes'" % [answer["fix"]])
 	elif answer.has("fix"):
 		_err("bad_answer", where, "'answer.fix' sem a lista 'fixes'")
 
@@ -361,12 +380,13 @@ func _check_find_bug(c: Dictionary, language: String, where: String) -> void:
 ## Lista de {id, text}; devolve os ids (vazio se a lista for inválida).
 func _items(list, field: String, min_n: int, max_n: int, max_len: int, where: String, letters: bool) -> Array:
 	var ids := []
+	var texts := {}
 	if not list is Array or list.size() < min_n or list.size() > max_n:
 		_err("bad_type", where, "'%s' deve ter de %d a %d itens" % [field, min_n, max_n])
 		return []
 	for item in list:
 		if not item is Dictionary:
-			_err("bad_type", where, "item de '%s' deve ser um objeto {id, text}" % field)
+			_err("bad_type", where, "item de '%s' deve ser um objeto {id, text}" % [field])
 			return []
 		_unknown_fields(item, ["id", "text"], "%s %s" % [where, field])
 		var id := str(item.get("id", ""))
@@ -375,7 +395,12 @@ func _items(list, field: String, min_n: int, max_n: int, max_len: int, where: St
 			_err("bad_id", where, "id '%s' inválido ou repetido em '%s'" % [id, field])
 			return []
 		ids.append(id)
-		_text(item.get("text"), max_len, where, field)
+		var text = item.get("text")
+		_text(text, max_len, where, field)
+		if text is String:
+			if texts.has(text.strip_edges()):
+				_err("bad_answer", where, "texto repetido em '%s': '%s'" % [field, text])
+			texts[text.strip_edges()] = true
 	return ids
 
 
@@ -383,7 +408,7 @@ func _items(list, field: String, min_n: int, max_n: int, max_len: int, where: St
 func _code_lines(list, language: String, where: String) -> Array:
 	var ids := []
 	if not list is Array or list.size() < 2 or list.size() > MAX_LINES:
-		_err("bad_type", where, "'lines' deve ter de 2 a %d linhas" % MAX_LINES)
+		_err("bad_type", where, "'lines' deve ter de 2 a %d linhas" % [MAX_LINES])
 		return []
 	for item in list:
 		if not item is Dictionary:
@@ -392,12 +417,12 @@ func _code_lines(list, language: String, where: String) -> Array:
 		_unknown_fields(item, ["id", "text"], where + " lines")
 		var id := str(item.get("id", ""))
 		if not MapData.is_valid_id(id) or id in ids:
-			_err("bad_id", where, "id de linha '%s' inválido ou repetido" % id)
+			_err("bad_id", where, "id de linha '%s' inválido ou repetido" % [id])
 			return []
 		ids.append(id)
 		var text = item.get("text")
 		if not text is String or text.strip_edges().is_empty():
-			_err("empty_text", where, "linha '%s' vazia" % id)
+			_err("empty_text", where, "linha '%s' vazia" % [id])
 		else:
 			_code(text, language, where, false)
 	return ids
@@ -405,22 +430,27 @@ func _code_lines(list, language: String, where: String) -> Array:
 
 ## Regras de código: sem tabulação, \r nem espaço no fim; indentação de 4 em 4;
 ## linhas curtas; com [param balance], parênteses/colchetes/chaves balanceados.
-func _code(code, language: String, where: String, balance: bool) -> void:
-	if not code is String or code.strip_edges().is_empty():
+func _code(code, language: String, where: String, balance: bool, blanks_allowed := false) -> void:
+	if not code is String:
+		_err("bad_type", where, "código deve ser texto")
+		return
+	if code.strip_edges().is_empty():
 		_err("empty_text", where, "'code' vazio")
 		return
+	if BLANK in code and not blanks_allowed:
+		_err("bad_code", where, "lacuna %s só existe em 'fill_blanks'" % [BLANK])
 	if "\t" in code:
 		_err("bad_code", where, "código com tabulação (use 4 espaços)")
 	if "\r" in code:
 		_err("bad_code", where, "código com \\r (use só \\n)")
 	var lines: PackedStringArray = code.split("\n")
 	if lines.size() > MAX_CODE_LINES:
-		_err("text_too_long", where, "código com mais de %d linhas" % MAX_CODE_LINES)
+		_err("text_too_long", where, "código com mais de %d linhas" % [MAX_CODE_LINES])
 	for line in lines:
 		if line.length() > MAX_CODE_LINE:
 			_err("text_too_long", where, "linha de código com mais de %d caracteres: '%s'" % [MAX_CODE_LINE, line.substr(0, 20)])
 		if line != line.rstrip(" "):
-			_err("bad_code", where, "espaço no fim da linha: '%s'" % line.strip_edges())
+			_err("bad_code", where, "espaço no fim da linha: '%s'" % [line.strip_edges()])
 		var indent := line.length() - line.lstrip(" ").length()
 		if indent % 4 != 0:
 			_err("bad_code", where, "indentação de %d espaços (use múltiplos de 4): '%s'" % [indent, line.strip_edges()])
@@ -450,16 +480,21 @@ func _balanced(code: String, language: String, where: String) -> void:
 				stack.append(ch)
 			elif pairs.has(ch):
 				if stack.is_empty() or stack.pop_back() != pairs[ch]:
-					_err("bad_code", where, "'%s' sem par" % ch)
+					_err("bad_code", where, "'%s' sem par" % [ch])
 					return
 			i += 1
+		if not quote.is_empty():
+			_err("bad_code", where, "texto entre aspas sem fechar: '%s'" % [line.strip_edges()])
+			return
 	if not stack.is_empty():
-		_err("bad_code", where, "'%s' aberto e não fechado" % stack.back())
+		_err("bad_code", where, "'%s' aberto e não fechado" % [stack.back()])
 
 
 func _text(value, max_len: int, where: String, field: String) -> void:
-	if not value is String or value.strip_edges().is_empty():
-		_err("empty_text", where, "'%s' vazio" % field)
+	if not value is String:
+		_err("bad_type", where, "'%s' deve ser texto" % [field])
+	elif value.strip_edges().is_empty():
+		_err("empty_text", where, "'%s' vazio" % [field])
 	elif value.length() > max_len:
 		_err("text_too_long", where, "'%s' com %d caracteres (máximo %d)" % [field, value.length(), max_len])
 
@@ -467,7 +502,7 @@ func _text(value, max_len: int, where: String, field: String) -> void:
 func _unknown_fields(d: Dictionary, allowed: Array, where: String) -> void:
 	for k in d:
 		if not k in allowed:
-			_err("unknown_field", where, "campo desconhecido '%s'" % k)
+			_err("unknown_field", where, "campo desconhecido '%s'" % [k])
 
 
 # ---------------------------------------------------------------- manifesto
@@ -480,7 +515,7 @@ func _check_manifest(m, regions: Dictionary, dialogues: Dictionary) -> void:
 	if not m.has("schema_version"):
 		_err("schema_version", where, "'schema_version' ausente")
 	elif not is_int(m["schema_version"]) or int(m["schema_version"]) != SCHEMA_VERSION:
-		_err("schema_version", where, "'schema_version' %s não suportado" % m["schema_version"])
+		_err("schema_version", where, "'schema_version' %s não suportado" % [m["schema_version"]])
 	_unknown_fields(m, MANIFEST_FIELDS, where)
 	if not is_int(m.get("content_version")) or int(m["content_version"]) < 1:
 		_err("bad_manifest", where, "'content_version' deve ser inteiro ≥ 1")
@@ -488,7 +523,7 @@ func _check_manifest(m, regions: Dictionary, dialogues: Dictionary) -> void:
 		var listed = m.get(key)
 		var present: Dictionary = regions if key == "regions" else dialogues
 		if not listed is Array:
-			_err("bad_manifest", where, "'%s' deve ser uma lista" % key)
+			_err("bad_manifest", where, "'%s' deve ser uma lista" % [key])
 			continue
 		for name in listed:
 			if not present.has(str(name)):
@@ -511,7 +546,7 @@ func _check_dialogue_file(d: Dictionary, where: String, challenges: Dictionary, 
 				continue
 			for a in v["actions"]:
 				if a is Dictionary and a.has("start_challenge") and not challenges.has(str(a["start_challenge"])):
-					_err("missing_challenge", where, "start_challenge aponta para '%s', que não existe" % a["start_challenge"])
+					_err("missing_challenge", where, "start_challenge aponta para '%s', que não existe" % [a["start_challenge"]])
 	var r := DialogueRunner.parse(d)
 	if not r.error.is_empty():
 		_err("bad_dialogue", where, r.error)
@@ -537,14 +572,14 @@ func _check_map(d: Dictionary, where: String, maps: Dictionary, runners: Diction
 			if spawns is Dictionary and not spawns.has(door["spawn"]):
 				_err("bad_map", where, "porta para '%s' usa o spawn '%s', que não existe lá" % [door["to"], door["spawn"]])
 		else:
-			_err("bad_map", where, "porta para o mapa '%s', que não existe" % door["to"])
+			_err("bad_map", where, "porta para o mapa '%s', que não existe" % [door["to"]])
 	for npc in m.npcs:
 		if not sprite_exists.call(npc["sprite"]):
 			_err("bad_map", where, "NPC '%s' usa o sprite '%s', que não existe" % [npc["id"], npc["sprite"]])
 	if m.dialogue_file.is_empty() or not check_refs:
 		return
 	if not runners.has(m.dialogue_file):
-		_err("bad_map", where, "arquivo de diálogos '%s' inexistente ou inválido" % m.dialogue_file)
+		_err("bad_map", where, "arquivo de diálogos '%s' inexistente ou inválido" % [m.dialogue_file])
 		return
 	var r: DialogueRunner = runners[m.dialogue_file]
 	for npc in m.npcs:
@@ -558,47 +593,96 @@ func _check_map(d: Dictionary, where: String, maps: Dictionary, runners: Diction
 # ---------------------------------------------------------------- código
 
 ## Regra text_in_code (M3-02): frase em string literal de um .gd. Texto do jogo
-## mora em content/; mensagens técnicas (TECH_CALLS) e linhas com TECH_MARKER passam.
+## mora em content/. Passam: comentários, strings de linhas que chamam uma das
+## TECH_CALLS (mensagens técnicas, a chamada precisa estar no código, não num
+## comentário nem dentro de string), linhas com TECH_MARKER e blocos entre
+## TECH_BLOCK_START e TECH_BLOCK_END. Strings """multilinha""" também contam.
 func check_source(code: String, where: String) -> void:
-	var n := 0
-	var in_block := false
-	for line in code.split("\n"):
-		n += 1
+	var lines := code.split("\n")
+	var in_block := 0       # linha onde o bloco técnico abriu (0 = fora)
+	var triple_start := 0   # linha onde a string """ abriu (0 = fora)
+	var triple_text := ""
+	var triple_exempt := false
+	for idx in lines.size():
+		var n := idx + 1
+		var line: String = lines[idx]
+		if triple_start > 0:
+			var close := line.find("\"\"\"")
+			if close < 0:
+				triple_text += " " + line
+				continue
+			triple_text += " " + line.substr(0, close)
+			if not triple_exempt and _word_count(triple_text) >= TEXT_MIN_WORDS:
+				_text_error(where, triple_start, triple_text)
+			triple_start = 0
+			line = line.substr(close + 3)
 		var stripped := line.strip_edges()
 		if stripped.begins_with(TECH_BLOCK_START):
-			in_block = true
+			in_block = n
 		elif stripped.begins_with(TECH_BLOCK_END):
-			in_block = false
-		if in_block:
+			in_block = 0
+		if in_block > 0:
 			continue
-		if stripped.begins_with("#") or TECH_MARKER in line:
+		var parts := _split_line(line)
+		var exempt: bool = TECH_MARKER in parts["comment"] or _tech_regex().search(parts["code"]) != null
+		if parts["open_triple"] != null:
+			triple_start = n
+			triple_text = parts["open_triple"]
+			triple_exempt = exempt
+		if exempt:
 			continue
-		if TECH_CALLS.any(func(fn: String) -> bool: return fn in line):
-			continue
-		for s in _string_literals(line):
+		for s in parts["literals"]:
 			if _word_count(s) >= TEXT_MIN_WORDS:
-				_err("text_in_code", "%s:%d" % [where, n], "frase no código (mova para content/): \"%s\"" % s.substr(0, 40))
+				_text_error(where, n, s)
+	if in_block > 0:
+		_err("text_in_code", "%s:%d" % [where, in_block], "'%s' sem '%s' (o resto do arquivo ficaria sem verificação)" % [TECH_BLOCK_START, TECH_BLOCK_END])
+	if triple_start > 0:
+		_err("text_in_code", "%s:%d" % [where, triple_start], "string com três aspas sem fechar")
 
 
-## Strings entre aspas de uma linha de GDScript (para no primeiro # fora de string).
-static func _string_literals(line: String) -> Array:
-	var out := []
+## Cópia de texto do conteúdo (fala, enunciado, dica...) dentro de .gd ou .tscn.
+func check_copies(code: String, where: String, texts: Array) -> void:
+	for t: String in texts:
+		if t.length() >= COPY_MIN_LENGTH and code.contains(t.substr(0, COPY_PREFIX)):
+			_err("text_in_code", where, "cópia de texto do conteúdo: \"%s\"" % [t.substr(0, COPY_PREFIX)])
+
+
+func _text_error(where: String, n: int, s: String) -> void:
+	_err("text_in_code", "%s:%d" % [where, n], "frase no código (mova para content/): \"%s\"" % [s.strip_edges().substr(0, 40)])
+
+
+## Separa uma linha de GDScript em: "literals" (strings de aspas simples ou
+## duplas), "code" (o resto, sem strings nem comentário), "comment" e
+## "open_triple" (texto depois de um """ que não fecha na linha, ou null).
+static func _split_line(line: String) -> Dictionary:
+	var out := {"literals": [], "code": "", "comment": "", "open_triple": null}
 	var quote := ""
 	var current := ""
 	var i := 0
 	while i < line.length():
 		var ch := line[i]
 		if quote.is_empty():
+			if line.substr(i, 3) == "\"\"\"":
+				var close := line.find("\"\"\"", i + 3)
+				if close < 0:
+					out["open_triple"] = line.substr(i + 3)
+					return out
+				out["literals"].append(line.substr(i + 3, close - i - 3))
+				i = close + 3
+				continue
 			if ch == "#":
+				out["comment"] = line.substr(i)
 				break
 			if ch == "\"" or ch == "'":
 				quote = ch
 				current = ""
+			else:
+				out["code"] += ch
 		elif ch == "\\" and i + 1 < line.length():
 			current += line[i + 1]
 			i += 1
 		elif ch == quote:
-			out.append(current)
+			out["literals"].append(current)
 			quote = ""
 		else:
 			current += ch
@@ -606,12 +690,24 @@ static func _string_literals(line: String) -> Array:
 	return out
 
 
+static var _tech_re: RegEx
+static var _letter_re: RegEx
+
+
+static func _tech_regex() -> RegEx:
+	if _tech_re == null:
+		var names := PackedStringArray(TECH_CALLS.map(func(c: String) -> String: return c.trim_suffix("(")))
+		_tech_re = RegEx.create_from_string("(?<![A-Za-z0-9_])(%s)\\s*\\(" % ["|".join(names)])
+	return _tech_re
+
+
 ## Palavras com pelo menos 2 letras ("%s" e "%d" não contam).
 static func _word_count(s: String) -> int:
+	if _letter_re == null:
+		_letter_re = RegEx.create_from_string("\\p{L}")
 	var n := 0
-	var letters := RegEx.create_from_string("\\p{L}")
 	for w in s.split(" ", false):
-		if letters.search_all(w).size() >= 2:
+		if _letter_re.search_all(w).size() >= 2:
 			n += 1
 	return n
 
@@ -662,6 +758,6 @@ static func _collect_sources(dir: String, out: Dictionary) -> void:
 			continue
 		_collect_sources(dir.path_join(sub), out)
 	for f in DirAccess.get_files_at(dir):
-		if f.ends_with(".gd"):
+		if f.ends_with(".gd") or f.ends_with(".tscn"):
 			var path := dir.path_join(f)
 			out[path] = FileAccess.get_file_as_string(path)

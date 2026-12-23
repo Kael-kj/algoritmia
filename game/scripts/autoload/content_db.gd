@@ -25,7 +25,11 @@ func load_from(root: String) -> int:
 			or int(manifest["schema_version"]) != ContentLinter.SCHEMA_VERSION:
 		push_error("ContentDB: manifesto ausente ou com schema_version não suportado em %s" % root)
 		return 0
-	content_version = int(manifest.get("content_version", 0))
+	var version = manifest.get("content_version")
+	if ContentLinter.is_int(version) and int(version) >= 1:
+		content_version = int(version)
+	else:
+		push_error("ContentDB: 'content_version' inválido no manifesto: %s" % [version])
 	var regions = manifest.get("regions", [])
 	if not regions is Array:
 		push_error("ContentDB: 'regions' do manifesto não é uma lista")

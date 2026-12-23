@@ -63,7 +63,7 @@ O `DialogueRunner` e o `MapData` continuam donos da validação de diálogos e m
 | `bad_code` | regras de código da seção 3 | ARCHITECTURE §4.3 |
 | `missing_challenge` | diálogo com `start_challenge` apontando para desafio inexistente | TESTING §3 |
 | `bad_dialogue` / `bad_map` | erro devolvido pelo `DialogueRunner` / `MapData`; mapa apontando para diálogo, falante ou sprite inexistente (substitui `test_dialogue_content.gd`) | Módulo 3 |
-| `text_in_code` | **frase em `.gd`**: string literal com 3 ou mais palavras fora de `addons/` e `tests/`. Permitida quando é argumento de `push_error`, `push_warning`, `print`, `_log` ou `_fail` (mensagens técnicas), ou quando a linha tem o comentário `# texto técnico` | **M3-02** |
+| `text_in_code` | **frase em `.gd`**: string literal com 3 ou mais palavras fora de `addons/` e `tests/`. Permitida em linhas que chamam uma função de mensagem técnica (lista em `CONTENT_GUIDE.md` §7), com o comentário `# texto técnico` ou dentro de um bloco `# texto técnico: início/fim`; também pega cópias de textos do conteúdo em `.gd` e `.tscn` | **M3-02** |
 
 Limites de tamanho iniciais (revistos no Módulo 5a, quando a tela de desafio existir): `prompt` 240, `explanation` 300, dica 180 (igual à fala do Gabriel), opção 80, linha de código 60 caracteres.
 

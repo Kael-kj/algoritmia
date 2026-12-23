@@ -20,9 +20,9 @@
   },
   "dialogues": {
     "fx_vila": {
-      "speakers": {"gabriel": {"name": "Conselheiro Gabriel", "sprite": "mentor"}},
+      "speakers": {"guia": {"name": "Guia de Teste", "sprite": "hero"}},
       "dialogues": {
-        "oi": {"variants": [{"lines": [{"who": "gabriel", "text": "Olá!"}]}]},
+        "oi": {"variants": [{"lines": [{"who": "guia", "text": "Olá!"}]}]},
         "trancada": {"variants": [{"lines": [{"text": "Trancada."}]}]}
       }
     }
@@ -34,7 +34,7 @@
       "rows": ["....", "....", "...."],
       "spawns": {"start": [0, 1], "back": [2, 2]},
       "doors": [{"cell": [3, 1], "to": "fx_b", "spawn": "entry", "id": "porta", "locked": {"dialogue": "trancada"}}],
-      "npcs": [{"id": "gabriel", "sprite": "mentor", "cell": [1, 2], "facing": "up", "dialogue": "oi"}]
+      "npcs": [{"id": "guia", "sprite": "hero", "cell": [1, 2], "facing": "up", "dialogue": "oi"}]
     },
     "fx_b": {
       "id": "fx_b",

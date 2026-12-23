@@ -170,8 +170,13 @@ static func parse(d: Dictionary) -> MapData:
 	return m
 
 
+static var _id_re: RegEx
+
+
 static func is_valid_id(value: String) -> bool:
-	return RegEx.create_from_string(ID_PATTERN).search(value) != null
+	if _id_re == null:
+		_id_re = RegEx.create_from_string(ID_PATTERN)
+	return _id_re.search(value) != null
 
 
 func contains(cell: Vector2i) -> bool:
