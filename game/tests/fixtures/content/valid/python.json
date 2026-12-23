@@ -41,14 +41,6 @@
           "answer": {"order": ["l1", "l2", "l3"]},
           "explanation": "Primeiro define, depois chama.",
           "hints": ["Defina antes de usar."]
-        },
-        {
-          "id": "py.fx_py.comando.001", "rev": 1, "language": "python", "type": "command_sequence",
-          "difficulty": 1, "points": 10, "ranked": false, "concepts": ["sequencia"],
-          "prompt": "Leve o herói até a saída.",
-          "explanation": "Campos da grade são definidos no Módulo 6.",
-          "hints": ["Conte os passos."],
-          "grid": ["S..E"]
         }
       ]
     }

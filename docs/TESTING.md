@@ -31,11 +31,14 @@ Para cada tipo de desafio:
 
 **Paridade cliente/servidor:** o arquivo `tests/vectors/answers.json` é usado pelo GUT **e** pelo pgTAP. Criado no Módulo 5a com os vetores de escolha; o 5b acrescentou lacunas, ordenar e achar o bug (51 vetores, lidos por `AnswerValidator` em `test_choice_validator.gd`). Validador local e `submit_answers` precisam concordar em 100% dos vetores.
 
-**`CommandSim`:**
-- vetores de grade (grade + programa → resultado esperado);
+**`ProgramSim` (Módulo 8a, `test_program_sim.gd`):**
+- cada comando e cada erro (árvore, borda, pegar sem chave);
 - programa vazio;
-- laço infinito (para no limite de passos);
-- colisão com parede.
+- laço que não acaba (para em 200 passos; 200 exatos ainda valem);
+- `repita` aninhado; vários cenários; `max_blocks`;
+- a lista de passos da animação bate com o estado final.
+
+Os vetores de `build_program` ficam no mesmo `answers.json` (programas certos e errados, com duas soluções diferentes aceitas em cada desafio).
 
 ## 3. Linter de conteúdo
 

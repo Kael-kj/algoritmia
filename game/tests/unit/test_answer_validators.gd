@@ -86,7 +86,7 @@ func test_desafio_malformado_nao_quebra() -> void:
 			FindBugValidator.is_correct(c, answer)
 	assert_true(FindBugValidator.is_correct({"answer": {"line": "a"}, "lines": [{"id": "a"}], "fixes": [null, {"id": 3}]}, {"line": "a"}),
 		"fixes sem ids válidos conta como sem conserto")
-	assert_false(AnswerValidator.is_correct({"type": "command_sequence"}, {}), "tipo sem validador: false")
+	assert_false(AnswerValidator.is_correct({"type": "tipo_inexistente"}, {}), "tipo sem validador: false")
 
 
 func test_todo_desafio_do_conteudo_real() -> void:
@@ -95,6 +95,14 @@ func test_todo_desafio_do_conteudo_real() -> void:
 	var n := 0
 	for id in ContentDB.challenges_in_region("tutorial"):
 		var c := ContentDB.get_challenge(id)
+		if c["type"] == "build_program":
+			# A resposta é a solução (Módulo 8a); sem o último bloco, não chega.
+			assert_true(AnswerValidator.is_correct(c, {"program": c["solution"]}), id)
+			var cut: Array = c["solution"].duplicate(true)
+			cut.pop_back()
+			assert_false(AnswerValidator.is_correct(c, {"program": cut}), id)
+			n += 1
+			continue
 		assert_true(AnswerValidator.is_correct(c, c["answer"]), id)
 		match c["type"]:
 			"fill_blanks":
@@ -111,4 +119,4 @@ func test_todo_desafio_do_conteudo_real() -> void:
 			"find_bug":
 				assert_false(AnswerValidator.is_correct(c, {"line": c["answer"]["line"]}), id + " sem o conserto")
 		n += 1
-	assert_eq(n, 5)
+	assert_eq(n, 7)

@@ -26,6 +26,7 @@ const WIDGETS := {
 	"fill_blanks": preload("res://scenes/challenges/widgets/fill_blanks/fill_blanks_widget.gd"),
 	"order_lines": preload("res://scenes/challenges/widgets/order_lines/order_lines_widget.gd"),
 	"find_bug": preload("res://scenes/challenges/widgets/find_bug/find_bug_widget.gd"),
+	"program": preload("res://scenes/challenges/widgets/program/program_widget.gd"),
 }
 ## Altura mínima da barra de baixo (mensagem + botões), em px lógicos. A barra
 ## cresce com a mensagem até BAR_MAX_HEIGHT; além disso a mensagem rola (M5A-R1).
@@ -182,7 +183,8 @@ func on_step(partial: Dictionary) -> void:
 func _wrong(answer: Dictionary) -> void:
 	errors += 1
 	_wrong_answer = answer.duplicate(true)
-	_show_message(ChallengeWidget.ICON_WRONG, "", ContentDB.text("wrong"))
+	var why := widget.wrong_text(answer) if widget else ""
+	_show_message(ChallengeWidget.ICON_WRONG, "", why if not why.is_empty() else ContentDB.text("wrong"))
 	hint_button.visible = true
 
 
@@ -246,12 +248,14 @@ func _input(event: InputEvent) -> void:
 func _scroll_gesture(event: InputEvent) -> void:
 	if not visible or not widget or widget.handles_own_scroll():
 		return
+	# Montar o programa (8a): o dedo rola a lista do programa, não a área toda.
+	var area: ScrollContainer = widget.scroll_area() if widget.scroll_area() else body
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			# Na barra de rolagem, quem rola é ela (com o mouse): o gesto não entra (M5B-R1).
-			var bar := body.get_v_scroll_bar()
+			var bar := area.get_v_scroll_bar()
 			var on_bar := bar.visible and bar.get_global_rect().has_point(event.position)
-			var inside := body.get_global_rect().has_point(event.position)
+			var inside := area.get_global_rect().has_point(event.position)
 			_touch_start = event.position if inside and not on_bar else NO_TOUCH
 			_touch_scrolling = false
 			_scroll_rest = 0.0
@@ -271,7 +275,7 @@ func _scroll_gesture(event: InputEvent) -> void:
 		if _touch_scrolling:
 			_scroll_rest -= event.relative.y
 			var step := int(_scroll_rest)  # a fração fica para o próximo (dedo lento)
-			body.scroll_vertical += step
+			area.scroll_vertical += step
 			_scroll_rest -= step
 			# Só este gesto rola: o arrasto nativo do ScrollContainer (tela de toque,
 			# começando fora dos botões) não soma por cima (M5B-R2).

@@ -144,13 +144,11 @@ func test_id_combina_com_linguagem_e_regiao() -> void:
 	assert_eq(_codes(l.errors), ["bad_id"], "região diferente da do id")
 
 
-func test_comandos_nao_ranqueados() -> void:
-	var c := _order_challenge()
-	c["type"] = "command_sequence"
-	c["ranked"] = true
-	assert_eq(_check(c), ["bad_type"])
-	c["ranked"] = false
-	assert_eq(_check(c), [], "campos da grade só no Módulo 6")
+func test_todo_tipo_tem_tela() -> void:
+	# Módulo 8a: o último tipo (build_program) ganhou tela; a regra do
+	# start_challenge (M5A-02) continua para tipos futuros.
+	for t in ContentLinter.TYPES:
+		assert_true(ChallengeService.SUPPORTED.has(t), "tipo com tela: " + t)
 
 
 func test_codigo_python_indentacao_e_espacos() -> void:
@@ -170,8 +168,6 @@ func test_tipos_errados_nao_derrubam_o_linter() -> void:
 		var bundle: Dictionary = _fixtures("valid")[fixture]
 		for region in bundle["regions"].values():
 			for original in region["challenges"]:
-				if original["type"] == "command_sequence":
-					continue
 				for path in _paths(original):
 					for bad in bad_values:
 						if str(path[-1]) == "alternatives" and bad is Array and bad.is_empty():
@@ -306,26 +302,68 @@ func _check(c: Dictionary) -> Array:
 	return _codes(l.errors)
 
 
-func test_start_challenge_so_para_tipo_com_tela() -> void:
-	# Auditoria M5A-02: comandos (Módulo 6) ainda não têm tela → o jogador ficaria preso na fala.
-	var bundle: Dictionary = _fixtures("valid")["bundle_completo"].duplicate(true)
-	# Um desafio de comandos válido no lugar do citado (M5A-R3): só a regra nova reprova.
-	var fb: Dictionary = _comandos_valido()
-	bundle["regions"]["fx_ok"]["challenges"][0] = fb
-	var only_type := ContentLinter.new()
-	bundle["dialogues"]["fx_vila"]["dialogues"]["oi"]["variants"][0]["actions"] = []
-	assert_eq(_codes(only_type.lint_bundle(bundle.duplicate(true))), [], "o desafio de comandos em si é válido")
-	bundle = _fixtures("valid")["bundle_completo"].duplicate(true)
-	bundle["regions"]["fx_ok"]["challenges"][0] = fb
-	var codes := _codes(ContentLinter.new().lint_bundle(bundle))
-	assert_eq(codes, ["missing_challenge"], "start_challenge de tipo sem tela reprova")
+func _program() -> Dictionary:
+	return {"id": "lg.fx.caminho.001", "rev": 1, "language": "logica", "type": "build_program",
+		"difficulty": 1, "points": 10, "ranked": false, "concepts": ["sequencia"], "prompt": "Vá.",
+		"blocks": ["andar", "virar", "pegar", "repita"], "max_blocks": 4,
+		"scenarios": [{"rows": ["######", "#H..G#", "######"], "facing": "right"}],
+		"solution": [{"do": "repita", "times": 3, "body": [{"do": "andar"}]}],
+		"explanation": "Três passos.", "hints": ["Conte."]}
 
 
-func _comandos_valido() -> Dictionary:
-	return {"id": "py.fx_ok.print.001", "rev": 1, "language": "python", "type": "command_sequence",
-		"difficulty": 1, "points": 10, "ranked": false, "concepts": ["sequencia"],
-		"prompt": "Leve o guardião até a torre.", "explanation": "Um passo de cada vez.",
-		"hints": ["Conte as casas."], "grid": ["S..E"]}
+func test_montar_o_programa() -> void:
+	assert_eq(_check(_program()), [], "válido")
+	var c := _program()
+	c["language"] = "python"
+	c["id"] = "py.fx.caminho.001"
+	assert_has(_check(c), "bad_type", "só em lógica")
+	c = _program()
+	c["scenarios"][0]["rows"][1] = "#H..G"
+	assert_eq(_check(c), ["bad_program"], "grade torta")
+	c = _program()
+	c["scenarios"][0]["rows"][1] = "#...G#"
+	assert_eq(_check(c), ["bad_program"], "sem herói")
+	c = _program()
+	c["scenarios"][0]["rows"][1] = "#HH.G#"
+	assert_eq(_check(c), ["bad_program"], "dois heróis")
+	c = _program()
+	c["scenarios"][0]["rows"][1] = "#H.XG#"
+	assert_eq(_check(c), ["bad_program"], "letra desconhecida")
+	c = _program()
+	c["scenarios"][0]["rows"][1] = "#H...#"
+	assert_eq(_check(c), ["bad_program"], "sem objetivo")
+	c = _program()
+	c["solution"] = [{"do": "andar"}, {"do": "andar"}]
+	assert_eq(_check(c), ["bad_program"], "solução que não chega")
+	c = _program()
+	c["max_blocks"] = 1
+	assert_eq(_check(c), ["bad_program"], "solução acima de max_blocks")
+	c = _program()
+	c["blocks"] = ["andar"]
+	assert_eq(_check(c), ["bad_program"], "solução com bloco fora da paleta")
+	c = _program()
+	c["blocks"] = ["andar", "voar"]
+	assert_eq(_check(c), ["bad_type"], "bloco desconhecido na paleta")
+	c = _program()
+	c["scenarios"].append({"rows": ["####", "#HG#", "####"], "facing": "right"})
+	assert_eq(_check(c), ["bad_program"], "a solução precisa servir em todo cenário")
+	c = _program()
+	c["scenarios"][0]["extra"] = 1
+	assert_eq(_check(c), ["unknown_field"])
+	c = _program()
+	c["answer"] = {}
+	assert_eq(_check(c), ["unknown_field"], "a resposta é a solução")
+
+
+## M5C-R1: a aspa simples no pseudocódigo vale também nas linhas do achar o bug.
+func test_aspa_simples_em_linha_de_logica() -> void:
+	var c := _order_challenge()
+	c["id"] = "lg.fx.ordem.001"
+	c["language"] = "logica"
+	c["type"] = "find_bug"
+	c["lines"] = [{"id": "l1", "text": "mostrar('oi')"}, {"id": "l2", "text": "andar"}]
+	c["answer"] = {"line": "l1"}
+	assert_eq(_check(c), ["bad_code"])
 
 
 func test_regras_novas_do_5b() -> void:

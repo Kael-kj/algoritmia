@@ -22,5 +22,17 @@
   "warn_save_lost": "Seu save estava danificado e não deu para recuperar.",
   "warn_save_too_new": "Este save é de uma versão mais nova. Atualize o jogo para continuar.",
   "save_read_only": "Save de versão mais nova: o progresso desta partida não será gravado.",
+  "prog_run": "Rodar",
+  "prog_skip": "Pular",
+  "prog_delete": "Apagar",
+  "prog_count": "Blocos: %d de %d",
+  "prog_hint": "Toque nos blocos para montar o programa e depois em Rodar.",
+  "prog_bump": "O herói bateu numa árvore. Confira os passos e as viradas.",
+  "prog_nothing": "Não tinha chave para pegar ali.",
+  "prog_too_many": "O programa passou de 200 passos e foi parado.",
+  "prog_not_at_goal": "O programa acabou antes da bandeira.",
+  "prog_keys_left": "Faltou pegar %d chave(s).",
+  "prog_too_many_blocks": "Use no máximo %d blocos. Um repita ajuda!",
+  "prog_invalid": "Esse programa não dá para rodar.",
   "mentor": {"name": "Conselheiro Gabriel", "sprite": "mentor"}
 }

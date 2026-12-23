@@ -14,4 +14,6 @@ static func is_correct(challenge: Dictionary, answer: Variant) -> bool:
 			return OrderLinesValidator.is_correct(challenge, answer)
 		"find_bug":
 			return FindBugValidator.is_correct(challenge, answer)
+		"build_program":
+			return ProgramValidator.is_correct(challenge, answer)
 	return false

@@ -20,7 +20,7 @@ const MAPS_ROOT := "res://scenes/world/"
 const POINTS := {1: 10, 2: 20, 3: 30}
 ## Prefixo do id por linguagem.
 const LANGUAGES := {"logica": "lg", "python": "py", "csharp": "cs", "kotlin": "kt"}
-const TYPES := ["multiple_choice", "predict_output", "fill_blanks", "order_lines", "find_bug", "command_sequence"]
+const TYPES := ["multiple_choice", "predict_output", "fill_blanks", "order_lines", "find_bug", "build_program"]
 const CHALLENGE_ID_PATTERN := "^(lg|py|cs|kt)\\.[a-z0-9_]{1,24}\\.[a-z0-9_]{1,24}\\.[0-9]{3}$"
 const OPTION_IDS := ["a", "b", "c", "d"]
 const BLANK := "[__]"
@@ -45,6 +45,7 @@ const TYPE_FIELDS := {
 	"fill_blanks": {"required": ["code", "tokens", "answer"], "optional": []},
 	"order_lines": {"required": ["lines", "answer"], "optional": []},
 	"find_bug": {"required": ["lines", "answer"], "optional": ["fixes"]},
+	"build_program": {"required": ["blocks", "scenarios", "solution"], "optional": ["max_blocks"]},
 }
 ## Tipos que já têm tela (start_challenge só para eles; auditoria M5A-02).
 const _SERVICE := preload("res://scripts/autoload/challenge_service.gd")
@@ -53,7 +54,9 @@ const REGION_FIELDS := ["schema_version", "region", "name", "challenges"]
 const UI_KEYS := ["hint", "continue", "exit", "right", "wrong", "no_more_hints",
 	"check", "choose_fix", "blank_hint", "menu", "save", "saved", "save_failed", "to_title",
 	"new_game", "confirm_new_game", "yes_new_game", "no", "save_summary", "warn_save_restored",
-	"warn_save_lost", "warn_save_too_new", "save_read_only"]
+	"warn_save_lost", "warn_save_too_new", "save_read_only",
+	"prog_run", "prog_skip", "prog_delete", "prog_count", "prog_hint", "prog_bump", "prog_nothing",
+	"prog_too_many", "prog_not_at_goal", "prog_keys_left", "prog_too_many_blocks", "prog_invalid"]
 const MAX_UI_TEXT := 80
 const MANIFEST_FIELDS := ["schema_version", "content_version", "regions", "dialogues"]
 
@@ -73,7 +76,7 @@ const COPY_PREFIX := 24
 const CODES := ["bad_json", "bad_manifest", "schema_version", "bad_id", "duplicate_id",
 	"unknown_type", "unknown_field", "missing_field", "bad_type", "bad_answer", "blank_count",
 	"bad_points", "empty_text", "text_too_long", "bad_code", "missing_challenge",
-	"bad_dialogue", "bad_map", "text_in_code"]
+	"bad_dialogue", "bad_map", "text_in_code", "bad_program"]
 
 var errors: Array = []
 
@@ -248,8 +251,6 @@ func check_challenge(c: Dictionary, region_id: String, where: String) -> bool:
 		_err("bad_points", where, "dificuldade %d vale %d pontos (veio %s)" % [int(c["difficulty"]), POINTS[int(c["difficulty"])], str(int(c["points"])) if is_int(c["points"]) else str(c["points"])])
 	if not c["ranked"] is bool:
 		_err("bad_type", where, "'ranked' deve ser true ou false")
-	elif type == "command_sequence" and c["ranked"]:
-		_err("bad_type", where, "'command_sequence' não é ranqueado no MVP (ranked: false)")
 
 	# textos
 	var concepts = c["concepts"]
@@ -270,9 +271,7 @@ func check_challenge(c: Dictionary, region_id: String, where: String) -> bool:
 		for h in hints:
 			_text(h, MAX_HINT, where, "hints")
 
-	# campos do tipo (command_sequence: definidos no Módulo 6)
-	if type == "command_sequence":
-		return errors.size() == before
+	# campos do tipo
 	var spec: Dictionary = TYPE_FIELDS[type]
 	_unknown_fields(c, COMMON_FIELDS + spec["required"] + spec["optional"], where)
 	var missing := false
@@ -282,6 +281,9 @@ func check_challenge(c: Dictionary, region_id: String, where: String) -> bool:
 			missing = true
 	if missing:
 		return false
+	if type == "build_program":
+		_check_program(c, language, where)
+		return errors.size() == before
 	if not c["answer"] is Dictionary:
 		_err("bad_type", where, "'answer' deve ser um objeto")
 		return false
@@ -395,6 +397,52 @@ func _check_find_bug(c: Dictionary, language: String, where: String) -> void:
 		_err("bad_answer", where, "'answer.fix' sem a lista 'fixes'")
 
 
+## Montar o programa (Módulo 8a): paleta, limite, cenários e uma solução que
+## o verificador RODA em todos os cenários: nunca sai um desafio impossível.
+func _check_program(c: Dictionary, language: String, where: String) -> void:
+	if language != "logica":
+		_err("bad_type", where, "'build_program' só existe em lógica (pseudocódigo)")
+		return
+	var blocks = c["blocks"]
+	if not blocks is Array or blocks.is_empty():
+		_err("bad_type", where, "'blocks' deve ser uma lista não vazia")
+		return
+	var seen := {}
+	for b in blocks:
+		if not b is String or not b in ProgramSim.BLOCKS or seen.has(b):
+			_err("bad_type", where, "bloco desconhecido ou repetido em 'blocks': %s" % [b])
+			return
+		seen[b] = true
+	var limit := 0
+	if c.has("max_blocks"):
+		if not is_int(c["max_blocks"]) or int(c["max_blocks"]) < 1 or int(c["max_blocks"]) > ProgramSim.MAX_NODES:
+			_err("bad_type", where, "'max_blocks' deve ser inteiro de 1 a %d" % [ProgramSim.MAX_NODES])
+			return
+		limit = int(c["max_blocks"])
+	var scenarios = c["scenarios"]
+	if not scenarios is Array or scenarios.is_empty() or scenarios.size() > 4:
+		_err("bad_type", where, "'scenarios' deve ter de 1 a 4 cenários")
+		return
+	for i in scenarios.size():
+		var s = scenarios[i]
+		if s is Dictionary:
+			_unknown_fields(s, ["rows", "facing"], "%s cenário %d" % [where, i + 1])
+		var parsed := ProgramSim.parse_scenario(s)
+		if parsed.has("error"):
+			_err("bad_program", where, "cenário %d: %s" % [i + 1, parsed["error"]])
+			return
+	var solution = c["solution"]
+	var why := ProgramSim.check_program(solution, blocks)
+	if not why.is_empty():
+		_err("bad_program", where, "'solution' inválida: %s" % [why])
+		return
+	if limit > 0 and ProgramSim.count_blocks(solution) > limit:
+		_err("bad_program", where, "a solução usa %d blocos (máximo %d)" % [ProgramSim.count_blocks(solution), limit])
+		return
+	var r := ProgramSim.run_all(solution, scenarios)
+	if r["reason"] != ProgramSim.OK:
+		_err("bad_program", where, "a solução não cumpre o objetivo no cenário %d (%s)" % [int(r["scenario"]) + 1, r["reason"]])
+
 # ---------------------------------------------------------------- partes
 
 ## Lista de {id, text}; devolve os ids (vazio se a lista for inválida).
@@ -476,6 +524,12 @@ func _code(code, language: String, where: String, balance: bool, blanks_allowed 
 		var indent := line.length() - line.lstrip(" ").length()
 		if indent % 4 != 0:
 			_err("bad_code", where, "indentação de %d espaços (use múltiplos de 4): '%s'" % [indent, line.strip_edges()])
+	if language == "logica":
+		# Vale para toda linha de lógica, inclusive as do achar o bug (M5C-03, M5C-R1).
+		for t: Dictionary in SyntaxTokenizer.tokenize(code, language)["tokens"]:
+			if t["kind"] == SyntaxTokenizer.PUNCT and t["text"] == "'":
+				_err("bad_code", where, "no pseudocódigo o texto vai entre aspas duplas (M5C-03)")
+				break
 	if balance:
 		_balanced(code.replace(BLANK, "_"), language, where)
 
@@ -491,11 +545,6 @@ func _balanced(code: String, language: String, where: String) -> void:
 	if r["error"] == SyntaxTokenizer.ERR_COMMENT:
 		_err("bad_code", where, "comentário de bloco sem fechar")
 		return
-	if language == "logica":
-		for t: Dictionary in r["tokens"]:
-			if t["kind"] == SyntaxTokenizer.PUNCT and t["text"] == "'":
-				_err("bad_code", where, "no pseudocódigo o texto vai entre aspas duplas (M5C-03)")
-				return
 	var why := SyntaxTokenizer.check_balance(r["tokens"])
 	if not why.is_empty():
 		_err("bad_code", where, why)

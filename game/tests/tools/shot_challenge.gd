@@ -8,7 +8,7 @@ extends Node
 
 const WORLD := preload("res://scenes/world/world.tscn")
 const IDS := ["lg.tutorial.sequencia.001", "py.tutorial.print.001", "py.tutorial.variavel.001",
-	"lg.tutorial.ordem.001", "py.tutorial.bug.001"]
+	"lg.tutorial.ordem.001", "py.tutorial.bug.001", "lg.tutorial.caminho.001", "lg.tutorial.chaves.001"]
 
 var screen: ChallengeScreen
 var out := ""
@@ -37,6 +37,19 @@ func _ready() -> void:
 		screen.show_hint()
 		await _frames(3)
 		_shot(id, "2_erro_dica")
+		if c["type"] == "build_program":  # Módulo 8a: a animação no meio
+			var w: ProgramWidget = screen.widget
+			w.program = c["solution"].duplicate(true)
+			w._rebuild()
+			w.run()
+			await get_tree().create_timer(0.9).timeout
+			_shot(id, "2a_rodando")
+			w.grid.skip()
+			await _frames(3)
+			_shot(id, "3_acerto")
+			screen.close()
+			await _frames(3)
+			continue
 		if c["type"] == "find_bug":
 			screen.on_step({"line": c["answer"]["line"]})
 			await _frames(3)
@@ -75,6 +88,14 @@ func _answer_wrong(c: Dictionary) -> void:
 			screen.check()
 		"order_lines":
 			screen.check()
+		"build_program":
+			var p := []
+			for i in 8:
+				p.append({"do": "andar"} if i % 2 == 0 or not "pegar" in c["blocks"] else {"do": "pegar"})
+			w.program = p
+			w._rebuild()
+			w.run()
+			w.run()
 		"find_bug":
 			for l in FindBugValidator.line_ids(c):
 				if l != c["answer"]["line"]:

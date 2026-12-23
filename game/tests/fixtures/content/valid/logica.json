@@ -25,6 +25,18 @@
           "answer": {"order": ["l1", "l2", "l3"], "alternatives": [["l2", "l1", "l3"]]},
           "explanation": "A ordem de pegar os itens não importa, mas os dois vêm antes de sair.",
           "hints": ["Duas ordens funcionam."]
+        },
+        {
+          "id": "lg.fx_lg.caminho.001", "rev": 1, "language": "logica", "type": "build_program",
+          "difficulty": 1, "points": 10, "ranked": false, "concepts": ["sequencia", "repeticao"],
+          "prompt": "Pegue a chave e leve o herói até a bandeira.",
+          "blocks": ["andar", "virar", "pegar", "repita"],
+          "max_blocks": 6,
+          "scenarios": [{"rows": ["#####", "#H.K#", "#.#.#", "#..G#", "#####"], "facing": "right"}],
+          "solution": [{"do": "andar"}, {"do": "andar"}, {"do": "pegar"}, {"do": "virar", "to": "direita"},
+            {"do": "repita", "times": 2, "body": [{"do": "andar"}]}],
+          "explanation": "Primeiro a chave, depois a curva para baixo.",
+          "hints": ["Conte os passos até a chave."]
         }
       ]
     }

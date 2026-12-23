@@ -32,6 +32,16 @@
           "actions": [{"start_challenge": "py.tutorial.bug.001"}]
         },
         {
+          "if": {"not_done": "lg.tutorial.caminho.001"},
+          "lines": [{"text": "Um mapa se desenha na pedra. Para atravessá-lo, o herói precisa de um programa."}],
+          "actions": [{"start_challenge": "lg.tutorial.caminho.001"}]
+        },
+        {
+          "if": {"not_done": "lg.tutorial.chaves.001"},
+          "lines": [{"text": "Três chaves brilham num corredor estreito. A pedra pede um programa curto."}],
+          "actions": [{"start_challenge": "lg.tutorial.chaves.001"}]
+        },
+        {
           "lines": [{"text": "A pedra está em silêncio. Por enquanto, ela não tem mais perguntas."}]
         }
       ]

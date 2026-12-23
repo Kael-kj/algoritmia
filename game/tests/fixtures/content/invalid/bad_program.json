@@ -1,0 +1,6 @@
+{
+  "about": "montar o programa cuja solução não chega à bandeira",
+  "regions": {"fx": {"schema_version": 1, "region": "fx", "challenges": [
+    {"id": "lg.fx.caminho.001", "rev": 1, "language": "logica", "type": "build_program", "difficulty": 1, "points": 10, "ranked": false, "concepts": ["sequencia"], "prompt": "Leve o herói até a bandeira.", "blocks": ["andar", "virar"], "scenarios": [{"rows": ["#####", "#H.G#", "#####"], "facing": "right"}], "solution": [{"do": "andar"}], "explanation": "Dois passos.", "hints": ["Conte."]}
+  ]}}
+}

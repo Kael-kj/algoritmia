@@ -92,6 +92,11 @@ func show_wrong(_answer: Dictionary) -> void:
 	pass
 
 
+## Por que a resposta errada falhou, para a tela mostrar (vazio = o texto padrão).
+func wrong_text(_answer: Dictionary) -> String:
+	return ""
+
+
 func show_right(_answer: Dictionary) -> void:
 	locked = true
 
@@ -123,6 +128,11 @@ func _on_drag_end() -> void:
 ## rolar e arrastar). Os outros deixam a tela rolar a área (auditoria M5B-03).
 func handles_own_scroll() -> bool:
 	return false
+
+
+## Área que o gesto de rolar da tela move (null = a área toda do desafio).
+func scroll_area() -> ScrollContainer:
+	return null
 
 
 ## A tela começou a rolar a área com o dedo: nenhum toque vale até soltar.

@@ -55,7 +55,7 @@ Cada erro sai assim: `[codigo] onde: o que está errado`. A lista de códigos es
 | `language` | `logica`, `python`, `csharp` ou `kotlin` (C# e Kotlin ficam fora do MVP; hoje só nas fixtures de teste). |
 | `type` | Um dos tipos da seção 4. |
 | `difficulty` / `points` | Tabela fixa (ADR-016): 1 → 10, 2 → 20, 3 → 30. |
-| `ranked` | `true` conta para o ranking. `command_sequence` é sempre `false` no MVP. |
+| `ranked` | `true` conta para o ranking. `build_program` usa `false` (não há ranking, ADR-018). |
 | `concepts` | Lista de ids sem repetição (`print`, `variavel`, `laco_for`...). |
 | `prompt` | Enunciado, até 240 caracteres. No tom épico do jogo. |
 | `explanation` | Mostrada depois da resposta, até 300 caracteres. Explica o **porquê**. |
@@ -156,8 +156,30 @@ O jogo embaralha as linhas, nunca começando numa ordem certa; não é preciso e
 }
 ```
 
-### 4.6 `command_sequence`: sequência de comandos
-O jogador monta comandos para mover o herói numa grade. Os campos da grade e as regras chegam no **Módulo 6** (com o `CommandSim`). Até lá, o verificador só confere os campos comuns e exige `"ranked": false`.
+### 4.6 `build_program`: montar o programa (Módulo 8a)
+O aluno monta um programa com blocos, aperta **Rodar** e vê o herói executar numa grade pequena. Vale **qualquer** programa que cumpra o objetivo em todos os cenários. Só em `logica`.
+
+```json
+{
+  "id": "lg.tutorial.chaves.001", "rev": 1, "language": "logica", "type": "build_program",
+  "difficulty": 1, "points": 10, "ranked": false, "concepts": ["repeticao"],
+  "prompt": "Pegue as 3 chaves e chegue à bandeira usando no máximo 5 blocos.",
+  "blocks": ["andar", "pegar", "repita"],
+  "max_blocks": 5,
+  "scenarios": [{"rows": ["########", "#HKKK.G#", "########"], "facing": "right"}],
+  "solution": [{"do": "repita", "times": 3, "body": [{"do": "andar"}, {"do": "pegar"}]},
+               {"do": "andar"}, {"do": "andar"}],
+  "explanation": "...", "hints": ["..."]
+}
+```
+
+- **`blocks`**: a paleta, sem repetir: `andar`, `virar` (dá os dois botões, à esquerda e à direita), `pegar`, `repita`.
+- **`scenarios`**: de 1 a 4 grades de até 8×6. Letras: `#` árvore, `.` grama, `H` herói (um só), `K` chave, `G` bandeira (no máximo uma). `facing`: `up`, `down`, `left` ou `right`.
+- **Objetivo**, tirado da grade: com `G`, o programa precisa **terminar** na bandeira; com `K`, precisa pegar **todas** as chaves; com os dois, as duas coisas.
+- **`max_blocks`** (opcional): limite de blocos; o `repita` conta 1 + o corpo. Serve para pedir o `repita`.
+- **`solution`**: obrigatória. O verificador **roda** a solução em todos os cenários e reprova (`bad_program`) se ela não cumprir o objetivo, usar bloco fora da paleta ou passar de `max_blocks`. Não existe `answer`: a resposta do aluno é o programa dele.
+- **Blocos**: `{"do": "andar"}`, `{"do": "virar", "to": "esquerda"|"direita"}`, `{"do": "pegar"}`, `{"do": "repita", "times": 2..9, "body": [...]}` (até 4 níveis).
+- **Regras do simulador**: bater numa árvore ou na borda, ou pegar onde não há chave, para o programa. Mais de 200 passos também para (laço que não acaba).
 
 ## 5. Diálogos
 
@@ -202,6 +224,7 @@ Formato no topo de `scripts/logic/map_data.gd`. Além das regras do `MapData`, o
 | `bad_dialogue` | Arquivo de diálogos inválido ou sprite de falante inexistente. |
 | `bad_map` | Mapa inválido ou com referência quebrada (seção 6). |
 | `text_in_code` | Frase (3+ palavras) numa string de `.gd` (inclusive `"""` em várias linhas), cópia de um texto do conteúdo num `.gd` ou `.tscn`, ou bloco de texto técnico sem fim. Texto do jogo vai para `content/`. |
+| `bad_program` | Montar o programa: grade inválida (torta, maior que 8×6, sem herói ou com dois, letra desconhecida, sem objetivo) ou `solution` que não funciona, usa bloco fora da paleta ou passa de `max_blocks`. |
 
 ### Mensagens técnicas em `.gd`
 O `text_in_code` ignora comentários e as strings de linhas que **chamam** `push_error`, `push_warning`, `print`, `printerr`, `print_debug`, `assert`, `_log`, `_fail`, `_err` ou `invalid` (mensagens para quem desenvolve, não para o jogador). A chamada precisa estar no código: `print(` num comentário, dentro de uma string ou como parte de outro nome (`blueprint(`) não libera a linha. Para outra string técnica, ponha `# texto técnico` no fim da linha; para várias linhas (ex.: JavaScript), envolva com `# texto técnico: início` e `# texto técnico: fim`. Um bloco sem o `fim` é erro.

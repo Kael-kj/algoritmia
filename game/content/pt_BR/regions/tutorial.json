@@ -107,6 +107,50 @@
       "answer": {"line": "l2", "fix": "a"},
       "explanation": "Em Python, o que fica dentro do for precisa de recuo: 4 espaços no começo da linha.",
       "hints": ["Em Python, os espaços no começo da linha têm significado."]
+    },
+    {
+      "id": "lg.tutorial.caminho.001",
+      "rev": 1,
+      "language": "logica",
+      "type": "build_program",
+      "difficulty": 1,
+      "points": 10,
+      "ranked": false,
+      "concepts": ["sequencia"],
+      "prompt": "Monte um programa que leve o herói até a bandeira. Ele anda para o lado em que está olhando.",
+      "blocks": ["andar", "virar"],
+      "scenarios": [
+        {"rows": ["#######", "#H...##", "#.##.##", "#...G##", "#######"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "andar"}, {"do": "andar"}, {"do": "andar"},
+        {"do": "virar", "to": "direita"},
+        {"do": "andar"}, {"do": "andar"}
+      ],
+      "explanation": "Um programa é uma sequência de passos, executados um de cada vez, na ordem. Havia mais de um caminho certo!",
+      "hints": ["Conte quantas casas o herói anda antes de precisar virar.", "Virar não sai do lugar: só muda para onde o herói olha."]
+    },
+    {
+      "id": "lg.tutorial.chaves.001",
+      "rev": 1,
+      "language": "logica",
+      "type": "build_program",
+      "difficulty": 1,
+      "points": 10,
+      "ranked": false,
+      "concepts": ["sequencia", "repeticao"],
+      "prompt": "Pegue as 3 chaves e chegue à bandeira usando no máximo 5 blocos.",
+      "blocks": ["andar", "pegar", "repita"],
+      "max_blocks": 5,
+      "scenarios": [
+        {"rows": ["########", "#HKKK.G#", "########"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "repita", "times": 3, "body": [{"do": "andar"}, {"do": "pegar"}]},
+        {"do": "andar"}, {"do": "andar"}
+      ],
+      "explanation": "O repita executa os blocos de dentro várias vezes. Assim, um programa curto faz um trabalho longo.",
+      "hints": ["O que se repete? Andar e pegar, andar e pegar...", "Ponha andar e pegar dentro de um repita 3 vezes."]
     }
   ]
 }

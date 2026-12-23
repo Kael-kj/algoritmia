@@ -6,13 +6,14 @@ extends Node
 ## Desafio concluído pela primeira vez, com a resposta certa dada.
 signal challenge_completed(id: String, answer: Dictionary)
 
-## Tipos que já têm widget na tela de desafio (comandos entram no Módulo 6).
+## Tipos que já têm widget na tela de desafio.
 const SUPPORTED := {
 	"multiple_choice": "choice",
 	"predict_output": "choice",
 	"fill_blanks": "fill_blanks",
 	"order_lines": "order_lines",
 	"find_bug": "find_bug",
+	"build_program": "program",
 }
 
 
