@@ -49,7 +49,7 @@
 - **Testes novos:**
   - `test_save_data`: 10, migrador incluído;
   - `test_save_manager`: 11;
-  - `test_world_save`: 22, entre eles salvar e recarregar, tile ocupado, mapa sumido, meio do passo, desafio, conversa, menu (Esc, diálogo, Salvar, Voltar ao título), M6-R1, título (Continuar, Novo jogo, confirmação, aviso de dano, Voltar) e o teste de controles cobrindo botões.
+  - `test_world_save`: 21, entre eles salvar e recarregar, tile ocupado, mapa sumido, meio do passo, desafio, conversa, menu (Esc, diálogo, Salvar, Voltar ao título), M6-R1, título (Continuar, Novo jogo, confirmação, aviso de dano, Voltar) e o teste de controles cobrindo botões.
 - **M6-R1:** mapas de fixture `campo` e `sala`, com uma porta em campo aberto. Segurando a direção, o herói para em cima da porta e troca de mapa.
 - **Atualizado:** `test_voltar_sem_overlay_abre_o_menu` (antes, o Voltar saía do jogo), agora também com o Voltar duplicado.
 - **Mutações:** todas reprovam pelo menos um teste.
