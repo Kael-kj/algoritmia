@@ -122,3 +122,50 @@ func test_desafio_sem_tela_nao_abre() -> void:
 	assert_false(world.open_challenge("py.tutorial.variavel.001"))
 	assert_push_error("sem tela ainda")
 	assert_false(screen.is_open())
+
+
+## Auditoria M5A-01: com todo texto no limite do linter, os botões da barra
+## ficam dentro da tela e o conteúdo rola.
+func test_conteudo_no_limite_cabe_na_tela() -> void:
+	var c := {
+		"type": "predict_output", "prompt": "P".repeat(ContentLinter.MAX_PROMPT),
+		"code": "\n".join(PackedStringArray(Array(range(ContentLinter.MAX_CODE_LINES)).map(
+			func(_i): return "x".repeat(ContentLinter.MAX_CODE_LINE)))),
+		"options": [], "explanation": "E ".repeat(ContentLinter.MAX_EXPLANATION / 2),
+		"hints": ["H ".repeat(DialogueRunner.MAX_TEXT / 2)], "answer": {"option": "a"},
+	}
+	for id in ["a", "b", "c", "d"]:
+		c["options"].append({"id": id, "text": (id + " ").repeat(ContentLinter.MAX_OPTION / 2)})
+	screen.show_challenge("fx.limite", c)
+	await wait_process_frames(3)
+	var view := Rect2(Vector2.ZERO, screen.get_viewport().get_visible_rect().size)
+	assert_true(view.encloses(screen.exit_button.get_global_rect()), "Sair dentro da tela")
+	screen.hint_button.visible = true
+	screen._show_message(ChoiceWidget.ICON_RIGHT, "", c["explanation"])
+	screen.exit_button.visible = false
+	screen.continue_button.visible = true
+	await wait_process_frames(3)
+	assert_true(view.encloses(screen.continue_button.get_global_rect()), "Continuar dentro da tela")
+	assert_true(view.encloses(screen.hint_button.get_global_rect()), "Dica dentro da tela")
+	assert_true(view.encloses(screen.message_scroll.get_global_rect()), "mensagem (rolável) dentro da tela")
+	assert_gt(screen.body.get_v_scroll_bar().max_value, screen.body.size.y, "o corpo rola")
+	screen.close()
+
+
+func test_esc_fecha_o_desafio() -> void:
+	await _examine()
+	assert_true(screen.is_open())
+	var ev := InputEventAction.new()
+	ev.action = "ui_cancel"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await wait_process_frames(3)
+	assert_false(screen.is_open(), "Esc/Voltar fecha")
+	assert_false(GameState.is_done(FIRST), "fechar não conclui")
+
+
+func test_marcar_opcao_desconhecida_nao_quebra() -> void:
+	await _examine()
+	screen.widget.mark_wrong("zz")
+	screen.widget.mark_right("zz")
+	assert_true(screen.is_open())

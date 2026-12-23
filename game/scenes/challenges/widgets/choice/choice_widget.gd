@@ -6,7 +6,9 @@ extends VBoxContainer
 
 signal chosen(answer: Dictionary)
 
-const BUTTON_HEIGHT := 34  # ≥ 48 dp no iPhone (viewport 270 px de altura → ×1,44)
+## ≥ 48 pt mesmo no Safari do iPhone com as barras visíveis (altura útil ~320 pt:
+## 40 × 320 / 270 ≈ 47–49 pt; sem barras, 40 × 1,44 ≈ 58 pt). Auditoria M5A-04.
+const BUTTON_HEIGHT := 40
 const RIGHT_COLOR := Color("3fbf5f")
 const WRONG_COLOR := Color("e5484d")
 const ICON_RIGHT := preload("res://assets/art/ui/check.png")
@@ -22,6 +24,7 @@ var buttons: Dictionary = {}
 ## de código no texto das opções (prever a saída).
 func setup(options: Array, shuffle: bool, font_size: int, mono: Font = null) -> void:
 	for child in get_children():
+		remove_child(child)  # sai já: o nome "Option_a" fica livre para o novo botão
 		child.queue_free()
 	buttons.clear()
 	add_theme_constant_override("separation", 3)
@@ -50,6 +53,8 @@ func setup(options: Array, shuffle: bool, font_size: int, mono: Font = null) -> 
 
 
 func mark_wrong(id: String) -> void:
+	if not buttons.has(id):
+		return
 	_mark(id, ICON_WRONG, WRONG_COLOR)
 	buttons[id].disabled = true
 

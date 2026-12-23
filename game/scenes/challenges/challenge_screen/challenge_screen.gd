@@ -1,23 +1,33 @@
 class_name ChallengeScreen
 extends CanvasLayer
-## Tela de desafio (Módulo 5a): enunciado, código, widget do tipo, feedback,
-## dicas do mentor (depois do 1º erro, RF-27) e explicação depois do acerto.
-## Não valida nada: pergunta ao ChallengeService. Textos vêm do conteúdo
-## (desafio e content/pt_BR/ui.json). Interface montada em código.
+## Tela de desafio (MÃ³dulo 5a): enunciado, cÃ³digo, widget do tipo, feedback,
+## dicas do mentor (depois do 1Âº erro, RF-27) e explicaÃ§Ã£o depois do acerto.
+## NÃ£o valida nada: pergunta ao ChallengeService. Textos vÃªm do conteÃºdo
+## (desafio e content/pt_BR/ui.json). Interface montada em cÃ³digo.
+##
+## Layout (auditoria M5A-01): enunciado, cÃ³digo e opÃ§Ãµes ficam numa Ã¡rea com
+## rolagem; a barra de baixo Ã© fixa, com a mensagem (rolÃ¡vel) e os botÃµes Dica,
+## Sair e Continuar sempre Ã  vista, para qualquer tamanho de conteÃºdo aceito
+## pelo linter. Esc / Voltar do Android tambÃ©m fecham.
 
-## A tela fechou; [param completed] é true se o desafio foi resolvido.
+## A tela fechou; [param completed] Ã© true se o desafio foi resolvido.
 signal closed(id: String, completed: bool)
 
 const FONT_SIZE := 12
 const CODE_FONT_SIZE := 11
 const BUTTON_HEIGHT := ChoiceWidget.BUTTON_HEIGHT
+## Altura da barra de baixo (mensagem + botÃµes), em px lÃ³gicos.
+const BAR_HEIGHT := 46
+## CÃ³digo lado a lado com as opÃ§Ãµes sÃ³ se couber na coluna; senÃ£o, em cima.
+const SIDE_BY_SIDE_MAX_COLUMNS := 32
+const SIDE_BY_SIDE_MAX_LINES := 7
 const MONO_PATH := "res://assets/fonts/jetbrains_mono/JetBrainsMono-Regular.ttf"
 const SOUND_RIGHT := preload("res://assets/audio/kenney_interface_sounds/confirmation_001.ogg")
-const BG := Color(0.07, 0.05, 0.10)  # opaco: nada do mundo aparece atrás do texto
+const BG := Color(0.07, 0.05, 0.10)  # opaco: nada do mundo aparece atrÃ¡s do texto
 const PANEL := Color(0.13, 0.10, 0.18)
 const GOLD := Color("e8c170")
 
-## Embaralhar as opções ao abrir (os testes desligam).
+## Embaralhar as opÃ§Ãµes ao abrir (os testes desligam).
 var shuffle := true
 
 var challenge_id := ""
@@ -29,18 +39,21 @@ var hint_index := 0
 var _open_frame := -1
 var _mono: FontVariation
 
+var body: ScrollContainer
 var prompt_label: Label
+var middle: GridContainer
 var code_panel: PanelContainer
 var code_label: Label
 var widget: ChoiceWidget
+var message_scroll: ScrollContainer
 var message_panel: PanelContainer
 var feedback_icon: TextureRect
 var portrait: TextureRect
 var speaker_label: Label
 var message_label: Label
 var hint_button: Button
-var continue_button: Button
 var exit_button: Button
+var continue_button: Button
 var sound: AudioStreamPlayer
 
 
@@ -59,32 +72,39 @@ func is_open() -> bool:
 	return visible
 
 
-## Abre o desafio [param id]. Devolve false (com erro no log) se não puder abrir.
+## Abre o desafio [param id]. Devolve false (com erro no log) se nÃ£o puder abrir.
 func open(id: String) -> bool:
 	if not ChallengeService.can_open(id):
 		push_error("ChallengeScreen: desafio '%s' inexistente ou sem tela ainda" % [id])
 		return false
+	show_challenge(id, ContentDB.get_challenge(id))
+	return true
+
+
+## Mostra [param c] (desafio jÃ¡ validado pelo linter). PÃºblico para testes de layout.
+func show_challenge(id: String, c: Dictionary) -> void:
 	challenge_id = id
-	challenge = ContentDB.get_challenge(id)
+	challenge = c
 	solved = false
 	errors = 0
 	hint_index = 0
 	_open_frame = Engine.get_process_frames()
-	prompt_label.text = challenge["prompt"]
-	var code: String = challenge.get("code", "")
+	prompt_label.text = c["prompt"]
+	var code: String = c.get("code", "")
 	code_panel.visible = not code.is_empty()
 	code_label.text = code
-	widget.setup(challenge["options"], shuffle, FONT_SIZE, _mono if challenge["type"] == "predict_output" else null)
+	middle.columns = 2 if _fits_beside(code) else 1
+	widget.setup(c["options"], shuffle, FONT_SIZE, _mono if c["type"] == "predict_output" else null)
 	message_panel.visible = false
 	hint_button.visible = false
 	hint_button.disabled = false
 	continue_button.visible = false
 	exit_button.visible = true
+	body.scroll_vertical = 0
 	visible = true
-	return true
 
 
-## Escolhe uma resposta (os botões chamam isto; público para testes).
+## Escolhe uma resposta (os botÃµes chamam isto; pÃºblico para testes).
 func choose(answer: Dictionary) -> void:
 	if not visible or solved or Engine.get_process_frames() == _open_frame:
 		return
@@ -105,7 +125,7 @@ func choose(answer: Dictionary) -> void:
 		hint_button.visible = true
 
 
-## Mostra a próxima dica, na voz do mentor.
+## Mostra a prÃ³xima dica, na voz do mentor.
 func show_hint() -> void:
 	if not visible or solved:
 		return
@@ -125,6 +145,30 @@ func close() -> void:
 	closed.emit(challenge_id, solved)
 
 
+func _input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		close()
+
+
+func _notification(what: int) -> void:
+	# BotÃ£o/gesto Voltar do Android (com application/config/quit_on_go_back desligado).
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible:
+		close()
+
+
+func _fits_beside(code: String) -> bool:
+	if code.is_empty():
+		return false
+	var lines := code.split("\n")
+	if lines.size() > SIDE_BY_SIDE_MAX_LINES:
+		return false
+	for line in lines:
+		if line.length() > SIDE_BY_SIDE_MAX_COLUMNS:
+			return false
+	return true
+
+
 func _show_message(icon: Texture2D, speaker: String, text: String, sprite: String = "") -> void:
 	message_panel.visible = true
 	feedback_icon.texture = icon
@@ -136,6 +180,7 @@ func _show_message(icon: Texture2D, speaker: String, text: String, sprite: Strin
 	if portrait.visible:
 		portrait.texture = CharacterFrames.portrait(load(sheet))
 	message_label.text = text
+	message_scroll.scroll_vertical = 0
 
 
 # --- Montagem da interface ------------------------------------------------
@@ -144,7 +189,7 @@ func _build() -> void:
 	var root := Control.new()
 	root.name = "Root"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_STOP  # o toque não passa para o mundo
+	root.mouse_filter = Control.MOUSE_FILTER_STOP  # o toque nÃ£o passa para o mundo
 	add_child(root)
 	var bg := ColorRect.new()
 	bg.color = BG
@@ -154,57 +199,69 @@ func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 6)
+		margin.add_theme_constant_override("margin_" + side, 4)
 	root.add_child(margin)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
 	margin.add_child(col)
 
-	var top := HBoxContainer.new()
-	col.add_child(top)
+	# Ãrea rolÃ¡vel: enunciado + cÃ³digo + opÃ§Ãµes.
+	body = ScrollContainer.new()
+	body.name = "Body"
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(body)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 3)
+	body.add_child(content)
 	prompt_label = _label(FONT_SIZE)
 	prompt_label.name = "Prompt"
 	prompt_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(prompt_label)
-	exit_button = _button("exit")
-	exit_button.name = "Exit"
-	exit_button.pressed.connect(close)
-	top.add_child(exit_button)
-
-	var middle := HBoxContainer.new()
-	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	middle.add_theme_constant_override("separation", 6)
-	col.add_child(middle)
+	content.add_child(prompt_label)
+	middle = GridContainer.new()
+	middle.name = "Middle"
+	middle.columns = 2
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle.add_theme_constant_override("h_separation", 6)
+	middle.add_theme_constant_override("v_separation", 4)
+	content.add_child(middle)
 	code_panel = PanelContainer.new()
 	code_panel.name = "Code"
 	code_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	code_panel.size_flags_stretch_ratio = 1.1
 	code_panel.add_theme_stylebox_override("panel", _box(Color(0.05, 0.04, 0.07), GOLD.darkened(0.5)))
 	middle.add_child(code_panel)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	code_panel.add_child(scroll)
 	code_label = Label.new()
 	code_label.name = "CodeText"
+	code_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN  # código começa no topo do painel
 	code_label.add_theme_font_override("font", _mono)
 	code_label.add_theme_font_size_override("font_size", CODE_FONT_SIZE)
 	code_label.add_theme_color_override("font_color", Color("e6e1d6"))
-	scroll.add_child(code_label)
+	code_panel.add_child(code_label)
 	widget = ChoiceWidget.new()
 	widget.name = "Choice"
 	widget.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	widget.chosen.connect(choose)
 	middle.add_child(widget)
 
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 6)
-	bottom.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
-	col.add_child(bottom)
+	# Barra fixa: mensagem (rolÃ¡vel) + botÃµes sempre visÃ­veis.
+	var bar := HBoxContainer.new()
+	bar.name = "Bar"
+	bar.add_theme_constant_override("separation", 6)
+	bar.custom_minimum_size = Vector2(0, BAR_HEIGHT)
+	col.add_child(bar)
+	message_scroll = ScrollContainer.new()
+	message_scroll.name = "MessageScroll"
+	message_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	message_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	message_scroll.custom_minimum_size = Vector2(0, BAR_HEIGHT)
+	bar.add_child(message_scroll)
 	message_panel = PanelContainer.new()
 	message_panel.name = "Message"
 	message_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	message_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	message_panel.add_theme_stylebox_override("panel", _box(PANEL, GOLD))
-	bottom.add_child(message_panel)
+	message_scroll.add_child(message_panel)
 	var msg_row := HBoxContainer.new()
 	msg_row.add_theme_constant_override("separation", 4)
 	message_panel.add_child(msg_row)
@@ -234,11 +291,15 @@ func _build() -> void:
 	hint_button = _button("hint")
 	hint_button.name = "Hint"
 	hint_button.pressed.connect(show_hint)
-	bottom.add_child(hint_button)
+	bar.add_child(hint_button)
+	exit_button = _button("exit")
+	exit_button.name = "Exit"
+	exit_button.pressed.connect(close)
+	bar.add_child(exit_button)
 	continue_button = _button("continue")
 	continue_button.name = "Continue"
 	continue_button.pressed.connect(close)
-	bottom.add_child(continue_button)
+	bar.add_child(continue_button)
 
 	sound = AudioStreamPlayer.new()
 	sound.stream = SOUND_RIGHT
@@ -258,7 +319,7 @@ func _button(text_key: String) -> Button:
 	b.custom_minimum_size = Vector2(64, BUTTON_HEIGHT)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", FONT_SIZE)
-	b.size_flags_vertical = Control.SIZE_SHRINK_END
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
 
 

@@ -182,12 +182,17 @@ static func _matches(cond: Dictionary, has_flag: Callable) -> bool:
 	return true
 
 
+static var _challenge_re: RegEx
+
+
 ## Valor de condição/ação: id simples, ou id de desafio para done/not_done/start_challenge.
 static func _valid_value(key: String, value: Variant) -> bool:
 	if not value is String:
 		return false
 	if key in CHALLENGE_KEYS:
-		return value.length() <= 80 and RegEx.create_from_string(CHALLENGE_ID_PATTERN).search(value) != null
+		if _challenge_re == null:
+			_challenge_re = RegEx.create_from_string(CHALLENGE_ID_PATTERN)
+		return value.length() <= 80 and _challenge_re.search(value) != null
 	return MapData.is_valid_id(value)
 
 

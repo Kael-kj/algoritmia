@@ -301,3 +301,11 @@ func _check(c: Dictionary) -> Array:
 	var l := ContentLinter.new()
 	l.check_challenge(c, "fx", "teste")
 	return _codes(l.errors)
+
+
+func test_start_challenge_so_para_tipo_com_tela() -> void:
+	# Auditoria M5A-02: lacunas ainda não têm tela → o jogador ficaria preso na fala.
+	var bundle: Dictionary = _fixtures("valid")["bundle_completo"].duplicate(true)
+	bundle["regions"]["fx_ok"]["challenges"][0]["type"] = "fill_blanks"
+	var codes := _codes(ContentLinter.new().lint_bundle(bundle))
+	assert_has(codes, "missing_challenge", "start_challenge de tipo sem tela reprova")

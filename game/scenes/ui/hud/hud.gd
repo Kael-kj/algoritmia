@@ -19,7 +19,8 @@ func _ready() -> void:
 	# O joystick aparece em aparelhos de toque (celular, tablet, navegador no celular).
 	joystick.visible = DisplayServer.is_touchscreen_available()
 	GameInput.touch_joystick = joystick
-	fps.visible = show_fps
+	# FPS: em build de debug, ou no site com ?fps=1 no endereço (testes no iPhone).
+	fps.visible = show_fps and (OS.is_debug_build() or _fps_requested_on_web())
 	# O FPS fica acima de tudo (diálogo e tela de desafio), para medir com elas abertas.
 	var top := CanvasLayer.new()
 	top.layer = 20
@@ -27,6 +28,12 @@ func _ready() -> void:
 	fps.reparent(top)
 	map_title.modulate.a = 0.0
 	interact_button.pressed.connect(func() -> void: interact_pressed.emit())
+
+
+static func _fps_requested_on_web() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	return str(JavaScriptBridge.eval("location.search", true)).contains("fps=1")
 
 
 func _process(_delta: float) -> void:

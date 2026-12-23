@@ -5,6 +5,8 @@ config_version=5
 
 [application]
 
+config/quit_on_go_back=false
+
 config/name="Algoritmia"
 config/description="RPG 2D para aprender lógica de programação e Python."
 config/version="0.5.0"

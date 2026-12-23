@@ -44,6 +44,8 @@ const TYPE_FIELDS := {
 	"order_lines": {"required": ["lines", "answer"], "optional": []},
 	"find_bug": {"required": ["lines", "answer"], "optional": ["fixes"]},
 }
+## Tipos que já têm tela (start_challenge só para eles; auditoria M5A-02).
+const _SERVICE := preload("res://scripts/autoload/challenge_service.gd")
 const REGION_FIELDS := ["schema_version", "region", "name", "challenges"]
 ## Textos obrigatórios de content/pt_BR/ui.json.
 const UI_KEYS := ["talk", "examine", "hint", "continue", "exit", "right", "wrong", "no_more_hints"]
@@ -88,7 +90,7 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 	if bundle.has("manifest"):
 		_check_manifest(bundle["manifest"], regions, dialogues)
 
-	var seen := {}  # id do desafio → onde apareceu
+	var seen := {}  # id do desafio → tipo
 	var texts := []  # textos do conteúdo (para achar cópias em .gd/.tscn)
 	for name in regions:
 		var where := "regions/%s.json" % [name]
@@ -102,9 +104,9 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 			texts.append_array(c["hints"])
 			var cid := str(c.get("id", ""))
 			if seen.has(cid):
-				_err("duplicate_id", where, "id '%s' repetido (já existe em %s)" % [cid, seen[cid]])
+				_err("duplicate_id", where, "id '%s' repetido" % [cid])
 			else:
-				seen[cid] = where
+				seen[cid] = str(c.get("type", ""))
 
 	var runners := {}  # arquivo de diálogo → DialogueRunner válido
 	for name in dialogues:
@@ -587,6 +589,8 @@ func _check_dialogue_file(d: Dictionary, where: String, challenges: Dictionary, 
 			for ref in refs:
 				if not challenges.has(ref[1]):
 					_err("missing_challenge", where, "diálogo '%s': %s aponta para '%s', que não existe" % [id, ref[0], ref[1]])
+				elif ref[0] == "start_challenge" and not _SERVICE.SUPPORTED.has(challenges[ref[1]]):
+					_err("missing_challenge", where, "diálogo '%s': start_challenge de '%s' (tipo %s), que ainda não tem tela no jogo" % [id, ref[1], challenges[ref[1]]])
 	for id in r.speakers:
 		var sprite: String = r.speakers[id]["sprite"]
 		if not sprite.is_empty() and not sprite_exists.call(sprite):
