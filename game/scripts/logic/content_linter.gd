@@ -403,6 +403,8 @@ func _check_program(c: Dictionary, language: String, where: String) -> void:
 	if language != "logica":
 		_err("bad_type", where, "'build_program' só existe em lógica (pseudocódigo)")
 		return
+	if c["ranked"] is bool and c["ranked"]:
+		_err("bad_type", where, "'build_program' usa ranked: false (não há ranking, ADR-018)")
 	var blocks = c["blocks"]
 	if not blocks is Array or blocks.is_empty():
 		_err("bad_type", where, "'blocks' deve ser uma lista não vazia")

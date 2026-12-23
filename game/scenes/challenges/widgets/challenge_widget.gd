@@ -41,6 +41,12 @@ var mono: Font
 var locked := false
 
 var _dragging := false
+## Dedos na tela agora (índices) e se o gesto atual já teve mais de um dedo
+## (auditoria M8A-01: a mão apoiada ou um 2º dedo disparava botões).
+var _touches := {}
+var _multi_touch := false
+## Última posição do dedo ou do mouse (coordenadas da tela do jogo).
+var _pointer := Vector2.ZERO
 var _drag_end_msec := -100000
 
 
@@ -105,9 +111,27 @@ func show_step(_partial: Dictionary, _ok: bool) -> void:
 	pass
 
 
-## Um toque agora vale? (não durante nem logo depois de um arrasto).
+## Um toque agora vale? Não durante nem logo depois de um arrasto, nem num gesto
+## que teve mais de um dedo na tela (M8A-01): só vale o toque de um dedo sozinho.
 func tap_allowed() -> bool:
-	return not locked and not _dragging and Time.get_ticks_msec() - _drag_end_msec > AFTER_DRAG_MSEC
+	return not locked and not _dragging and not _multi_touch and Time.get_ticks_msec() - _drag_end_msec > AFTER_DRAG_MSEC
+
+
+## Conta os dedos. O gesto com 2 ou mais dedos fica marcado até o próximo toque
+## que começar com a tela vazia: assim, os botões soltos depois também não valem.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse or event is InputEventScreenDrag or event is InputEventScreenTouch:
+		_pointer = event.position
+	if not event is InputEventScreenTouch:
+		return
+	if event.pressed:
+		if _touches.is_empty():
+			_multi_touch = false
+		_touches[event.index] = true
+		if _touches.size() > 1:
+			_multi_touch = true
+	else:
+		_touches.erase(event.index)
 
 
 func _notification(what: int) -> void:

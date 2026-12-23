@@ -106,6 +106,8 @@ func test_objetivos() -> void:
 	assert_eq(ProgramSim.run([A, A, A], s)["reason"], ProgramSim.KEYS_LEFT)
 	assert_eq(ProgramSim.run([A, P, A], s)["reason"], ProgramSim.NOT_AT_GOAL)
 	assert_eq(ProgramSim.run([A, P, A, A], s)["reason"], ProgramSim.OK)
+	# Nem a chave nem a bandeira: a chave é o motivo dito primeiro (M8A-03, P7).
+	assert_eq(ProgramSim.run([A], s)["reason"], ProgramSim.KEYS_LEFT)
 	# Passar pela bandeira não basta: precisa terminar nela.
 	assert_eq(ProgramSim.run([A, A, A], _sc(["H.G."]))["reason"], ProgramSim.NOT_AT_GOAL)
 

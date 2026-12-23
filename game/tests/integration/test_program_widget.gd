@@ -22,6 +22,7 @@ func before_all() -> void:
 func before_each() -> void:
 	GameState.reset()
 	_gut_layer = get_tree().root.find_child("GutLayer", true, false) as CanvasLayer
+	assert_not_null(_gut_layer, "camada do GUT encontrada (M8A-04)")
 	if _gut_layer:
 		_gut_layer.visible = false
 	var root := get_tree().root
@@ -314,6 +315,12 @@ func test_motivos_de_erro() -> void:
 		ContentDB.text("prog_keys_left") % [3])
 	assert_eq(w.wrong_text({"program": [{"do": "repita", "times": 9, "body": [{"do": "andar"}]}]}),
 		ContentDB.text("prog_bump"))
+	# Laço que não acaba: o texto usa o limite do simulador (M8A-05).
+	w.challenge["blocks"] = ProgramSim.BLOCKS
+	w.challenge.erase("max_blocks")
+	var d := {"do": "virar", "to": "direita"}
+	var spin := [{"do": "repita", "times": 9, "body": [{"do": "repita", "times": 9, "body": [{"do": "repita", "times": 9, "body": [d]}]}]}]
+	assert_eq(w.wrong_text({"program": spin}), ContentDB.text("prog_too_many") % [ProgramSim.MAX_STEPS])
 
 
 func test_blocos_demais_avisa_sem_rodar() -> void:
@@ -436,3 +443,119 @@ func test_linha_que_roda_fica_a_vista() -> void:
 			assert_true(box.encloses(w._rows[w.running].get_global_rect()), "linha %d à vista" % [w.running])
 			seen += 1
 	assert_gt(seen, 10)
+
+
+# --- auditoria M8A ------------------------------------------------------------------
+
+## Toque de verdade (dedo [param index]) pela entrada do sistema, com o mouse
+## emulado do 1º dedo, como no tablet e no iPhone.
+func _finger(index: int, pos: Vector2, pressed: bool) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = index
+	ev.pressed = pressed
+	ev.position = pos * SCALE
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	await wait_process_frames(2)
+
+
+func _drag_finger(index: int, from: Vector2, to: Vector2) -> void:
+	for k in range(1, 6):
+		var ev := InputEventScreenDrag.new()
+		ev.index = index
+		ev.position = from.lerp(to, k / 5.0) * SCALE
+		ev.relative = (to - from) / 5.0 * SCALE
+		Input.parse_input_event(ev)
+		Input.flush_buffered_events()
+		await wait_process_frames(1)
+
+
+func test_um_dedo_sozinho_insere() -> void:
+	var w := await _open(PATH_ID)
+	var at := _block(w, "Block_andar").get_global_rect().get_center()
+	await _finger(0, at, true)
+	await _finger(0, at, false)
+	assert_eq(_texts(w), ["andar"], "o toque de um dedo vale")
+
+
+func test_segundo_dedo_nao_insere() -> void:
+	# M8A-01 (X2): dedo 0 segura andar, dedo 1 toca virar ←: nenhum dos dois vale.
+	var w := await _open(PATH_ID)
+	var a := _block(w, "Block_andar").get_global_rect().get_center()
+	var e := _block(w, "Block_virar_esquerda").get_global_rect().get_center()
+	await _finger(0, a, true)
+	await _finger(1, e, true)
+	await _finger(1, e, false)
+	await _finger(0, a, false)
+	assert_eq(_texts(w), [], "gesto de dois dedos não insere nada")
+	# Depois, um toque normal volta a valer.
+	await _finger(0, a, true)
+	await _finger(0, a, false)
+	assert_eq(_texts(w), ["andar"])
+
+
+func test_segundo_dedo_durante_a_rolagem_nao_insere() -> void:
+	# M8A-01 (X5): dedo 0 rolando a lista, dedo 1 toca a paleta.
+	var w := await _open(PATH_ID)
+	for i in 6:
+		_block(w, "Block_andar").pressed.emit()
+	await wait_process_frames(3)
+	var before := _texts(w).size()
+	var from: Vector2 = w._scroll.get_global_rect().get_center()
+	await _finger(0, from, true)
+	await _drag_finger(0, from, from + Vector2(0, -20))
+	var e := _block(w, "Block_virar_esquerda").get_global_rect().get_center()
+	await _finger(1, e, true)
+	await _finger(1, e, false)
+	await _finger(0, from + Vector2(0, -20), false)
+	assert_eq(_texts(w).size(), before, "nada entrou no meio da rolagem")
+
+
+func test_toque_que_escorrega_vale_como_toque() -> void:
+	# M8A-02 (X6): o dedo escorrega e o arrasto é solto no próprio botão.
+	var w := await _open(PATH_ID)
+	var b := _block(w, "Block_virar_direita")
+	var at := b.get_global_rect().get_center()
+	_mouse(at, true)
+	await wait_process_frames(1)
+	for k in range(1, 7):
+		_move(at + Vector2(4 * k, 0), Vector2(4, 0))
+		await wait_process_frames(1)
+	assert_true(get_viewport().gui_is_dragging(), "o escorregão virou arrasto")
+	assert_true(b.get_global_rect().has_point(at + Vector2(24, 0)), "ainda dentro do botão")
+	_mouse(at + Vector2(24, 0), false)
+	await wait_process_frames(3)
+	assert_eq(_texts(w), ["virar à direita"], "o bloco não se perde")
+	# Arrastado para longe do botão e solto sobre a grade (que não aceita bloco): não insere.
+	var a := _block(w, "Block_andar").get_global_rect().get_center()
+	_mouse(a, true)
+	await wait_process_frames(1)
+	for k in range(1, 11):
+		_move(a + Vector2(0, -8 * k), Vector2(0, -8))
+		await wait_process_frames(1)
+	_mouse(a + Vector2(0, -80), false)
+	await wait_process_frames(3)
+	assert_eq(_texts(w).size(), 1, "solto longe do botão: não vale como toque")
+
+
+func test_toque_na_paleta_logo_depois_de_arrasto_e_ignorado() -> void:
+	# M8A-03 (P3): a paleta respeita o tap_allowed.
+	var w := await _open(PATH_ID)
+	w._drag_end_msec = Time.get_ticks_msec()
+	_block(w, "Block_andar").pressed.emit()
+	assert_eq(_texts(w), [], "o soltar do arrasto não vira toque")
+
+
+func test_rodar_de_novo_pula_para_o_fim() -> void:
+	# M8A-03 (P12): o plano promete que Rodar durante a animação pula para o fim.
+	var w := await _open(PATH_ID)
+	for b in ["Block_andar", "Block_andar", "Block_andar", "Block_virar_direita", "Block_andar", "Block_andar"]:
+		_block(w, b).pressed.emit()
+	w.run_button.pressed.emit()
+	await wait_process_frames(2)
+	assert_true(w.grid.is_playing())
+	w.run_button.pressed.emit()
+	assert_false(w.grid.is_playing(), "pulou na hora")
+	assert_eq(w.grid.hero_pos, Vector2(4, 3), "herói já na bandeira")
+	await wait_process_frames(1)
+	assert_true(GameState.is_done(PATH_ID))

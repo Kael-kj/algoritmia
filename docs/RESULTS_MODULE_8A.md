@@ -67,3 +67,18 @@
   - **60 FPS** durante a animação.
   - Na primeira tentativa apareceram 2 blocos que eu não pus (um `virar à direita` e um `virar à esquerda`). A mesma sequência repetida não reproduziu, e o `virar à esquerda` nunca foi tocado pelo script: provavelmente um toque no aparelho. Fica para conferir no iPhone.
 - **iPhone:** pendente, com você (arrastar sem a página rolar nem dar zoom).
+
+## Correções da auditoria (`docs/AUDIT_MODULE_8A.md`)
+- **M8A-01 (MÉDIO), um segundo dedo inseria blocos:** explica os 2 blocos que apareceram no tablet.
+  - `ChallengeWidget` conta os dedos na tela. Um gesto que teve 2 ou mais dedos não vale como toque, inclusive no soltar do último dedo, até a tela ficar vazia e um toque novo começar.
+  - A regra está no `tap_allowed()` da base, então vale para todos os tipos de desafio. Arrastar da paleta também não começa num gesto de 2 dedos.
+  - Testes com toques de verdade pela entrada do sistema: um dedo sozinho insere; dois dedos (X2) não; segundo dedo durante a rolagem (X5) não.
+- **M8A-02, toque que escorrega:** se o arrasto é solto no próprio botão da paleta, vale como toque. Solto longe do botão, sobre algo que não aceita bloco, não insere. A posição vem do último evento de toque ou mouse (`get_global_mouse_position()` não acompanha eventos injetados).
+- **M8A-03, mutações que sobreviviam:** testes novos para a paleta logo depois de um arrasto (P3), Rodar de novo pula para o fim (P12) e a ordem "faltou chave" antes de "não chegou" (P7). As três agora reprovam.
+- **M8A-04:** `assert_not_null` da camada do GUT.
+- **M8A-05:**
+  - `prog_bump` agora diz "esbarrou numa árvore ou na borda";
+  - `prog_too_many` usa `%d` com `ProgramSim.MAX_STEPS`;
+  - o verificador exige `ranked: false` em `build_program`, como diz o guia.
+- **Novas mutações:** segundo dedo vale (1 falha); toque que escorrega se perde (1 falha); P3 (3); P12 (1); P7 (1).
+- **GUT 280/280** e build completo OK. Na primeira tentativa, a importação do Godot caiu sem nenhuma linha de erro; a segunda passou sem mudança nenhuma.

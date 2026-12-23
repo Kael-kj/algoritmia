@@ -351,6 +351,9 @@ func test_montar_o_programa() -> void:
 	c["scenarios"][0]["extra"] = 1
 	assert_eq(_check(c), ["unknown_field"])
 	c = _program()
+	c["ranked"] = true
+	assert_eq(_check(c), ["bad_type"], "build_program usa ranked: false (M8A-05)")
+	c = _program()
 	c["answer"] = {}
 	assert_eq(_check(c), ["unknown_field"], "a resposta é a solução")
 

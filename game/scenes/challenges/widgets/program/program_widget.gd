@@ -40,6 +40,9 @@ var _dock: VBoxContainer
 var _palette: Array[Button] = []
 var _last_result: Dictionary = {}
 var _pending_answer: Dictionary = {}
+## Bloco arrastado da paleta e o botão de onde saiu (M8A-02).
+var _drag_from: Dictionary = {}
+var _drag_button: Control = null
 
 
 func _build() -> void:
@@ -108,7 +111,7 @@ func _build_dock() -> void:
 			btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			btn.pressed.connect(_on_palette.bind(b))
-			btn.set_drag_forwarding(_drag_block.bind(b), Callable(), Callable())
+			btn.set_drag_forwarding(_drag_block.bind(b, btn), Callable(), Callable())
 			row.add_child(btn)
 			_palette.append(btn)
 	delete_button = make_button(ContentDB.text("prog_delete"))
@@ -251,9 +254,11 @@ func _on_delete() -> void:
 
 # --- arrastar da paleta ----------------------------------------------------------
 
-func _drag_block(_at: Vector2, b: Dictionary) -> Variant:
-	if not _editable():
+func _drag_block(_at: Vector2, b: Dictionary, button: Control = null) -> Variant:
+	if not _editable() or _multi_touch:
 		return null
+	_drag_from = b
+	_drag_button = button
 	if get_viewport().gui_is_dragging():
 		var preview := Label.new()
 		preview.text = PseudoLang.block_text(b)
@@ -346,6 +351,8 @@ func wrong_text(answer: Dictionary) -> String:
 			return ContentDB.text("prog_too_many_blocks") % [int(challenge.get("max_blocks", 0))]
 		ProgramSim.KEYS_LEFT:
 			return ContentDB.text("prog_keys_left") % [int(r["keys_left"])]
+		ProgramSim.TOO_MANY:
+			return ContentDB.text("prog_too_many") % [ProgramSim.MAX_STEPS]
 		ProgramSim.OK:
 			return ""
 	return ContentDB.text("prog_" + str(r["reason"]))
@@ -437,3 +444,16 @@ func _show_selected() -> void:
 	await get_tree().process_frame  # depois do layout das linhas novas
 	if is_instance_valid(_scroll) and selected >= 0 and selected < _rows.size():
 		_scroll.ensure_control_visible(_rows[selected])
+
+
+## Um toque que escorregou vira arrasto (M8A-02): se foi solto no próprio botão
+## da paleta, sem cair em lugar nenhum, vale como toque nesse bloco.
+func _on_drag_end() -> void:
+	var b := _drag_from
+	var button := _drag_button
+	_drag_from = {}
+	_drag_button = null
+	if b.is_empty() or not is_instance_valid(button) or get_viewport().gui_is_drag_successful():
+		return
+	if button.get_global_rect().has_point(_pointer) and not _multi_touch:
+		insert(b)
