@@ -4,34 +4,11 @@ extends GutTest
 const F := MovementMath.Facing
 
 
-func test_joystick_tem_prioridade_sobre_teclado() -> void:
-	assert_eq(MovementMath.combine_input(Vector2(0.5, 0), Vector2(0, 1)), Vector2(0.5, 0))
-
-
-func test_sem_joystick_usa_teclado() -> void:
-	assert_eq(MovementMath.combine_input(Vector2.ZERO, Vector2(0, -1)), Vector2(0, -1))
-
-
-func test_resultado_nunca_passa_de_um() -> void:
-	assert_almost_eq(MovementMath.combine_input(Vector2.ZERO, Vector2(1, 1)).length(), 1.0, 0.001)
-	assert_almost_eq(MovementMath.combine_input(Vector2(3, 4), Vector2.ZERO).length(), 1.0, 0.001)
-
-
-func test_parado_mantem_direcao() -> void:
-	assert_eq(MovementMath.facing_from(Vector2.ZERO, F.LEFT), F.LEFT)
-	assert_eq(MovementMath.facing_from(Vector2(0.05, 0), F.UP), F.UP)
-
-
-func test_eixo_dominante_define_direcao() -> void:
-	assert_eq(MovementMath.facing_from(Vector2(1, 0.2), F.DOWN), F.RIGHT)
-	assert_eq(MovementMath.facing_from(Vector2(-1, 0.2), F.DOWN), F.LEFT)
-	assert_eq(MovementMath.facing_from(Vector2(0.2, -1), F.LEFT), F.UP)
-	assert_eq(MovementMath.facing_from(Vector2(0.2, 1), F.LEFT), F.DOWN)
-
-
-func test_diagonal_exata_mantem_o_eixo_atual() -> void:
-	assert_eq(MovementMath.facing_from(Vector2(1, 1), F.LEFT), F.RIGHT)
-	assert_eq(MovementMath.facing_from(Vector2(1, 1), F.UP), F.DOWN)
+func test_vetor_e_direcao_ida_e_volta() -> void:
+	for f in [F.DOWN, F.UP, F.LEFT, F.RIGHT]:
+		assert_eq(MovementMath.facing_of(MovementMath.vector_of(f)), f)
+	assert_eq(MovementMath.vector_of(F.LEFT), Vector2i.LEFT)
+	assert_eq(MovementMath.facing_of(Vector2i(1, 1)), F.DOWN, "diagonal não existe")
 
 
 func test_camera_em_mapa_maior_que_a_tela() -> void:

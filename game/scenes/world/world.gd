@@ -2,17 +2,14 @@ extends Node2D
 ## Raiz do mundo: carrega mapas a partir de JSON, posiciona o jogador, faz a
 ## transição com fade nas portas, conduz as conversas com NPCs e objetos e abre
 ## os desafios pedidos pelos diálogos (start_challenge).
+## Módulo 6: o jogador anda em grade; o A age sobre o tile da frente e a porta
+## leva a outro mapa quando o jogador termina o passo em cima dela.
 
 const MAP_DIR := "res://scenes/world/%s/%s.json"
 const DIALOGUE_DIR := "res://content/pt_BR/dialogues/%s.json"
 const NPC_SCENE := preload("res://scenes/actors/npc/npc.tscn")
 const PROP_SCRIPT := preload("res://scenes/actors/prop/prop.gd")
 const FADE_TIME := 0.25
-## Espessura das paredes invisíveis em volta do mapa: impedem sair pela linha
-## de uma porta na borda (por exemplo, quando o mapa de destino é inválido).
-const BOUNDARY := 16.0
-## Quanto a área que avisa "trancada" passa da porta (o jogador encosta nela).
-const LOCK_REACH := 4.0
 
 @export var start_map: String = "village"
 @export var start_spawn: String = "start"
@@ -22,10 +19,10 @@ var dialogues: DialogueRunner
 var _tile_set: TileSet
 var _map_root: Node2D
 var _busy := false
-## NPCs e objetos com o jogador dentro da área de conversa (o último que entrou vence).
-var _nearby: Array[Node2D] = []
+## tile → NPC ou objeto do mapa atual (o A age sobre o da frente)
+var _things: Dictionary = {}
 var _talking_to: Node2D = null
-## id da porta → nós que a mantêm fechada (parede + área do aviso)
+## id da porta trancada → dados da porta (o tile dela fica bloqueado)
 var _locks: Dictionary = {}
 
 @onready var player: Player = $Player
@@ -40,7 +37,8 @@ func _ready() -> void:
 	EventBus.door_entered.connect(_on_door_entered)
 	GameState.flag_changed.connect(func(_f: String, _v: bool) -> void: _refresh_locks())
 	get_viewport().size_changed.connect(_update_camera_limits)
-	hud.interact_pressed.connect(try_interact)
+	player.mover.is_free = is_free
+	player.arrived.connect(_on_player_arrived)
 	dialogue_box.finished.connect(_on_dialogue_finished)
 	challenge_screen.closed.connect(_on_challenge_closed)
 	fade.color.a = 1.0
@@ -63,19 +61,40 @@ func _on_door_entered(map_id: String, spawn: String) -> void:
 	_log("porta → %s:%s (jogador em %s)" % [map_id, spawn, player.position])
 	_busy = true
 	player.controls_enabled = false
-	_set_nearby_clear()
+	hud.set_controls_visible(false)
 	await _fade_to(1.0)
 	await _load_map(map_id, spawn)
 
 
 # --- Conversa -----------------------------------------------------------
 
-## Conversa com o NPC (ou examina o objeto) ao alcance. Devolve true se abriu um diálogo.
+## A: conversa com o NPC, examina o objeto ou lê a porta trancada que está no
+## tile da frente. Devolve true se abriu um diálogo.
 func try_interact() -> bool:
-	if _nearby.is_empty():
+	if _busy or _in_overlay() or player.is_moving() or current == null:
 		return false
-	var target: Node2D = _nearby.back()
-	return start_dialogue(target.dialogue_id, target)
+	var front := player.front_cell()
+	if _things.has(front):
+		var target: Node2D = _things[front]
+		return start_dialogue(target.dialogue_id, target)
+	var door := _door_data_at(front)
+	if not door.is_empty() and _locks.has(door["id"]):
+		return start_dialogue(door["locked_dialogue"])
+	return false
+
+
+## O tile pode ser pisado? (chão, sem objeto sólido, NPC, porta trancada nem borda)
+func is_free(cell: Vector2i) -> bool:
+	if current == null or current.is_blocked(cell):
+		return false
+	var door := _door_data_at(cell)
+	return door.is_empty() or not _locks.has(door["id"])
+
+
+func _on_player_arrived(cell: Vector2i) -> void:
+	var door := _door_data_at(cell)
+	if not door.is_empty():
+		EventBus.door_entered.emit(door["to"], door["spawn"])
 
 
 ## Abre o diálogo [param id] do mapa atual ([param target]: NPC, que vira para
@@ -87,7 +106,7 @@ func start_dialogue(id: String, target: Node2D = null) -> bool:
 		return false
 	_log("diálogo %s" % id)
 	player.controls_enabled = false
-	hud.set_interact_visible(false)
+	hud.set_controls_visible(false)
 	_talking_to = target
 	if target is Npc:
 		target.face_toward(player.global_position)
@@ -114,7 +133,7 @@ func _on_dialogue_finished(actions: Array) -> void:
 	if not challenge.is_empty() and open_challenge(challenge):
 		return
 	player.controls_enabled = true
-	_refresh_interact()
+	hud.set_controls_visible(true)
 
 
 ## Abre a tela do desafio [param id]; os controles do mundo ficam desligados.
@@ -123,7 +142,7 @@ func open_challenge(id: String) -> bool:
 		return false
 	_log("desafio %s" % [id])
 	player.controls_enabled = false
-	hud.set_interact_visible(false)
+	hud.set_controls_visible(false)
 	return true
 
 
@@ -132,32 +151,11 @@ func _on_challenge_closed(id: String, completed: bool) -> void:
 	# Um quadro depois, pelo mesmo motivo do diálogo.
 	await get_tree().process_frame
 	player.controls_enabled = true
-	_refresh_interact()
+	hud.set_controls_visible(true)
 
 
 func _in_overlay() -> bool:
 	return dialogue_box.is_open() or challenge_screen.is_open()
-
-
-## Botão de interagir: visível se há algo ao alcance e nada em andamento.
-## "Falar" para NPC, "Examinar" para objeto.
-func _refresh_interact() -> void:
-	var on := not _nearby.is_empty() and not _in_overlay() and not _busy
-	if on:
-		hud.set_interact_text(ContentDB.text("examine" if _nearby.back() is Prop else "talk"))
-	hud.set_interact_visible(on)
-
-
-func _on_nearby(target: Node2D, near: bool) -> void:
-	_nearby.erase(target)
-	if near:
-		_nearby.append(target)
-	_refresh_interact()
-
-
-func _set_nearby_clear() -> void:
-	_nearby.clear()
-	hud.set_interact_visible(false)
 
 
 # --- Mapas ----------------------------------------------------------------
@@ -172,9 +170,11 @@ func _load_map(map_id: String, spawn: String) -> void:
 			data = MapData.invalid("diálogos de %s: %s" % [map_id, dlg.error])
 	if not data.error.is_empty():
 		push_error("Mapa inválido: " + data.error)
-		# Fica no mapa atual; as paredes da borda impedem sair pela porta.
+		# Fica no mapa atual (o jogador está em cima da porta, que só dispara de novo
+		# quando ele sair e voltar a pisar nela).
 		await _fade_to(0.0)
 		player.controls_enabled = true
+		hud.set_controls_visible(true)
 		_busy = false
 		return
 	if not data.spawns.has(spawn):
@@ -183,7 +183,7 @@ func _load_map(map_id: String, spawn: String) -> void:
 
 	if is_instance_valid(_map_root):
 		_map_root.queue_free()
-	_set_nearby_clear()
+	_things.clear()
 	_locks.clear()
 	current = data
 	dialogues = dlg
@@ -207,7 +207,7 @@ func _load_map(map_id: String, spawn: String) -> void:
 	player.controls_enabled = true
 	hud.show_map_title(data.display_name)
 	_busy = false  # antes do sinal: quem ouve map_loaded já vê o mundo pronto
-	_refresh_interact()
+	hud.set_controls_visible(true)
 	EventBus.map_loaded.emit(map_id)
 
 
@@ -226,19 +226,9 @@ func _build_map(data: MapData) -> Node2D:
 		objects.set_cell(cell, 0, TileCatalog.atlas_of(data.objects[cell]))
 	root.add_child(ground)
 	root.add_child(objects)
-	root.add_child(build_boundary(data.pixel_size()))
-
 	for door in data.doors:
-		var area := _rect_area(MapData.cell_center(door["cell"]), TileCatalog.TILE_SIZE - 6)  # só entra quem pisa na porta
-		area.name = "Door_%d_%d" % [door["cell"].x, door["cell"].y]
-		var to: String = door["to"]
-		var spawn: String = door["spawn"]
-		area.body_entered.connect(func(body: Node2D) -> void:
-			if body == player:
-				EventBus.door_entered.emit(to, spawn))
-		root.add_child(area)
 		if not door["locked_dialogue"].is_empty():
-			_locks[door["id"]] = _build_lock(root, door)
+			_locks[door["id"]] = door
 
 	for npc_data in data.npcs:
 		var path := CharacterFrames.sheet_path(npc_data["sprite"])
@@ -252,7 +242,7 @@ func _build_map(data: MapData) -> Node2D:
 		npc.position = MapData.cell_center(npc_data["cell"])
 		root.add_child(npc)
 		npc.setup(npc_data, load(path))
-		npc.player_nearby.connect(_on_nearby)
+		_things[npc_data["cell"]] = npc
 
 	for prop_data in data.props:
 		if not dialogues.has_dialogue(prop_data["dialogue"]):
@@ -262,79 +252,20 @@ func _build_map(data: MapData) -> Node2D:
 		prop.position = MapData.cell_center(prop_data["cell"])
 		prop.setup(prop_data)
 		root.add_child(prop)
-		prop.player_nearby.connect(_on_nearby)
+		_things[prop_data["cell"]] = prop
 	return root
-
-
-## Porta trancada: parede no lugar da porta e uma área um pouco maior que, ao
-## ser tocada, mostra a fala de "trancada".
-func _build_lock(root: Node2D, door: Dictionary) -> Array:
-	var center := MapData.cell_center(door["cell"])
-	var wall := StaticBody2D.new()
-	wall.name = "Lock_%s" % door["id"]
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2.ONE * TileCatalog.TILE_SIZE
-	shape.shape = rect
-	wall.add_child(shape)
-	wall.position = center
-	root.add_child(wall)
-	var zone := _rect_area(center, TileCatalog.TILE_SIZE + 2 * LOCK_REACH)
-	zone.name = "LockZone_%s" % door["id"]
-	var dlg: String = door["locked_dialogue"]
-	zone.body_entered.connect(func(body: Node2D) -> void:
-		if body == player:
-			start_dialogue(dlg))
-	root.add_child(zone)
-	return [wall, zone]
 
 
 ## Tira as trancas das portas que o GameState já abriu.
 func _refresh_locks() -> void:
 	for id in _locks.keys():
 		if GameState.is_door_open(id):
-			for node in _locks[id]:
-				if is_instance_valid(node):
-					node.queue_free()
 			_locks.erase(id)
 			_log("porta %s destrancada" % id)
 
 
 func is_door_locked(id: String) -> bool:
 	return _locks.has(id)
-
-
-func _rect_area(center: Vector2, side: float) -> Area2D:
-	var area := Area2D.new()
-	area.position = center
-	area.collision_layer = 0
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2.ONE * side
-	shape.shape = rect
-	area.add_child(shape)
-	return area
-
-
-## Paredes invisíveis coladas por fora das quatro bordas do mapa.
-static func build_boundary(map_px: Vector2) -> StaticBody2D:
-	var body := StaticBody2D.new()
-	body.name = "Boundary"
-	var b := BOUNDARY
-	var rects: Array[Rect2] = [
-		Rect2(-b, -b, map_px.x + 2 * b, b),  # cima
-		Rect2(-b, map_px.y, map_px.x + 2 * b, b),  # baixo
-		Rect2(-b, 0, b, map_px.y),  # esquerda
-		Rect2(map_px.x, 0, b, map_px.y),  # direita
-	]
-	for r in rects:
-		var shape := CollisionShape2D.new()
-		var rect := RectangleShape2D.new()
-		rect.size = r.size
-		shape.shape = rect
-		shape.position = r.get_center()
-		body.add_child(shape)
-	return body
 
 
 func _update_camera_limits() -> void:
@@ -347,6 +278,15 @@ func _door_at(data: MapData, cell: Vector2i) -> bool:
 		if door["cell"] == cell:
 			return true
 	return false
+
+
+## Dados da porta no [param cell] do mapa atual (vazio se não há porta).
+func _door_data_at(cell: Vector2i) -> Dictionary:
+	if current != null:
+		for door in current.doors:
+			if door["cell"] == cell:
+				return door
+	return {}
 
 
 func _fade_to(alpha: float) -> void:

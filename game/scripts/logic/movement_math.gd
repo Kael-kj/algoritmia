@@ -1,35 +1,25 @@
 class_name MovementMath
 extends RefCounted
-## Funções puras de movimento: direção de entrada, direção do olhar e limites
-## da câmera. Sem nós, para serem testadas pelo GUT.
+## Funções puras de movimento: direção do olhar (e seu vetor) e limites da
+## câmera. Sem nós, para serem testadas pelo GUT.
 
 enum Facing { DOWN, UP, LEFT, RIGHT }
 
 const FACING_NAMES := ["down", "up", "left", "right"]
 
 
-## Junta o joystick de toque e o teclado. O joystick tem prioridade quando
-## está sendo usado; o resultado nunca passa de comprimento 1.
-static func combine_input(joystick: Vector2, keys: Vector2) -> Vector2:
-	var v := joystick if joystick.length_squared() > 0.0 else keys
-	return v.limit_length(1.0)
+const FACING_VECTORS: Array[Vector2i] = [Vector2i.DOWN, Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT]
 
 
-## Direção do olhar para o vetor de movimento. Parado (ou quase), mantém a
-## atual. Na diagonal, mantém o eixo atual para o sprite não "piscar".
-static func facing_from(direction: Vector2, current: Facing, threshold: float = 0.1) -> Facing:
-	if direction.length() < threshold:
-		return current
-	var ax := absf(direction.x)
-	var ay := absf(direction.y)
-	if is_equal_approx(ax, ay):
-		var current_is_horizontal := current == Facing.LEFT or current == Facing.RIGHT
-		if current_is_horizontal:
-			return Facing.LEFT if direction.x < 0.0 else Facing.RIGHT
-		return Facing.UP if direction.y < 0.0 else Facing.DOWN
-	if ax > ay:
-		return Facing.LEFT if direction.x < 0.0 else Facing.RIGHT
-	return Facing.UP if direction.y < 0.0 else Facing.DOWN
+## Direção do olhar → vetor de um tile (Módulo 6).
+static func vector_of(f: Facing) -> Vector2i:
+	return FACING_VECTORS[f]
+
+
+## Vetor de um tile → direção do olhar (qualquer outro vetor vira DOWN).
+static func facing_of(v: Vector2i) -> Facing:
+	var i := FACING_VECTORS.find(v)
+	return Facing.DOWN if i == -1 else i as Facing
 
 
 ## Limites da câmera (left, top, right, bottom) para um mapa de [param map_px]

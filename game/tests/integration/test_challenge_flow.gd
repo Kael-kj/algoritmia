@@ -34,9 +34,12 @@ func _stone() -> Prop:
 	return world.get_node("Map_house/Prop_seal")
 
 
+## Coloca o jogador logo abaixo da pedra, olhando para ela (Módulo 6: o A age
+## sobre o tile da frente).
 func _walk_to_stone() -> void:
-	world.player.global_position = _stone().global_position + Vector2(0, 16)
-	await wait_physics_frames(3)
+	var stone_cell := Vector2i((_stone().position / TileCatalog.TILE_SIZE).floor())
+	world.player.teleport(MapData.cell_center(stone_cell + Vector2i.DOWN), MovementMath.Facing.UP)
+	await wait_process_frames(2)
 
 
 ## Examina a pedra e passa pelas falas até a tela do desafio abrir.
@@ -58,10 +61,12 @@ func _wrong_option() -> String:
 	return ""
 
 
-func test_botao_examinar_perto_da_pedra() -> void:
+func test_a_de_costas_para_a_pedra_nao_examina() -> void:
 	await _walk_to_stone()
-	assert_true(world.hud.interact_button.visible)
-	assert_eq(world.hud.interact_button.text, ContentDB.text("examine"))
+	var cell: Vector2i = world.player.cell()
+	world.player.teleport(MapData.cell_center(cell), MovementMath.Facing.DOWN)
+	assert_false(world.try_interact(), "de costas não examina")
+	assert_false(world.dialogue_box.is_open())
 
 
 func test_erro_dica_e_acerto() -> void:

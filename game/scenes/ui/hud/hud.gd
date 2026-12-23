@@ -1,24 +1,20 @@
 extends CanvasLayer
-## HUD do mundo: joystick de toque, botão de interagir, nome do mapa ao entrar e
-## FPS (opcional).
-
-## O botão de interagir ("Falar" / "Examinar") foi tocado.
-signal interact_pressed
+## HUD do mundo: controles de toque (D-pad, A e B; Módulo 6), nome do mapa ao
+## entrar e FPS (opcional).
 
 @export var show_fps: bool = true
 
-@onready var joystick: TouchJoystick = %Joystick
+@onready var touch_controls: TouchControls = %TouchControls
 @onready var map_title: Label = %MapTitle
 @onready var fps: Label = %Fps
-@onready var interact_button: Button = %Interact
 
 var _title_tween: Tween
+var _controls_on := true
 
 
 func _ready() -> void:
-	# O joystick aparece em aparelhos de toque (celular, tablet, navegador no celular).
-	joystick.visible = DisplayServer.is_touchscreen_available()
-	GameInput.touch_joystick = joystick
+	GameInput.touch_controls = touch_controls
+	_apply_controls_visibility()
 	# FPS: em build de debug, ou no site com ?fps=1 no endereço (testes no iPhone).
 	fps.visible = show_fps and (OS.is_debug_build() or _fps_requested_on_web())
 	# O FPS fica acima de tudo (diálogo e tela de desafio), para medir com elas abertas.
@@ -27,7 +23,6 @@ func _ready() -> void:
 	add_child(top)
 	fps.reparent(top)
 	map_title.modulate.a = 0.0
-	interact_button.pressed.connect(func() -> void: interact_pressed.emit())
 
 
 static func _fps_requested_on_web() -> bool:
@@ -51,11 +46,13 @@ func show_map_title(text: String) -> void:
 	_title_tween.tween_property(map_title, "modulate:a", 0.0, 0.6)
 
 
-## Mostra/esconde o botão de interagir (há algo ao alcance e nada em andamento).
-func set_interact_visible(on: bool) -> void:
-	interact_button.visible = on
+## Mostra/esconde os controles de toque (escondidos durante diálogo, desafio e
+## transição: lá o toque é da caixa de diálogo ou da tela de desafio). Só
+## aparecem em aparelhos de toque.
+func set_controls_visible(on: bool) -> void:
+	_controls_on = on
+	_apply_controls_visibility()
 
 
-## Texto do botão de interagir ("Falar" / "Examinar", de content/pt_BR/ui.json).
-func set_interact_text(text: String) -> void:
-	interact_button.text = text
+func _apply_controls_visibility() -> void:
+	touch_controls.visible = _controls_on and DisplayServer.is_touchscreen_available()
