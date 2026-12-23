@@ -2,7 +2,7 @@ extends CanvasLayer
 ## HUD do mundo: joystick de toque, botão de interagir, nome do mapa ao entrar e
 ## FPS (opcional).
 
-## O botão "Falar" foi tocado.
+## O botão de interagir ("Falar" / "Examinar") foi tocado.
 signal interact_pressed
 
 @export var show_fps: bool = true
@@ -20,6 +20,11 @@ func _ready() -> void:
 	joystick.visible = DisplayServer.is_touchscreen_available()
 	GameInput.touch_joystick = joystick
 	fps.visible = show_fps
+	# O FPS fica acima de tudo (diálogo e tela de desafio), para medir com elas abertas.
+	var top := CanvasLayer.new()
+	top.layer = 20
+	add_child(top)
+	fps.reparent(top)
 	map_title.modulate.a = 0.0
 	interact_button.pressed.connect(func() -> void: interact_pressed.emit())
 
@@ -42,3 +47,8 @@ func show_map_title(text: String) -> void:
 ## Mostra/esconde o botão de interagir (há algo ao alcance e nada em andamento).
 func set_interact_visible(on: bool) -> void:
 	interact_button.visible = on
+
+
+## Texto do botão de interagir ("Falar" / "Examinar", de content/pt_BR/ui.json).
+func set_interact_text(text: String) -> void:
+	interact_button.text = text

@@ -27,7 +27,7 @@ Para cada tipo de desafio:
 - `alternatives` em `order_lines`;
 - `find_bug` com e sem `fix`.
 
-**Paridade cliente/servidor:** o arquivo `tests/vectors/answers.json` é usado pelo GUT **e** pelo pgTAP. Validador local e `submit_answers` precisam concordar em 100% dos vetores.
+**Paridade cliente/servidor:** o arquivo `tests/vectors/answers.json` é usado pelo GUT **e** pelo pgTAP. Criado no Módulo 5a com os vetores de escolha (`test_choice_validator.gd`); os tipos novos acrescentam os seus. Validador local e `submit_answers` precisam concordar em 100% dos vetores.
 
 **`CommandSim`:**
 - vetores de grade (grade + programa → resultado esperado);

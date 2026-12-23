@@ -45,6 +45,9 @@ const TYPE_FIELDS := {
 	"find_bug": {"required": ["lines", "answer"], "optional": ["fixes"]},
 }
 const REGION_FIELDS := ["schema_version", "region", "name", "challenges"]
+## Textos obrigatórios de content/pt_BR/ui.json.
+const UI_KEYS := ["talk", "examine", "hint", "continue", "exit", "right", "wrong", "no_more_hints"]
+const MAX_UI_TEXT := 80
 const MANIFEST_FIELDS := ["schema_version", "content_version", "regions", "dialogues"]
 
 ## Regra text_in_code: chamadas cujas strings são mensagens técnicas, não texto do jogo.
@@ -126,6 +129,9 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 			continue
 		_check_map(m, where, maps, runners, bundle.has("dialogues"), sprite_exists)
 
+	if bundle.has("ui"):
+		check_ui(bundle["ui"], sprite_exists)
+
 	var sources: Dictionary = bundle.get("sources", {})
 	for path in sources:
 		var code := str(sources[path])
@@ -142,6 +148,7 @@ static func load_project() -> Dictionary:
 		"manifest": _read_json(CONTENT_ROOT + "manifest.json"),
 		"regions": _read_dir(CONTENT_ROOT + "regions/"),
 		"dialogues": _read_dir(CONTENT_ROOT + "dialogues/"),
+		"ui": _read_json(CONTENT_ROOT + "ui.json"),
 		"maps": {},
 		"sources": {},
 	}
@@ -535,24 +542,51 @@ func _check_manifest(m, regions: Dictionary, dialogues: Dictionary) -> void:
 				_err("bad_manifest", where, "%s/%s.json existe mas não está no manifesto" % [key, name])
 
 
+# ---------------------------------------------------------------- textos da interface
+
+## content/pt_BR/ui.json: rótulos e frases da interface (RNF-06) e quem fala as
+## dicas. Chaves obrigatórias em UI_KEYS; textos curtos.
+func check_ui(ui: Variant, sprite_exists: Callable) -> void:
+	var where := "ui.json"
+	if not ui is Dictionary:
+		_err("bad_json", where, "JSON inválido ou não é um objeto")
+		return
+	_unknown_fields(ui, UI_KEYS + ["mentor"], where)
+	for key in UI_KEYS:
+		if not ui.has(key):
+			_err("missing_field", where, "texto '%s' ausente" % [key])
+		else:
+			_text(ui[key], MAX_UI_TEXT, where, key)
+	var mentor = ui.get("mentor")
+	if not mentor is Dictionary or not mentor.get("name") is String or not mentor.get("sprite") is String:
+		_err("missing_field", where, "'mentor' precisa de {name, sprite}")
+		return
+	_unknown_fields(mentor, ["name", "sprite"], where + " mentor")
+	_text(mentor["name"], 40, where, "mentor.name")
+	if not sprite_exists.call(mentor["sprite"]):
+		_err("bad_dialogue", where, "sprite do mentor '%s' não existe" % [mentor["sprite"]])
+
+
 # ---------------------------------------------------------------- diálogos
 
 func _check_dialogue_file(d: Dictionary, where: String, challenges: Dictionary, sprite_exists: Callable) -> DialogueRunner:
-	# start_challenge: o id precisa existir (a ação é liberada no Módulo 5a).
-	var entries = d.get("dialogues")
-	for entry in (entries.values() if entries is Dictionary else []):
-		if not entry is Dictionary or not entry.get("variants") is Array:
-			continue
-		for v in entry["variants"]:
-			if not v is Dictionary or not v.get("actions") is Array:
-				continue
-			for a in v["actions"]:
-				if a is Dictionary and a.has("start_challenge") and not challenges.has(str(a["start_challenge"])):
-					_err("missing_challenge", where, "start_challenge aponta para '%s', que não existe" % [a["start_challenge"]])
 	var r := DialogueRunner.parse(d)
 	if not r.error.is_empty():
 		_err("bad_dialogue", where, r.error)
 		return null
+	# Desafios citados (start_challenge, done, not_done) precisam existir.
+	for id in r.dialogues:
+		for v in r.dialogues[id]:
+			var refs := []
+			for key in ["done", "not_done"]:
+				if v["if"].has(key):
+					refs.append([key, v["if"][key]])
+			for a in v["actions"]:
+				if a.has("start_challenge"):
+					refs.append(["start_challenge", a["start_challenge"]])
+			for ref in refs:
+				if not challenges.has(ref[1]):
+					_err("missing_challenge", where, "diálogo '%s': %s aponta para '%s', que não existe" % [id, ref[0], ref[1]])
 	for id in r.speakers:
 		var sprite: String = r.speakers[id]["sprite"]
 		if not sprite.is_empty() and not sprite_exists.call(sprite):
@@ -590,6 +624,9 @@ func _check_map(d: Dictionary, where: String, maps: Dictionary, runners: Diction
 	for door in m.doors:
 		if not door["locked_dialogue"].is_empty() and not r.has_dialogue(door["locked_dialogue"]):
 			_err("bad_map", where, "porta '%s' usa o diálogo '%s', que não existe" % [door["id"], door["locked_dialogue"]])
+	for prop in m.props:
+		if not r.has_dialogue(prop["dialogue"]):
+			_err("bad_map", where, "objeto '%s' usa o diálogo '%s', que não existe" % [prop["id"], prop["dialogue"]])
 
 
 # ---------------------------------------------------------------- código

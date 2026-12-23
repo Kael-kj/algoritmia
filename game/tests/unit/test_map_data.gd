@@ -201,3 +201,35 @@ func test_porta_trancada() -> void:
 	assert_eq(m.doors[0]["locked_dialogue"], "trancada")
 	d["doors"][0].erase("id")
 	assert_string_contains(MapData.parse(d).error, "precisa de 'id'")
+
+
+# --- Módulo 5a: objetos que se examinam (props) -------------------------
+
+func _with_prop() -> Dictionary:
+	var d := _with_npc()
+	d["props"] = [{"id": "pedra", "sprite": "seal_stone", "cell": [4, 1], "dialogue": "pedra"}]
+	return d
+
+
+func test_prop_valido_e_solido() -> void:
+	var m := MapData.parse(_with_prop())
+	assert_eq(m.error, "")
+	assert_eq(m.props[0], {"id": "pedra", "sprite": "seal_stone", "cell": Vector2i(4, 1), "dialogue": "pedra"})
+	assert_true(m.is_blocked(Vector2i(4, 1)), "objeto bloqueia")
+
+
+func test_prop_invalido() -> void:
+	var cases := {
+		"célula sólida": func(d): d["props"][0]["cell"] = [0, 0],
+		"spawn ou porta": func(d): d["props"][0]["cell"] = [5, 2],
+		"colado numa porta": func(d): d["props"][0]["cell"] = [2, 1],
+		"sprite desconhecido": func(d): d["props"][0]["sprite"] = "estatua",
+		"repetido": func(d): d["props"][0]["id"] = "ana",
+		"precisa de 'dialogue'": func(d): d["props"][0].erase("dialogue"),
+		"'props' deve ser uma lista": func(d): d["props"] = {"x": 1},
+		"fora do mapa": func(d): d["props"][0]["cell"] = [3, 2],
+	}
+	for expected in cases:
+		var d := _with_prop()
+		cases[expected].call(d)
+		assert_string_contains(MapData.parse(d).error, expected)

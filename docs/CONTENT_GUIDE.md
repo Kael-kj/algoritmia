@@ -18,6 +18,7 @@ Cada erro sai assim: `[codigo] onde: o que está errado`. A lista de códigos es
 | `content/pt_BR/manifest.json` | Versões e a lista de regiões e de arquivos de diálogo. Todo arquivo das pastas precisa estar listado (e vice-versa). |
 | `content/pt_BR/regions/<regiao>.json` | Os desafios de uma região. O nome do arquivo é o id da região. |
 | `content/pt_BR/dialogues/<arquivo>.json` | Falas dos NPCs (formato no `DialogueRunner`). |
+| `content/pt_BR/ui.json` | Textos da interface (botões, frases de certo/errado) e o mentor que fala as dicas (`mentor: {name, sprite}`). Todas as chaves de `ContentLinter.UI_KEYS` são obrigatórias, até 80 caracteres. |
 | `scenes/world/<mapa>/<mapa>.json` | Mapas (formato no `MapData`). |
 
 ```json
@@ -155,7 +156,9 @@ O jogador monta comandos para mover o herói numa grade. Os campos da grade e as
 Formato completo no topo de `scripts/logic/dialogue_runner.gd`. Regras:
 - fala de até 180 caracteres (3 linhas da caixa); fala sem `who` é do narrador;
 - a última variante não tem condição (é a padrão);
-- ações: `set_flag`, `clear_flag`, `open_door`. `start_challenge` é liberada no Módulo 5a, mas o verificador já confere se o desafio existe;
+- condições da variante: `flag` / `not_flag` (flag ligada ou não) e `done` / `not_done` (desafio concluído ou não, pelo id do desafio);
+- ações: `set_flag`, `clear_flag`, `open_door` e `start_challenge` (abre a tela do desafio quando a conversa termina). O verificador confere que os desafios citados em `start_challenge`, `done` e `not_done` existem;
+- para uma sequência de desafios, use uma variante por desafio com `not_done`, na ordem, e uma última sem condição (exemplo: `dialogues/house.json`, a Pedra do Selo);
 - falantes com `sprite` precisam ter a folha em `assets/art/characters/<sprite>.png`.
 
 Tom: épico e acolhedor. O Conselheiro Gabriel nunca ridiculariza um erro e termina com um próximo passo (ADR-015).
@@ -166,6 +169,7 @@ Formato no topo de `scripts/logic/map_data.gd`. Além das regras do `MapData`, o
 - a porta leva a um mapa que existe, e o `spawn` existe nesse mapa;
 - o arquivo de `dialogues` do mapa existe; os diálogos de NPCs e de portas trancadas existem nele;
 - o sprite de cada NPC existe.
+- objetos que se examinam (`props`: `{id, sprite, cell, dialogue}`, sprite de `TileCatalog.PROPS`) têm o diálogo no arquivo do mapa; o botão mostra "Examinar".
 
 ## 7. Códigos de erro
 

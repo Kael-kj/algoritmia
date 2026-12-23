@@ -105,7 +105,7 @@ func test_falante_desconhecido() -> void:
 
 func test_acao_desconhecida_e_reservada() -> void:
 	assert_string_contains(_err(func(d): d["dialogues"]["oi"]["variants"][1]["actions"] = [{"voar": "x"}]), "ação desconhecida 'voar'")
-	assert_string_contains(_err(func(d): d["dialogues"]["oi"]["variants"][1]["actions"] = [{"start_challenge": "x"}]), "Módulo 5")
+	assert_string_contains(_err(func(d): d["dialogues"]["oi"]["variants"][1]["actions"] = [{"start_challenge": "x"}]), "valor inválido na ação 'start_challenge'")  # Módulo 5a: liberada, mas exige id de desafio
 
 
 func test_ultima_variante_sem_condicao() -> void:
@@ -121,3 +121,41 @@ func test_variante_sem_falas_e_ids_invalidos() -> void:
 	assert_string_contains(_err(func(d): d["dialogues"]["oi"]["variants"][2]["lines"] = []), "sem falas")
 	assert_string_contains(_err(func(d): d["dialogues"]["../x"] = d["dialogues"]["oi"]), "id de diálogo inválido")
 	assert_string_contains(_err(func(d): d["dialogues"]["oi"]["variants"][1]["actions"] = [{"open_door": "../x"}]), "valor inválido")
+
+
+# --- Módulo 5a: start_challenge e condições done/not_done -----------------
+
+func _seal() -> Dictionary:
+	return {"dialogues": {"pedra": {"variants": [
+		{"if": {"not_done": "lg.t.a.001"}, "lines": [{"text": "Primeiro."}], "actions": [{"start_challenge": "lg.t.a.001"}]},
+		{"if": {"done": "lg.t.a.001", "not_done": "py.t.b.001"}, "lines": [{"text": "Segundo."}], "actions": [{"start_challenge": "py.t.b.001"}]},
+		{"lines": [{"text": "Silêncio."}]},
+	]}}}
+
+
+func test_start_challenge_e_condicoes_de_desafio() -> void:
+	var r := DialogueRunner.parse(_seal())
+	assert_eq(r.error, "")
+	var done := {}
+	var has := func(f: String) -> bool: return done.has(f)
+	r.start("pedra", has)
+	assert_eq(r.next()["text"], "Primeiro.")
+	r.next()
+	assert_eq(r.actions(), [{"start_challenge": "lg.t.a.001"}])
+	done[DialogueRunner.DONE_PREFIX + "lg.t.a.001"] = true
+	r.start("pedra", has)
+	assert_eq(r.next()["text"], "Segundo.")
+	done[DialogueRunner.DONE_PREFIX + "py.t.b.001"] = true
+	r.start("pedra", has)
+	assert_eq(r.next()["text"], "Silêncio.")
+	assert_eq(GameState.DONE_PREFIX, DialogueRunner.DONE_PREFIX, "o mesmo prefixo do GameState")
+
+
+func test_valores_de_desafio_invalidos() -> void:
+	for bad in ["", "sem_ponto", "py..x", "Py.T.A.001", "py.t a.001", 5, null]:
+		var d := {"dialogues": {"d": {"variants": [{"lines": [{"text": "x"}], "actions": [{"start_challenge": bad}]}]}}}
+		assert_ne(DialogueRunner.parse(d).error, "", "start_challenge %s" % [bad])
+		var d2 := {"dialogues": {"d": {"variants": [{"if": {"done": bad}, "lines": [{"text": "x"}]}, {"lines": [{"text": "y"}]}]}}}
+		assert_ne(DialogueRunner.parse(d2).error, "", "done %s" % [bad])
+	var d3 := {"dialogues": {"d": {"variants": [{"if": {"flag": "a.b"}, "lines": [{"text": "x"}]}, {"lines": [{"text": "y"}]}]}}}
+	assert_ne(DialogueRunner.parse(d3).error, "", "flag comum continua sem ponto")

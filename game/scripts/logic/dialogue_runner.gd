@@ -11,14 +11,22 @@ extends RefCounted
 ##     ]}
 ##   }
 ## }
-## - Vale a primeira variante cuja condição ("flag" ligada / "not_flag" desligada)
-##   for verdadeira; a última variante não pode ter condição.
+## - Vale a primeira variante cuja condição for verdadeira: "flag" ligada /
+##   "not_flag" desligada, "done" / "not_done" (desafio concluído ou não, por id).
+##   A última variante não pode ter condição.
+## - Ações: set_flag, clear_flag, open_door e start_challenge (id do desafio,
+##   aberto pelo World quando a conversa termina).
 ## - Fala sem "who" é do narrador (sem nome nem retrato).
 ## Uso: parse()/load_file() → start(id, has_flag) → next() até {} → actions().
 
-const ACTIONS := ["set_flag", "clear_flag", "open_door"]
+const ACTIONS := ["set_flag", "clear_flag", "open_door", "start_challenge"]
 ## Reservadas para módulos futuros: dão erro claro se usadas antes.
-const RESERVED_ACTIONS := {"start_challenge": "Módulo 5 (desafios)"}
+const RESERVED_ACTIONS := {}
+## Condições e ações cujo valor é id de desafio (com pontos), não id simples.
+const CHALLENGE_KEYS := ["done", "not_done", "start_challenge"]
+const CHALLENGE_ID_PATTERN := "^[a-z0-9_]{1,32}(\\.[a-z0-9_]{1,32}){1,4}$"
+## Prefixo da flag interna de desafio concluído (GameState.mark_done).
+const DONE_PREFIX := "done."
 ## Cabe em 3 linhas da caixa de diálogo (medido: ~200 caracteres; margem de segurança).
 const MAX_TEXT := 180
 
@@ -81,7 +89,7 @@ static func parse(d: Dictionary) -> DialogueRunner:
 			if not cond is Dictionary:
 				return _fail("%s: 'if' deve ser um objeto" % vwhere)
 			for key in cond:
-				if not key in ["flag", "not_flag"] or not MapData.is_valid_id(str(cond[key])):
+				if not key in ["flag", "not_flag", "done", "not_done"] or not _valid_value(key, cond[key]):
 					return _fail("%s: condição inválida '%s'" % [vwhere, key])
 			if i == variants.size() - 1 and not cond.is_empty():
 				return _fail("%s: a última variante não pode ter condição" % where)
@@ -111,7 +119,7 @@ static func parse(d: Dictionary) -> DialogueRunner:
 					return _fail("%s: ação '%s' só existe a partir do %s" % [vwhere, kind, RESERVED_ACTIONS[kind]])
 				if not kind in ACTIONS:
 					return _fail("%s: ação desconhecida '%s'" % [vwhere, kind])
-				if not MapData.is_valid_id(str(a[kind])):
+				if not _valid_value(kind, a[kind]):
 					return _fail("%s: valor inválido na ação '%s'" % [vwhere, kind])
 				parsed_actions.append({kind: str(a[kind])})
 			parsed_variants.append({"if": cond, "lines": parsed_lines, "actions": parsed_actions})
@@ -167,7 +175,20 @@ static func _matches(cond: Dictionary, has_flag: Callable) -> bool:
 		return false
 	if cond.has("not_flag") and has_flag.call(cond["not_flag"]):
 		return false
+	if cond.has("done") and not has_flag.call(DONE_PREFIX + cond["done"]):
+		return false
+	if cond.has("not_done") and has_flag.call(DONE_PREFIX + cond["not_done"]):
+		return false
 	return true
+
+
+## Valor de condição/ação: id simples, ou id de desafio para done/not_done/start_challenge.
+static func _valid_value(key: String, value: Variant) -> bool:
+	if not value is String:
+		return false
+	if key in CHALLENGE_KEYS:
+		return value.length() <= 80 and RegEx.create_from_string(CHALLENGE_ID_PATTERN).search(value) != null
+	return MapData.is_valid_id(value)
 
 
 static func _fail(message: String) -> DialogueRunner:

@@ -3,9 +3,8 @@ extends GutTest
 ## com o código do nome do arquivo; as válidas (inclusive C# e Kotlin) passam.
 
 const FIXTURES := "res://tests/fixtures/content/"
-## Erros que acompanham o da fixture por consequência (start_challenge só é
-## liberado no Módulo 5a, então o DialogueRunner ainda recusa a ação).
-const EXPECTED_EXTRA := {"missing_challenge": ["bad_dialogue"]}
+## Erros que acompanham o da fixture por consequência (nenhum desde o Módulo 5a).
+const EXPECTED_EXTRA := {}
 
 
 func _fixtures(kind: String) -> Dictionary:

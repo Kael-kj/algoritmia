@@ -1,0 +1,11 @@
+{
+  "talk": "Falar",
+  "examine": "Examinar",
+  "hint": "Dica",
+  "continue": "Continuar",
+  "exit": "Sair",
+  "right": "Isso! Resposta certa.",
+  "wrong": "Não é essa. Tente outra!",
+  "no_more_hints": "Essas são todas as minhas dicas. Você consegue!",
+  "mentor": {"name": "Conselheiro Gabriel", "sprite": "mentor"}
+}

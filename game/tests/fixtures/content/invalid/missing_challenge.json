@@ -1,6 +1,9 @@
 {
-  "about": "diálogo com start_challenge para desafio inexistente",
+  "about": "diálogo com start_challenge e not_done para desafios inexistentes",
   "dialogues": {
-    "fx": {"dialogues": {"d": {"variants": [{"lines": [{"text": "Vamos?"}], "actions": [{"start_challenge": "py.fx.nada.001"}]}]}}}
+    "fx": {"dialogues": {"d": {"variants": [
+      {"if": {"not_done": "py.fx.nada.002"}, "lines": [{"text": "Vamos?"}], "actions": [{"start_challenge": "py.fx.nada.001"}]},
+      {"lines": [{"text": "Fim."}]}
+    ]}}}
   }
 }

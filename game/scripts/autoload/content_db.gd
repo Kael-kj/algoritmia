@@ -6,6 +6,8 @@ extends Node
 const ROOT := "res://content/pt_BR/"
 
 var content_version: int = 0
+## Textos da interface (content/pt_BR/ui.json): rótulos, frases e o mentor das dicas.
+var ui: Dictionary = {}
 
 var _challenges: Dictionary = {}  # id → desafio
 var _by_region: Dictionary = {}   # região → Array de ids, na ordem do arquivo
@@ -20,6 +22,8 @@ func load_from(root: String) -> int:
 	_challenges = {}
 	_by_region = {}
 	content_version = 0
+	var ui_data = _read(root + "ui.json")
+	ui = ui_data if ui_data is Dictionary else {}
 	var manifest = _read(root + "manifest.json")
 	if not manifest is Dictionary or not ContentLinter.is_int(manifest.get("schema_version")) \
 			or int(manifest["schema_version"]) != ContentLinter.SCHEMA_VERSION:
@@ -60,6 +64,18 @@ func load_from(root: String) -> int:
 	if OS.is_debug_build():
 		print("[content] ContentDB: %d desafios (conteúdo v%d)" % [_challenges.size(), content_version])
 	return _challenges.size()
+
+
+## Texto da interface pela chave (a própria chave se faltar: aparece e o linter acusa).
+func text(key: String) -> String:
+	var v = ui.get(key)
+	return v if v is String else key
+
+
+## Quem fala as dicas: {"name", "sprite"} (vazio se ui.json não tiver).
+func mentor() -> Dictionary:
+	var m = ui.get("mentor")
+	return (m as Dictionary).duplicate() if m is Dictionary else {"name": "", "sprite": ""}
 
 
 func has_challenge(id: String) -> bool:

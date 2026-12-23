@@ -7,6 +7,8 @@ extends Node
 signal flag_changed(flag: String, value: bool)
 
 const DOOR_PREFIX := "door_open."
+## Desafio concluído (o mesmo prefixo que as condições done/not_done do diálogo usam).
+const DONE_PREFIX := DialogueRunner.DONE_PREFIX
 
 var _flags: Dictionary = {}
 
@@ -33,7 +35,17 @@ func is_door_open(door_id: String) -> bool:
 	return has_flag(DOOR_PREFIX + door_id)
 
 
+## Marca o desafio [param challenge_id] como concluído (em memória até o Módulo 7).
+func mark_done(challenge_id: String) -> void:
+	set_flag(DONE_PREFIX + challenge_id)
+
+
+func is_done(challenge_id: String) -> bool:
+	return has_flag(DONE_PREFIX + challenge_id)
+
+
 ## Executa as ações devolvidas pelo DialogueRunner (já validadas por ele).
+## start_challenge não é estado: quem abre o desafio é o World (filtre antes).
 func apply_actions(actions: Array) -> void:
 	for action: Dictionary in actions:
 		if action.has("set_flag"):

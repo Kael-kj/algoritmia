@@ -22,7 +22,11 @@
     "fx_vila": {
       "speakers": {"guia": {"name": "Guia de Teste", "sprite": "hero"}},
       "dialogues": {
-        "oi": {"variants": [{"lines": [{"who": "guia", "text": "Olá!"}]}]},
+        "oi": {"variants": [
+          {"if": {"not_done": "py.fx_ok.print.001"}, "lines": [{"who": "guia", "text": "Olá! Topa um desafio?"}], "actions": [{"start_challenge": "py.fx_ok.print.001"}]},
+          {"if": {"done": "py.fx_ok.print.001"}, "lines": [{"who": "guia", "text": "Mandou bem."}]},
+          {"lines": [{"who": "guia", "text": "Olá!"}]}
+        ]},
         "trancada": {"variants": [{"lines": [{"text": "Trancada."}]}]}
       }
     }

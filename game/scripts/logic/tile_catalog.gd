@@ -35,6 +35,21 @@ const TILES := {
 }
 
 
+## Objetos que se examinam (props dos mapas): folha e célula no atlas, 16x16.
+const PROPS := {
+	"seal_stone": {"sheet": "res://assets/art/kenney_tiny_dungeon/tilemap_packed.png", "atlas": Vector2i(5, 5)},
+}
+
+
+## Textura de um prop (recorte 16x16 da folha).
+static func prop_texture(prop_name: String) -> AtlasTexture:
+	var p: Dictionary = PROPS[prop_name]
+	var t := AtlasTexture.new()
+	t.atlas = load(p["sheet"])
+	t.region = Rect2(Vector2(p["atlas"] * TILE_SIZE), Vector2.ONE * TILE_SIZE)
+	return t
+
+
 static func has(tile_name: String) -> bool:
 	return TILES.has(tile_name)
 

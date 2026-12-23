@@ -1,0 +1,23 @@
+{
+  "about": "Vetores de paridade cliente/servidor (TESTING §2): o validador do jogo (GUT) e o submit_answers do servidor (pgTAP, Módulo 8b) precisam dar o mesmo resultado em todos. Ids do conteúdo real.",
+  "schema_version": 1,
+  "vectors": [
+    {"challenge": "lg.tutorial.sequencia.001", "answer": {"option": "a"}, "expected": true},
+    {"challenge": "lg.tutorial.sequencia.001", "answer": {"option": "b"}, "expected": false},
+    {"challenge": "lg.tutorial.sequencia.001", "answer": {"option": "c"}, "expected": false},
+    {"challenge": "lg.tutorial.sequencia.001", "answer": {"option": "d"}, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": {"option": "a"}, "expected": true},
+    {"challenge": "py.tutorial.print.001", "answer": {"option": "b"}, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": {"option": "c"}, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": {"option": "d"}, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": null, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": 5, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": [], "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": {}, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": {"option": "z"}, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": {"option": ["a"]}, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": {"option": "A"}, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": {"option": "a", "extra": 1}, "expected": false},
+    {"challenge": "py.tutorial.print.001", "answer": {"line": "a"}, "expected": false}
+  ]
+}

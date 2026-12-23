@@ -1,10 +1,12 @@
 extends Node2D
 ## Raiz do mundo: carrega mapas a partir de JSON, posiciona o jogador, faz a
-## transição com fade nas portas e conduz as conversas com NPCs.
+## transição com fade nas portas, conduz as conversas com NPCs e objetos e abre
+## os desafios pedidos pelos diálogos (start_challenge).
 
 const MAP_DIR := "res://scenes/world/%s/%s.json"
 const DIALOGUE_DIR := "res://content/pt_BR/dialogues/%s.json"
 const NPC_SCENE := preload("res://scenes/actors/npc/npc.tscn")
+const PROP_SCRIPT := preload("res://scenes/actors/prop/prop.gd")
 const FADE_TIME := 0.25
 ## Espessura das paredes invisíveis em volta do mapa: impedem sair pela linha
 ## de uma porta na borda (por exemplo, quando o mapa de destino é inválido).
@@ -20,9 +22,9 @@ var dialogues: DialogueRunner
 var _tile_set: TileSet
 var _map_root: Node2D
 var _busy := false
-## NPCs com o jogador dentro da área de conversa (o último que entrou vence).
-var _nearby: Array[Npc] = []
-var _talking_to: Npc = null
+## NPCs e objetos com o jogador dentro da área de conversa (o último que entrou vence).
+var _nearby: Array[Node2D] = []
+var _talking_to: Node2D = null
 ## id da porta → nós que a mantêm fechada (parede + área do aviso)
 var _locks: Dictionary = {}
 
@@ -30,6 +32,7 @@ var _locks: Dictionary = {}
 @onready var hud = $Hud
 @onready var fade: ColorRect = %Fade
 @onready var dialogue_box: DialogueBox = %DialogueBox
+@onready var challenge_screen: ChallengeScreen = %ChallengeScreen
 
 
 func _ready() -> void:
@@ -39,6 +42,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_update_camera_limits)
 	hud.interact_pressed.connect(try_interact)
 	dialogue_box.finished.connect(_on_dialogue_finished)
+	challenge_screen.closed.connect(_on_challenge_closed)
 	fade.color.a = 1.0
 	_busy = true
 	await _load_map(start_map, start_spawn)
@@ -53,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_door_entered(map_id: String, spawn: String) -> void:
 	# Durante a transição os controles ficam desligados, e o MapData garante que
 	# nenhum spawn fica sobre uma porta: não é preciso janela de tempo.
-	if _busy or dialogue_box.is_open():
+	if _busy or _in_overlay():
 		_log("porta ignorada → %s:%s" % [map_id, spawn])
 		return
 	_log("porta → %s:%s (jogador em %s)" % [map_id, spawn, player.position])
@@ -66,45 +70,89 @@ func _on_door_entered(map_id: String, spawn: String) -> void:
 
 # --- Conversa -----------------------------------------------------------
 
-## Conversa com o NPC ao alcance. Devolve true se abriu um diálogo.
+## Conversa com o NPC (ou examina o objeto) ao alcance. Devolve true se abriu um diálogo.
 func try_interact() -> bool:
 	if _nearby.is_empty():
 		return false
-	var npc: Npc = _nearby.back()
-	return start_dialogue(npc.dialogue_id, npc)
+	var target: Node2D = _nearby.back()
+	return start_dialogue(target.dialogue_id, target)
 
 
-## Abre o diálogo [param id] do mapa atual (com [param npc] virando para o jogador).
-func start_dialogue(id: String, npc: Npc = null) -> bool:
-	if _busy or dialogue_box.is_open() or dialogues == null:
+## Abre o diálogo [param id] do mapa atual ([param target]: NPC, que vira para
+## o jogador, ou objeto).
+func start_dialogue(id: String, target: Node2D = null) -> bool:
+	if _busy or _in_overlay() or dialogues == null:
 		return false
 	if not dialogue_box.open(dialogues, id):
 		return false
 	_log("diálogo %s" % id)
 	player.controls_enabled = false
 	hud.set_interact_visible(false)
-	_talking_to = npc
-	if npc:
-		npc.face_toward(player.global_position)
+	_talking_to = target
+	if target is Npc:
+		target.face_toward(player.global_position)
 	return true
 
 
 func _on_dialogue_finished(actions: Array) -> void:
-	GameState.apply_actions(actions)
-	if is_instance_valid(_talking_to):
+	var challenge := ""
+	var state_actions := []
+	for a: Dictionary in actions:
+		if a.has("start_challenge"):
+			challenge = a["start_challenge"]
+		else:
+			state_actions.append(a)
+	GameState.apply_actions(state_actions)
+	if _talking_to is Npc and is_instance_valid(_talking_to):
 		_talking_to.restore_facing()
 	_talking_to = null
-	player.controls_enabled = true
-	# Um quadro depois: o mesmo toque que fechou o diálogo não pode cair no botão.
+	if challenge.is_empty():
+		player.controls_enabled = true
+	# Um quadro depois: o mesmo toque que fechou o diálogo não pode cair num botão
+	# (nem no "Falar" nem numa opção do desafio).
 	await get_tree().process_frame
-	hud.set_interact_visible(not _nearby.is_empty() and not dialogue_box.is_open() and not _busy)
+	if not challenge.is_empty() and open_challenge(challenge):
+		return
+	player.controls_enabled = true
+	_refresh_interact()
 
 
-func _on_npc_nearby(npc: Npc, near: bool) -> void:
-	_nearby.erase(npc)
+## Abre a tela do desafio [param id]; os controles do mundo ficam desligados.
+func open_challenge(id: String) -> bool:
+	if _busy or challenge_screen.is_open() or not challenge_screen.open(id):
+		return false
+	_log("desafio %s" % [id])
+	player.controls_enabled = false
+	hud.set_interact_visible(false)
+	return true
+
+
+func _on_challenge_closed(id: String, completed: bool) -> void:
+	_log("desafio %s fechado (%s)" % [id, "resolvido" if completed else "sem resolver"])
+	# Um quadro depois, pelo mesmo motivo do diálogo.
+	await get_tree().process_frame
+	player.controls_enabled = true
+	_refresh_interact()
+
+
+func _in_overlay() -> bool:
+	return dialogue_box.is_open() or challenge_screen.is_open()
+
+
+## Botão de interagir: visível se há algo ao alcance e nada em andamento.
+## "Falar" para NPC, "Examinar" para objeto.
+func _refresh_interact() -> void:
+	var on := not _nearby.is_empty() and not _in_overlay() and not _busy
+	if on:
+		hud.set_interact_text(ContentDB.text("examine" if _nearby.back() is Prop else "talk"))
+	hud.set_interact_visible(on)
+
+
+func _on_nearby(target: Node2D, near: bool) -> void:
+	_nearby.erase(target)
 	if near:
-		_nearby.append(npc)
-	hud.set_interact_visible(not _nearby.is_empty() and not dialogue_box.is_open() and not _busy)
+		_nearby.append(target)
+	_refresh_interact()
 
 
 func _set_nearby_clear() -> void:
@@ -159,7 +207,7 @@ func _load_map(map_id: String, spawn: String) -> void:
 	player.controls_enabled = true
 	hud.show_map_title(data.display_name)
 	_busy = false  # antes do sinal: quem ouve map_loaded já vê o mundo pronto
-	hud.set_interact_visible(not _nearby.is_empty())
+	_refresh_interact()
 	EventBus.map_loaded.emit(map_id)
 
 
@@ -204,7 +252,17 @@ func _build_map(data: MapData) -> Node2D:
 		npc.position = MapData.cell_center(npc_data["cell"])
 		root.add_child(npc)
 		npc.setup(npc_data, load(path))
-		npc.player_nearby.connect(_on_npc_nearby)
+		npc.player_nearby.connect(_on_nearby)
+
+	for prop_data in data.props:
+		if not dialogues.has_dialogue(prop_data["dialogue"]):
+			push_error("Objeto %s: diálogo inexistente '%s'" % [prop_data["id"], prop_data["dialogue"]])
+			continue
+		var prop: Prop = PROP_SCRIPT.new()
+		prop.position = MapData.cell_center(prop_data["cell"])
+		prop.setup(prop_data)
+		root.add_child(prop)
+		prop.player_nearby.connect(_on_nearby)
 	return root
 
 

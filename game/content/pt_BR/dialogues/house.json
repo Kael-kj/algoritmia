@@ -1,0 +1,25 @@
+{
+  "speakers": {},
+  "dialogues": {
+    "seal_stone": {
+      "variants": [
+        {
+          "if": {"not_done": "lg.tutorial.sequencia.001"},
+          "lines": [
+            {"text": "Letras antigas brilham na Pedra do Selo."},
+            {"text": "Uma voz ecoa: responda, aprendiz, e o selo reconhecerá o seu saber."}
+          ],
+          "actions": [{"start_challenge": "lg.tutorial.sequencia.001"}]
+        },
+        {
+          "if": {"not_done": "py.tutorial.print.001"},
+          "lines": [{"text": "A pedra brilha outra vez. Um novo enigma surge entre as runas."}],
+          "actions": [{"start_challenge": "py.tutorial.print.001"}]
+        },
+        {
+          "lines": [{"text": "A pedra está em silêncio. Por enquanto, ela não tem mais perguntas."}]
+        }
+      ]
+    }
+  }
+}

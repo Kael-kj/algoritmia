@@ -10,9 +10,11 @@ extends RefCounted
 ##              "id": "house", "locked": {"dialogue": "house_locked"}}],
 ##   "dialogues": "village",   (arquivo em content/pt_BR/dialogues/)
 ##   "npcs": [{"id": "gabriel", "sprite": "mentor", "cell": [x, y],
-##             "facing": "left", "dialogue": "gabriel_intro"}]
+##             "facing": "left", "dialogue": "gabriel_intro"}],
+##   "props": [{"id": "seal", "sprite": "seal_stone", "cell": [x, y], "dialogue": "seal"}]
 ## }
-## Porta com "locked" fica fechada até GameState.is_door_open(id); NPCs são sólidos.
+## Porta com "locked" fica fechada até GameState.is_door_open(id); NPCs e objetos
+## (props: sprite do TileCatalog.PROPS, botão "Examinar") são sólidos.
 ## Use MapData.parse(); se [member error] não estiver vazio, o mapa é inválido.
 
 var id: String = ""
@@ -31,6 +33,8 @@ var doors: Array = []
 var dialogue_file: String = ""
 ## Array de {"id", "sprite", "cell": Vector2i, "facing", "dialogue"}
 var npcs: Array = []
+## Array de {"id", "sprite", "cell": Vector2i, "dialogue"} (objetos que se examinam)
+var props: Array = []
 var _npc_cells: Dictionary = {}
 var error: String = ""
 
@@ -165,6 +169,31 @@ static func parse(d: Dictionary) -> MapData:
 			return _fail("%s: NPC '%s' exige 'dialogues' no mapa" % [m.id, nid])
 		m.npcs.append({"id": nid, "sprite": sprite, "cell": ncell, "facing": facing, "dialogue": dlg})
 		m._npc_cells[ncell] = true
+	var prop_list = d.get("props", [])
+	if not prop_list is Array:
+		return _fail("%s: 'props' deve ser uma lista" % [m.id])
+	for prop in prop_list:
+		if not prop is Dictionary:
+			return _fail("%s: objeto deve ser um dicionário" % [m.id])
+		var pid := str(prop.get("id", ""))
+		if not is_valid_id(pid) or m.props.any(func(o): return o["id"] == pid) or m.npcs.any(func(o): return o["id"] == pid):
+			return _fail("%s: objeto com id inválido ou repetido: '%s'" % [m.id, pid])
+		var pcell = _cell(prop.get("cell"))
+		if pcell == null or not m.contains(pcell) or m.is_blocked(pcell):
+			return _fail("%s: objeto '%s' fora do mapa ou em célula sólida" % [m.id, pid])
+		if m.spawns.values().has(pcell) or door_cells.has(pcell):
+			return _fail("%s: objeto '%s' em cima de spawn ou porta" % [m.id, pid])
+		for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if door_cells.has(pcell + step):
+				return _fail("%s: objeto '%s' colado numa porta (bloquearia a passagem)" % [m.id, pid])
+		var psprite := str(prop.get("sprite", ""))
+		if not TileCatalog.PROPS.has(psprite):
+			return _fail("%s: objeto '%s' com sprite desconhecido '%s'" % [m.id, pid, psprite])
+		var pdlg := str(prop.get("dialogue", ""))
+		if not is_valid_id(pdlg) or m.dialogue_file.is_empty():
+			return _fail("%s: objeto '%s' precisa de 'dialogue' e de 'dialogues' no mapa" % [m.id, pid])
+		m.props.append({"id": pid, "sprite": psprite, "cell": pcell, "dialogue": pdlg})
+		m._npc_cells[pcell] = true
 	if m.doors.any(func(o): return not o["locked_dialogue"].is_empty()) and m.dialogue_file.is_empty():
 		return _fail("%s: porta trancada exige 'dialogues' no mapa" % m.id)
 	return m

@@ -18,5 +18,7 @@
     "WWWWWEWWWWWW"
   ],
   "spawns": {"entry": [5, 7]},
-  "doors": [{"cell": [5, 8], "to": "village", "spawn": "house_door"}]
+  "doors": [{"cell": [5, 8], "to": "village", "spawn": "house_door"}],
+  "dialogues": "house",
+  "props": [{"id": "seal", "sprite": "seal_stone", "cell": [5, 3], "dialogue": "seal_stone"}]
 }
