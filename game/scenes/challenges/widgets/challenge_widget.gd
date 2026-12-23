@@ -164,6 +164,12 @@ func scroll_area() -> ScrollContainer:
 	return null
 
 
+## Voltar (tecla ou Android) com o desafio aberto: true se o widget o usou (ex.: fechar
+## um painel próprio). false: a tela fecha o desafio.
+func handle_back() -> bool:
+	return false
+
+
 ## A tela começou a rolar a área com o dedo: nenhum toque vale até soltar.
 func begin_scroll_gesture() -> void:
 	_dragging = true

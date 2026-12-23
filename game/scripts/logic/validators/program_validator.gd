@@ -10,7 +10,7 @@ static func is_correct(challenge: Dictionary, answer: Variant) -> bool:
 
 
 ## Resultado do simulador para a resposta (a tela mostra o motivo do erro).
-## Motivos além dos do ProgramSim: "too_many_blocks".
+## Motivos além dos do ProgramSim: "too_many_blocks" e "too_big" (M8B-03).
 static func result(challenge: Dictionary, answer: Variant) -> Dictionary:
 	if not answer is Dictionary:
 		return {"reason": ProgramSim.INVALID, "steps": []}
@@ -19,7 +19,7 @@ static func result(challenge: Dictionary, answer: Variant) -> Dictionary:
 	var sensors: Array = _list(challenge.get("sensors"))
 	var variables: Array = _list(challenge.get("variables"))
 	if not ProgramSim.check_program(program, allowed, sensors, variables).is_empty():
-		return {"reason": ProgramSim.INVALID, "steps": []}
+		return {"reason": "too_big" if ProgramSim.too_big(program) else ProgramSim.INVALID, "steps": []}
 	var limit = challenge.get("max_blocks", 0)
 	if (limit is int or limit is float) and limit > 0 and ProgramSim.count_blocks(program) > limit:
 		return {"reason": "too_many_blocks", "steps": []}

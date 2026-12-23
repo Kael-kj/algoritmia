@@ -40,6 +40,7 @@
   "prog_condition": "Condição",
   "prog_done": "Pronto",
   "prog_back": "Voltar",
+  "prog_too_big": "Grande demais: use até %d blocos e até %d blocos um dentro do outro.",
   "prog_yes": "sim",
   "prog_no": "não",
   "mentor": {"name": "Conselheiro Gabriel", "sprite": "mentor"}

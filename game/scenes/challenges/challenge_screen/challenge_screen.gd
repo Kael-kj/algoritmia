@@ -74,6 +74,8 @@ var _scroll_rest := 0.0
 var message_scroll: ScrollContainer
 var message_panel: PanelContainer
 var feedback_icon: TextureRect
+## Quando o widget usou o Voltar pela última vez (M8B-01).
+var _widget_back_msec := -100000
 var portrait: TextureRect
 var speaker_label: Label
 var message_label: Label
@@ -236,7 +238,7 @@ func close() -> void:
 func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel") and not event.is_echo():
 		get_viewport().set_input_as_handled()
-		close()
+		_on_back()
 		return
 	_scroll_gesture(event)
 
@@ -284,8 +286,20 @@ func _scroll_gesture(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Voltar do Android com a tela aberta: fecha (chamado pelo GameInput).
+## Voltar do Android com a tela aberta (chamado pelo GameInput).
 func back() -> void:
+	_on_back()
+
+
+## Voltar (tecla ou Android): o widget pode usá-lo antes (ex.: fechar o painel de
+## condição, M8B-01); senão, fecha a tela. O mesmo Voltar chega como tecla e como
+## aviso do sistema: o segundo, logo depois de o widget usar o primeiro, não fecha.
+func _on_back() -> void:
+	if Time.get_ticks_msec() - _widget_back_msec < GameInput.BACK_DEBOUNCE_MSEC:
+		return
+	if widget and widget.handle_back():
+		_widget_back_msec = Time.get_ticks_msec()
+		return
 	close()
 
 

@@ -588,6 +588,14 @@ func is_editing() -> bool:
 	return editing >= 0
 
 
+## Voltar com o painel de condição aberto: fecha só o painel, desfazendo (M8B-01).
+func handle_back() -> bool:
+	if is_editing():
+		cancel_condition()
+		return true
+	return false
+
+
 ## Durante o painel, a paleta (parada) some: o painel ganha a altura de uma linha.
 func _show_palette(on: bool) -> void:
 	for b in _palette:
@@ -818,6 +826,8 @@ func wrong_text(answer: Dictionary) -> String:
 			return ""
 		"too_many_blocks":
 			return ContentDB.text("prog_too_many_blocks") % [int(challenge.get("max_blocks", 0))]
+		"too_big":
+			return ContentDB.text("prog_too_big") % [ProgramSim.MAX_NODES, ProgramSim.MAX_DEPTH - 1]
 		ProgramSim.KEYS_LEFT:
 			text = ContentDB.text("prog_keys_left") % [int(r["keys_left"])]
 		ProgramSim.TOO_MANY:

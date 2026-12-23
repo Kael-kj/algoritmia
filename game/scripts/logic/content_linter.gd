@@ -59,7 +59,7 @@ const UI_KEYS := ["hint", "continue", "exit", "right", "wrong", "no_more_hints",
 	"warn_save_lost", "warn_save_too_new", "save_read_only",
 	"prog_run", "prog_skip", "prog_delete", "prog_count", "prog_hint", "prog_bump", "prog_nothing",
 	"prog_too_many", "prog_not_at_goal", "prog_keys_left", "prog_too_many_blocks", "prog_invalid",
-	"prog_wrong_value", "prog_on_map", "prog_map", "prog_condition", "prog_done", "prog_back", "prog_yes", "prog_no"]
+	"prog_wrong_value", "prog_on_map", "prog_map", "prog_condition", "prog_done", "prog_back", "prog_too_big", "prog_yes", "prog_no"]
 const MAX_UI_TEXT := 80
 const MANIFEST_FIELDS := ["schema_version", "content_version", "regions", "dialogues"]
 

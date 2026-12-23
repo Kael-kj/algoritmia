@@ -236,6 +236,36 @@ static func _check_atom(a: Variant, sensors: Array, variables: Array) -> String:
 # texto técnico: fim
 
 
+## Programa que passa do tamanho ou da profundidade da tela (M8B-03): o aluno vê uma
+## mensagem própria, e não "esse programa não dá para rodar".
+static func too_big(program: Variant) -> bool:
+	if not program is Array:
+		return false
+	return _size(program) > MAX_NODES or _depth(program) > MAX_DEPTH
+
+
+static func _size(list: Array) -> int:
+	var n := 0
+	for b in list:
+		n += 1
+		if b is Dictionary:
+			for k in ["body", "then", "else"]:
+				if b.get(k) is Array:
+					n += _size(b[k])
+	return n
+
+
+## Níveis de listas (o programa sozinho = 1), como no check_program.
+static func _depth(list: Array) -> int:
+	var d := 1
+	for b in list:
+		if b is Dictionary:
+			for k in ["body", "then", "else"]:
+				if b.get(k) is Array:
+					d = maxi(d, 1 + _depth(b[k]))
+	return d
+
+
 static func _is_int(v: Variant) -> bool:
 	return (v is int or v is float) and v == floor(v)
 

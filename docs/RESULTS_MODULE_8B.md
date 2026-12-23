@@ -104,3 +104,11 @@
 - **Achado fora do escopo (Módulo 7):** a conclusão só é salva quando o desafio é **fechado** (Continuar). Quem acerta e fecha o app antes de tocar em Continuar perde aquela conclusão (visto no tablet). Não mudei, porque é a regra de salvamento do Módulo 7. Proposta: salvar também no `challenge_completed` e ao perder o foco.
 - **Desafios com um só sensor:** o painel deixa montar "frente livre ou frente livre". É inofensivo; o conteúdo pode liberar mais sensores.
 - **Documentação desatualizada fora do escopo:** o ARCHITECTURE ainda fala em Supabase "a verificar no Módulo 8a" (§ Região e limites). Está suspenso pelo ADR-018; fica para a revisão de documentos.
+
+## 5. Correções da auditoria (AUDIT_MODULE_8B.md)
+- **M8B-01 (MÉDIO):** o Voltar passa primeiro pelo widget (`ChallengeWidget.handle_back()`). Com o painel de condição aberto, o `ProgramWidget` fecha só o painel, desfazendo como no botão Voltar, e o desafio continua aberto. O mesmo Voltar chega como tecla e como aviso do sistema; o segundo, dentro de 400 ms, não fecha o desafio, nas duas ordens. Teste: `test_voltar_do_android_fecha_so_o_painel`. Mutações B1–B3 reprovam.
+- **M8B-03 (BAIXO):** `ProgramSim.too_big` reconhece um programa acima de 60 blocos ou de 4 níveis. O validador devolve o motivo `too_big`, e a tela mostra "Grande demais: use até 60 blocos e até 3 blocos um dentro do outro." Testes: `test_grande_demais` e `test_programa_grande_demais_explica`. Mutações G1–G3 reprovam.
+- **M8B-07 (BAIXO):** o comentário do `ChallengeService` diz como o salvamento funciona hoje.
+- **M8B-02 (MÉDIO, vem do Módulo 7):** aguarda a decisão do usuário (muda a regra de salvamento do Módulo 7).
+- **M8B-04 e M8B-05:** ficam como sugestões. **M8B-06:** reinstalar no tablet antes da tag (com aviso ao usuário).
+- GUT: 313/313.

@@ -398,3 +398,24 @@ func test_forma_das_pecas_novas() -> void:
 func test_conta_blocos_com_ramos() -> void:
 	assert_eq(ProgramSim.count_blocks([_se(FREE, [A], [D, A])]), 4)
 	assert_eq(ProgramSim.count_blocks([_enq(FREE, [A, _se(COIN, [INC])])]), 4)
+
+
+func test_grande_demais() -> void:
+	# M8B-03: tamanho e profundidade, como o check_program.
+	var deep: Array = [A]
+	for i in ProgramSim.MAX_DEPTH - 1:
+		deep = [_enq(FREE, deep)]
+	assert_false(ProgramSim.too_big(deep), "4 níveis: no limite")
+	assert_eq(ProgramSim.check_program(deep, [], S, V), "")
+	deep = [_enq(FREE, deep)]
+	assert_true(ProgramSim.too_big(deep), "5 níveis")
+	assert_ne(ProgramSim.check_program(deep, [], S, V), "")
+	var wide := []
+	for i in ProgramSim.MAX_NODES:
+		wide.append(A)
+	assert_false(ProgramSim.too_big(wide), "60 blocos: no limite")
+	wide.append(A)
+	assert_true(ProgramSim.too_big(wide), "61 blocos")
+	assert_true(ProgramSim.too_big([_se(FREE, [], wide)]), "conta o senão")
+	assert_false(ProgramSim.too_big("andar"))
+	assert_false(ProgramSim.too_big([{"do": "voar"}]), "malformado não é grande demais")

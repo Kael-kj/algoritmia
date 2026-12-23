@@ -586,3 +586,70 @@ func test_pior_caso_cabe_em_480x270() -> void:
 	await _click(_btn(w, "Var_0"))
 	assert_eq(_texts(w), ["moedas ← 0"])
 	assert_eq(w.status_label.text, "moedas = 0  ·  passos = 0")
+
+
+# --- correções da auditoria ------------------------------------------------------------------
+
+func _cancel_key() -> void:
+	var ev := InputEventAction.new()
+	ev.action = "ui_cancel"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	await wait_process_frames(2)
+	var up := InputEventAction.new()
+	up.action = "ui_cancel"
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	await wait_process_frames(1)
+
+
+func test_voltar_do_android_fecha_so_o_painel() -> void:
+	# M8B-01: com o painel aberto, Voltar (tecla e aviso do sistema) não fecha o desafio.
+	for order in ["tecla primeiro", "sistema primeiro"]:
+		var w := await _open(COINS_ID)
+		await _click(_btn(w, "Block_enquanto"))
+		await _click(_btn(w, "Done"))
+		var before: Dictionary = w.program[0]["cond"].duplicate(true)
+		w.open_condition(0)
+		await _click(_btn(w, "Not_0"))
+		if order == "tecla primeiro":
+			await _cancel_key()
+			GameInput.handle_back()  # o mesmo Voltar, como aviso do sistema
+		else:
+			GameInput.handle_back()
+			await _cancel_key()
+		await wait_process_frames(2)
+		assert_true(screen.is_open(), order + ": o desafio continua aberto")
+		assert_false(w.is_editing(), order + ": o painel fechou")
+		assert_eq(w.program[0]["cond"], before, order + ": e desfez o que mudou")
+		assert_eq(_texts(w).size(), 2, order + ": o programa montado continua (enquanto + fim)")
+		# Um Voltar novo, depois, já fecha o desafio.
+		await get_tree().create_timer(GameInput.BACK_DEBOUNCE_MSEC / 1000.0 + 0.1).timeout
+		GameInput.handle_back()
+		await wait_process_frames(2)
+		assert_false(screen.is_open(), order + ": sem painel, Voltar fecha o desafio")
+		await get_tree().create_timer(GameInput.BACK_DEBOUNCE_MSEC / 1000.0 + 0.1).timeout
+
+
+func test_programa_grande_demais_explica() -> void:
+	# M8B-03: passar do limite de blocos ou de níveis dá uma mensagem própria.
+	var w := await _open(WHILE_ID)
+	var nf := {"not": {"sense": "na_bandeira"}}
+	var deep: Array = [{"do": "andar"}]
+	for i in ProgramSim.MAX_DEPTH:
+		deep = [{"do": "enquanto", "cond": nf, "body": deep}]
+	var text := ContentDB.text("prog_too_big") % [ProgramSim.MAX_NODES, ProgramSim.MAX_DEPTH - 1]
+	assert_eq(w.wrong_text({"program": deep}), text, "níveis demais")
+	var long := []
+	for i in ProgramSim.MAX_NODES + 1:
+		long.append({"do": "andar"})
+	assert_eq(w.wrong_text({"program": long}), text, "blocos demais")
+	assert_eq(w.wrong_text({"program": [{"do": "voar"}]}), ContentDB.text("prog_invalid"), "malformado continua genérico")
+	# Pela tela: Rodar mostra a mensagem.
+	w.program = deep
+	w._rebuild()
+	w.run()
+	await wait_process_frames(2)
+	assert_eq(screen.message_label.text, text)
