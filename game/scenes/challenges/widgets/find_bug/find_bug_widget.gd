@@ -44,6 +44,19 @@ func _build() -> void:
 	add_child(fixes)
 
 
+## A rolagem vale também para as opções de conserto (outro widget).
+func begin_scroll_gesture() -> void:
+	super.begin_scroll_gesture()
+	if is_instance_valid(fixes):
+		fixes.begin_scroll_gesture()
+
+
+func end_scroll_gesture() -> void:
+	super.end_scroll_gesture()
+	if is_instance_valid(fixes):
+		fixes.end_scroll_gesture()
+
+
 func has_fixes() -> bool:
 	return FindBugValidator.has_fixes(challenge)
 

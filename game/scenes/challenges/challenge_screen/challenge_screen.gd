@@ -64,6 +64,12 @@ var dock_slot: VBoxContainer
 var check_button: Button
 ## Última resposta verificada e errada: Verificar só volta depois de mudar algo.
 var _wrong_answer: Dictionary = {}
+## Gesto de rolar a área com o dedo (auditoria M5B-03).
+const SCROLL_THRESHOLD := 6.0
+const NO_TOUCH := Vector2(-1.0e9, -1.0e9)
+var _touch_start := NO_TOUCH
+var _touch_scrolling := false
+var _scroll_rest := 0.0
 var message_scroll: ScrollContainer
 var message_panel: PanelContainer
 var feedback_icon: TextureRect
@@ -167,6 +173,7 @@ func on_step(partial: Dictionary) -> void:
 	widget.show_step(partial, ok)
 	if ok:
 		message_panel.visible = false
+		message_scroll.custom_minimum_size.y = BAR_HEIGHT  # barra volta ao mínimo (M5B-09)
 	else:
 		_wrong(partial)
 
@@ -227,6 +234,40 @@ func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		close()
+		return
+	_scroll_gesture(event)
+
+
+## Rolar a área do desafio com o dedo, mesmo começando sobre um botão (opções,
+## linhas, lacunas): os botões seguram o toque e o ScrollContainer não o vê
+## (auditoria M5B-03). Um movimento vertical a partir de SCROLL_THRESHOLD rola a
+## área, e o soltar não vale como toque. Ordenar trata o próprio gesto.
+func _scroll_gesture(event: InputEvent) -> void:
+	if not visible or not widget or widget.handles_own_scroll():
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_touch_start = event.position if body.get_global_rect().has_point(event.position) else NO_TOUCH
+			_touch_scrolling = false
+			_scroll_rest = 0.0
+		else:
+			if _touch_scrolling:
+				widget.end_scroll_gesture()
+			_touch_start = NO_TOUCH
+			_touch_scrolling = false
+	elif event is InputEventMouseMotion and _touch_start != NO_TOUCH \
+			and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		if get_viewport().gui_is_dragging():  # arrastando uma ficha: não rola
+			_touch_start = NO_TOUCH
+			return
+		if not _touch_scrolling and absf(event.position.y - _touch_start.y) >= SCROLL_THRESHOLD:
+			_touch_scrolling = true
+			widget.begin_scroll_gesture()
+		if _touch_scrolling:
+			_scroll_rest -= event.relative.y
+			var step := int(_scroll_rest)  # a fração fica para o próximo (dedo lento)
+			body.scroll_vertical += step
+			_scroll_rest -= step
 
 
 ## Voltar do Android com a tela aberta: fecha (chamado pelo GameInput).

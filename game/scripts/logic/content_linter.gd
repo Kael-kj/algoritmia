@@ -30,6 +30,8 @@ const MAX_PROMPT := 240
 const MAX_EXPLANATION := 300
 const MAX_HINT := DialogueRunner.MAX_TEXT  # dica é falada pelo Gabriel
 const MAX_OPTION := 80
+## Ficha do banco de lacunas: curta, para caber em botões lado a lado (auditoria M5B-08).
+const MAX_TOKEN := 24
 const MAX_CODE_LINE := 60
 const MAX_CODE_LINES := 12
 const MAX_LINES := 12
@@ -312,7 +314,7 @@ func _check_fill_blanks(c: Dictionary, language: String, where: String) -> void:
 	_unknown_fields(answer, ["blanks"], where + " answer")
 	var code = c["code"]
 	_code(code, language, where, true, true)
-	var tokens := _items(c["tokens"], "tokens", 2, 12, MAX_OPTION, where, false)
+	var tokens := _items(c["tokens"], "tokens", 2, 12, MAX_TOKEN, where, false)
 	var blanks = answer.get("blanks")
 	if not blanks is Array or blanks.is_empty():
 		_err("missing_field", where, "'answer.blanks' deve ser uma lista não vazia")
@@ -359,6 +361,12 @@ func _check_order_lines(c: Dictionary, language: String, where: String) -> void:
 			_err("bad_answer", where, "alternativa repetida")
 		else:
 			seen.append(alt)
+	# Toda ordem possível sendo certa, o jogo começaria resolvido (auditoria M5B-05).
+	var total := 1
+	for i in range(2, ids.size() + 1):
+		total *= i
+	if seen.size() >= total:
+		_err("bad_answer", where, "todas as ordens possíveis estão entre as certas: não há o que ordenar")
 
 
 func _check_find_bug(c: Dictionary, language: String, where: String) -> void:

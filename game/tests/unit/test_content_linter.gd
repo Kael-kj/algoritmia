@@ -88,16 +88,19 @@ func test_inteiros_do_json() -> void:
 
 
 func test_order_lines_alternativas() -> void:
+	# 3 linhas: com 2, uma alternativa já cobriria todas as ordens (regra M5B-05).
 	var c := _order_challenge()
-	c["answer"]["alternatives"] = [["l1", "l2"]]  # igual à ordem principal
+	c["lines"].append({"id": "l3", "text": "x = 2"})
+	c["answer"]["order"] = ["l1", "l2", "l3"]
+	c["answer"]["alternatives"] = [["l1", "l2", "l3"]]  # igual à ordem principal
 	assert_eq(_check(c), ["bad_answer"])
-	c["answer"]["alternatives"] = [["l2", "l1"], ["l2", "l1"]]
+	c["answer"]["alternatives"] = [["l2", "l1", "l3"], ["l2", "l1", "l3"]]
 	assert_eq(_check(c), ["bad_answer"], "alternativa repetida")
-	c["answer"]["alternatives"] = [["l2"]]
-	assert_eq(_check(c), ["bad_answer"], "alternativa incompleta")
-	c["answer"]["alternatives"] = "l2,l1"
-	assert_eq(_check(c), ["bad_type"])
 	c["answer"]["alternatives"] = [["l2", "l1"]]
+	assert_eq(_check(c), ["bad_answer"], "alternativa incompleta")
+	c["answer"]["alternatives"] = "l2,l1,l3"
+	assert_eq(_check(c), ["bad_type"])
+	c["answer"]["alternatives"] = [["l2", "l1", "l3"]]
 	assert_eq(_check(c), [])
 
 
@@ -323,3 +326,20 @@ func _comandos_valido() -> Dictionary:
 		"difficulty": 1, "points": 10, "ranked": false, "concepts": ["sequencia"],
 		"prompt": "Leve o guardião até a torre.", "explanation": "Um passo de cada vez.",
 		"hints": ["Conte as casas."], "grid": ["S..E"]}
+
+
+func test_regras_novas_do_5b() -> void:
+	# M5B-05: 2 linhas + a outra ordem como alternativa = começa resolvido.
+	var c := _order_challenge()
+	c["answer"]["alternatives"] = [["l2", "l1"]]
+	assert_eq(_check(c), ["bad_answer"], "todas as ordens são certas")
+	c["answer"].erase("alternatives")
+	assert_eq(_check(c), [], "só uma ordem certa")
+	# M5B-08: ficha longa demais.
+	var fb := {"id": "py.fx.variavel.001", "rev": 1, "language": "python", "type": "fill_blanks",
+		"difficulty": 1, "points": 10, "ranked": true, "concepts": ["variavel"], "prompt": "Complete.",
+		"code": "x = [__]", "tokens": [{"id": "t1", "text": "1"}, {"id": "t2", "text": "2"}],
+		"answer": {"blanks": ["t1"]}, "explanation": "Um.", "hints": ["Um."]}
+	assert_eq(_check(fb), [])
+	fb["tokens"][1]["text"] = "y".repeat(ContentLinter.MAX_TOKEN + 1)
+	assert_eq(_check(fb), ["text_too_long"])

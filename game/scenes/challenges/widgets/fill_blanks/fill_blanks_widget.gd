@@ -23,6 +23,8 @@ var tokens: Dictionary = {}
 ## id da ficha → Button
 var token_buttons: Dictionary = {}
 var bank: ScrollContainer
+## O que fica fixo embaixo: a instrução (visível, auditoria M5B-06) e o banco.
+var _dock: VBoxContainer
 
 
 func _build() -> void:
@@ -98,9 +100,19 @@ func _build_bank() -> void:
 		b.set_drag_forwarding(_drag_token.bind(id), Callable(), Callable())
 		flow.add_child(b)
 		token_buttons[id] = b
-	# O banco não é filho do widget: a tela o põe fixo fora da área com rolagem
-	# (dock) e o libera junto com o widget.
-	tree_exiting.connect(func() -> void: if is_instance_valid(bank): bank.queue_free())
+	_dock = VBoxContainer.new()
+	_dock.name = "BankDock"
+	_dock.add_theme_constant_override("separation", 1)
+	var how := Label.new()
+	how.name = "HowTo"
+	how.text = ContentDB.text("blank_hint")
+	how.add_theme_font_size_override("font_size", 10)
+	how.add_theme_color_override("font_color", Color("b8b0c8"))
+	_dock.add_child(how)
+	_dock.add_child(bank)
+	# O dock não é filho do widget: a tela o põe fixo fora da área com rolagem
+	# e ele é liberado junto com o widget.
+	tree_exiting.connect(func() -> void: if is_instance_valid(_dock): _dock.queue_free())
 
 
 func _process(_delta: float) -> void:
@@ -112,7 +124,7 @@ func _process(_delta: float) -> void:
 
 
 func dock() -> Control:
-	return bank
+	return _dock
 
 
 func uses_check() -> bool:

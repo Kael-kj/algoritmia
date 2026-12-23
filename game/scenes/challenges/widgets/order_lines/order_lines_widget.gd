@@ -43,6 +43,8 @@ class Row extends PanelContainer:
 	var _on_grip := false
 	var _scrolling := false
 	var _started_drag := false
+	## Fração de pixel acumulada na rolagem manual (dedo lento; auditoria M5B-01).
+	var _scroll_rest := 0.0
 
 	func _gui_input(event: InputEvent) -> void:
 		var w := owner_widget
@@ -56,6 +58,7 @@ class Row extends PanelContainer:
 				_on_grip = event.position.x <= OrderLinesWidget.GRIP_WIDTH
 				_scrolling = false
 				_started_drag = false
+				_scroll_rest = 0.0
 			elif _pressed:
 				_pressed = false
 				if not _scrolling and not _started_drag:
@@ -66,7 +69,10 @@ class Row extends PanelContainer:
 			if _scrolling:
 				var scroll := w.scroll_parent()
 				if scroll:
-					scroll.scroll_vertical -= int(event.relative.y)
+					_scroll_rest -= event.relative.y
+					var step := int(_scroll_rest)  # só a parte inteira; o resto fica para o próximo
+					scroll.scroll_vertical += step
+					_scroll_rest -= step
 			elif moved >= OrderLinesWidget.MOVE_THRESHOLD:
 				var held := Time.get_ticks_msec() - _press_msec >= OrderLinesWidget.HOLD_MSEC
 				if _on_grip or held:
@@ -119,6 +125,10 @@ func uses_check() -> bool:
 
 func can_check() -> bool:
 	return not locked
+
+
+func handles_own_scroll() -> bool:
+	return true
 
 
 func current_answer() -> Dictionary:

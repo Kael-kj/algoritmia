@@ -229,3 +229,161 @@ func test_tipos_novos_no_limite_cabem_na_tela() -> void:
 		screen.close()
 		await wait_process_frames(1)
 	root.size = old_size
+
+
+# --- gestos na linha do ordenar (auditoria M5B-02) ------------------------
+
+## Ordenar com 12 linhas em 480×270, para a lista precisar rolar.
+func _long_order() -> OrderLinesWidget:
+	var lines := []
+	var order := []
+	for i in 12:
+		lines.append({"id": "l%d" % [i], "text": "linha(%d)" % [i]})
+		order.append("l%d" % [i])
+	screen.show_challenge("fx.ordem", {"type": "order_lines", "prompt": "P", "explanation": "E",
+		"hints": ["H"], "lines": lines, "answer": {"order": order}}, "order_lines")
+	await wait_process_frames(3)
+	return screen.widget as OrderLinesWidget
+
+
+func _press(row: Control, pos: Vector2, pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = pressed
+	ev.position = pos
+	row._gui_input(ev)
+
+
+func _motion(row: Control, pos: Vector2, rel: Vector2) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.position = pos
+	ev.relative = rel
+	ev.button_mask = MOUSE_BUTTON_MASK_LEFT
+	row._gui_input(ev)
+
+
+func _with_window(body: Callable) -> void:
+	var root := get_tree().root
+	var old_size := root.size
+	root.size = Vector2i(960, 540)
+	await wait_process_frames(2)
+	await body.call()
+	if get_viewport().gui_is_dragging():
+		get_viewport().gui_cancel_drag()
+	screen.close()
+	root.size = old_size
+
+
+func test_gesto_toque_seleciona() -> void:
+	await _with_window(func() -> void:
+		var w := await _long_order()
+		_press(w.rows[2], Vector2(200, 10), true)
+		_press(w.rows[2], Vector2(200, 10), false)
+		assert_eq(w.selected, 2, "toque sem mover = tocar"))
+
+
+func test_gesto_rapido_rola_e_nao_toca() -> void:
+	await _with_window(func() -> void:
+		var w := await _long_order()
+		var scroll := screen.body
+		assert_gt(scroll.get_v_scroll_bar().max_value, scroll.size.y, "a lista precisa rolar")
+		var row := w.rows[3]
+		var pos := Vector2(200, 10)
+		_press(row, pos, true)
+		for i in 30:  # dedo para cima: o conteúdo desce
+			pos.y -= 2
+			_motion(row, pos, Vector2(0, -2))
+		_press(row, pos, false)
+		assert_eq(w.selected, -1, "rolar não seleciona")
+		assert_false(get_viewport().gui_is_dragging(), "gesto rápido fora da alça não arrasta")
+		assert_gt(scroll.scroll_vertical, 40, "a área rolou"))
+
+
+func test_gesto_lento_rola_com_fracao() -> void:
+	# M5B-01: passos menores que 1 px (dedo lento no tablet) também rolam.
+	await _with_window(func() -> void:
+		var w := await _long_order()
+		var row := w.rows[3]
+		var pos := Vector2(200, 10)
+		_press(row, pos, true)
+		pos.y -= 8
+		_motion(row, pos, Vector2(0, -8))  # passa do limiar: vira rolagem
+		var start := screen.body.scroll_vertical
+		for i in 40:
+			pos.y -= 0.5
+			_motion(row, pos, Vector2(0, -0.5))
+		_press(row, pos, false)
+		assert_almost_eq(screen.body.scroll_vertical - start, 20, 1, "40 passos de 0,5 px = 20 px"))
+
+
+func test_gesto_pela_alca_arrasta_e_soltar_nao_toca() -> void:
+	await _with_window(func() -> void:
+		var w := await _long_order()
+		var row := w.rows[1]
+		_press(row, Vector2(8, 10), true)  # na alça
+		_motion(row, Vector2(8, 20), Vector2(0, 10))
+		assert_true(get_viewport().gui_is_dragging(), "alça + movimento = arrasto")
+		get_viewport().gui_cancel_drag()
+		await wait_process_frames(1)
+		# O soltar logo depois do arrasto não vira toque (M3-01).
+		_press(w.rows[4], Vector2(200, 10), true)
+		_press(w.rows[4], Vector2(200, 10), false)
+		assert_eq(w.selected, -1, "toque logo depois do arrasto é ignorado"))
+
+
+func test_gesto_segurar_arrasta_fora_da_alca() -> void:
+	await _with_window(func() -> void:
+		var w := await _long_order()
+		var row := w.rows[2]
+		_press(row, Vector2(200, 10), true)
+		row._press_msec -= OrderLinesWidget.HOLD_MSEC + 50  # segurou o dedo
+		_motion(row, Vector2(200, 20), Vector2(0, 10))
+		assert_true(get_viewport().gui_is_dragging(), "segurar + mover = arrasto"))
+
+
+func test_toque_no_banco_logo_depois_de_arrasto_e_ignorado() -> void:
+	await _open(BLANKS)
+	var w := screen.widget as FillBlanksWidget
+	w._drag_end_msec = Time.get_ticks_msec()  # um arrasto acabou de terminar
+	w.token_buttons["t3"].pressed.emit()
+	assert_eq(w.values, ["", ""], "o soltar do arrasto não coloca ficha")
+	assert_true(screen.dock_slot.get_child(0).get_node("HowTo").visible, "instrução visível (M5B-06)")
+
+
+## M5B-03: em achar o bug com 12 linhas, o dedo rola a área mesmo começando
+## sobre um botão, e o soltar não marca a linha.
+func test_rolar_sobre_botoes_e_soltar_nao_toca() -> void:
+	await _with_window(func() -> void:
+		var lines := []
+		for i in 12:
+			lines.append({"id": "l%d" % [i], "text": "x = %d" % [i]})
+		screen.show_challenge("fx.bug", {"type": "find_bug", "prompt": "P", "explanation": "E",
+			"hints": ["H"], "lines": lines, "answer": {"line": "l5"}}, "find_bug")
+		await wait_process_frames(3)
+		var w := screen.widget as FindBugWidget
+		var b: Button = w.line_buttons["l1"]
+		var pos := b.get_global_rect().get_center()
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		press.position = pos
+		screen._input(press)
+		for i in 40:  # dedo lento para cima
+			pos.y -= 0.75
+			var m := InputEventMouseMotion.new()
+			m.position = pos
+			m.relative = Vector2(0, -0.75)
+			m.button_mask = MOUSE_BUTTON_MASK_LEFT
+			screen._input(m)
+		var release := press.duplicate()
+		release.pressed = false
+		release.position = pos
+		screen._input(release)
+		assert_gt(screen.body.scroll_vertical, 15, "a área rolou")
+		b.pressed.emit()  # o Button emite pressed ao soltar: não pode valer
+		assert_false(b.has_meta("state") and b.get_meta("state") == "wrong", "soltar depois de rolar não marca a linha")
+		assert_false(screen.hint_button.visible, "nenhum erro contado")
+		await wait_process_frames(1)
+		OS.delay_msec(ChallengeWidget.AFTER_DRAG_MSEC + 20)
+		b.pressed.emit()
+		assert_eq(b.get_meta("state"), "wrong", "um toque normal depois vale"))

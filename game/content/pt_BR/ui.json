@@ -9,6 +9,6 @@
   "no_more_hints": "Essas são todas as minhas dicas. Você consegue!",
   "check": "Verificar",
   "choose_fix": "Achou! Agora, qual é o conserto?",
-  "blank_hint": "Lacuna: toque nela e depois numa ficha",
+  "blank_hint": "Toque numa lacuna e depois numa ficha, ou arraste a ficha até a lacuna.",
   "mentor": {"name": "Conselheiro Gabriel", "sprite": "mentor"}
 }

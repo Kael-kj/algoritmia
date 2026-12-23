@@ -23,6 +23,9 @@ Depois, a pedra diz que está em silêncio. Log: cada desafio `fechado (resolvid
 ## Verificações de teste (lição do M5A-R2)
 Mutações conferidas: tirar a rolagem até o conserto → `test_achar_o_bug_rola_ate_o_conserto` reprova; corpo sem rolagem → `test_tipos_novos_no_limite_cabem_na_tela` reprova.
 
+## Auditoria
+Ver `AUDIT_MODULE_5B.md`: 2 MÉDIOS e BAIXOS corrigidos (rolagem com dedo lento, testes de gesto, rolar sobre botões em qualquer tipo, regras novas do verificador, instrução das lacunas visível). GUT 131/131.
+
 ## Observações
 - A tela de desafio ficou genérica: `ChallengeWidget` (base), `ChallengeService.widget_of` escolhe o widget, Verificar e o espaço fixo do banco de fichas ficam na tela, `ChallengeService.check_step` confere a 1ª etapa do achar o bug.
 - `AnswerValidator` escolhe o validador pelo tipo (o servidor do 8b terá a mesma tabela).

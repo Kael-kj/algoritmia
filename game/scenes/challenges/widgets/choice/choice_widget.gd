@@ -46,7 +46,7 @@ func build_options(options: Array, p_shuffle: bool, p_font_size: int, font: Font
 
 
 func _on_pressed(id: String) -> void:
-	if locked:
+	if not tap_allowed():
 		return
 	var answer := {"option": id}
 	chosen.emit(answer)

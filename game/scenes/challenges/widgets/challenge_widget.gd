@@ -119,6 +119,23 @@ func _on_drag_end() -> void:
 	pass
 
 
+## O widget trata o próprio gesto de rolar (ordenar: a linha decide entre tocar,
+## rolar e arrastar). Os outros deixam a tela rolar a área (auditoria M5B-03).
+func handles_own_scroll() -> bool:
+	return false
+
+
+## A tela começou a rolar a área com o dedo: nenhum toque vale até soltar.
+func begin_scroll_gesture() -> void:
+	_dragging = true
+
+
+## Soltou depois de rolar: o soltar não vira toque (como depois de um arrasto).
+func end_scroll_gesture() -> void:
+	_dragging = false
+	_drag_end_msec = Time.get_ticks_msec()
+
+
 # --- Peças comuns --------------------------------------------------------
 
 ## Botão de toque (≥ BUTTON_HEIGHT) com o texto em [param font] (ou a fonte padrão).
