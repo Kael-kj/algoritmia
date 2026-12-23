@@ -417,5 +417,10 @@ func test_grande_demais() -> void:
 	wide.append(A)
 	assert_true(ProgramSim.too_big(wide), "61 blocos")
 	assert_true(ProgramSim.too_big([_se(FREE, [], wide)]), "conta o senão")
+	var deep_else: Array = [A]
+	for i in ProgramSim.MAX_DEPTH - 1:
+		deep_else = [_se(FREE, [], deep_else)]
+	assert_false(ProgramSim.too_big(deep_else), "4 níveis pelo senão: no limite")
+	assert_true(ProgramSim.too_big([_se(FREE, [], deep_else)]), "5 níveis pelo senão (M8B-08)")
 	assert_false(ProgramSim.too_big("andar"))
 	assert_false(ProgramSim.too_big([{"do": "voar"}]), "malformado não é grande demais")

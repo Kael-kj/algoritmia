@@ -25,8 +25,8 @@
 | 5c | Realce de sintaxe (pseudocódigo pt-BR) | Aprovado | 5a |
 | 7 | Save local + tela de título + menu de pausa | Aprovado | 3 |
 | 8a | Montar o programa: simulador, `andar`/`virar`/`pegar`/`repita`, avaliação por objetivo | Aprovado | 5a, 6 |
-| 8b | Montar o programa: `se/senão`, `enquanto`, variáveis, comparações, e/ou/não | Próximo | 8a |
-| 8c | Montar o programa: procedimentos e listas | — | 8b |
+| 8b | Montar o programa: `se/senão`, `enquanto`, variáveis, comparações, e/ou/não | Aprovado | 8a |
+| 8c | Montar o programa: procedimentos e listas | Próximo | 8b |
 | 9 | Duelos de lógica: energia, turnos, rivais com linha de visão, guardião, descanso, experiência e nível | — | 5b, 7 |
 | 10 | Mundo da jornada: vários mapas, eventos de história em JSON, Selos, conquistas, diário | — | 6, 7, 9 |
 | 11 | Currículo e verificador: matriz de conceitos, pré-requisitos, uma ideia nova por desafio, guia pedagógico | — | 4 |

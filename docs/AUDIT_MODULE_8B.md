@@ -143,3 +143,77 @@ O incidente da S9 foi tratado com o cuidado certo: há vigia de memória e o TES
 | Teste no iPhone | Não (é feito no site publicado) | **Sim** (usuário) |
 | CI verde depois do push | **Sim** | **Sim** |
 | M8B-03 a M8B-05, M8B-07 | Não | Não |
+
+---
+
+## Re-auditoria — 2026-12-23
+
+> Escopo:
+> - `git diff 8f5e8ba 3f0b653`, com os commits 50fc7c8 (M8B-01, M8B-03, M8B-07) e 3f0b653 (M8B-02);
+> - `RESULTS_MODULE_8B.md` §5.
+>
+> Método:
+> - leitura do diff inteiro e dos pontos ligados: `GameInput.handle_back`/`just_closed`, `ChallengeService.complete`, `SaveManager.save_game`, `check_program`;
+> - numa cópia (já apagada):
+>   - GUT completo: **318/318**;
+>   - **8 mutações próprias**, todas com o vigia de memória e um Godot por vez. Nenhuma mexe em limite de passos ou de laço.
+
+### Veredito da re-auditoria
+
+**APROVADO.**
+- M8B-01, M8B-02, M8B-03 e M8B-07 estão corrigidos e testados.
+- Não sobra MÉDIO nem acima.
+- Há um BAIXO novo (M8B-08), que não bloqueia.
+
+| Achado | Situação | Evidência |
+|---|---|---|
+| M8B-01 Voltar com o painel aberto | ✅ Corrigido | `handle_back()` no widget; `_on_back()` é usado pela tecla e pelo `back()`. O debounce de `BACK_DEBOUNCE_MSEC` engole o par tecla + aviso do sistema. O teste cobre as duas ordens e depois um Voltar novo, que fecha. R4 (sem debounce) e R5 (fecha o painel sem desfazer) reprovam |
+| M8B-02 Conclusão salva só no Continuar | ✅ Corrigido | Conectado ao `challenge_completed` (emitido depois de `mark_done`, então o save já leva `done.<id>`). Também em `PAUSED`/`FOCUS_OUT`/`WM_CLOSE_REQUEST`. A trava do M7-01 continua sem `allow_challenge`. R1, R2, R3 e R8 reprovam |
+| M8B-03 Grande demais com mensagem genérica | ✅ Corrigido | `too_big` usa as mesmas regras do `check_program` (profundidade começa em 1, limite > 4; tamanho conta corpo, então e senão); programa malformado continua genérico. R7 (`>=`) reprova |
+| M8B-07 Comentário do ChallengeService | ✅ Corrigido | — |
+| M8B-04, M8B-05 | Abertos (BAIXO) | Sem mudança, conforme combinado |
+| M8B-06 Reinstalar no tablet | ⏳ Pendente | O coordenador faz depois do veredito, avisando o usuário antes do `adb install` |
+
+### Mutações da re-auditoria
+
+| # | Mutação | Resultado |
+|---|---|---|
+| R1 | Tirar `FOCUS_OUT` da lista de notificações | reprova |
+| R2 | Conclusão chama `save_now()` sem `allow_challenge` | reprova |
+| R3 | `save_now` deixa de recusar com o diálogo aberto | reprova (2) |
+| R4 | `_on_back` sem o debounce | reprova |
+| R5 | `handle_back` chama `close_condition` (não desfaz) | reprova |
+| R6 | `_depth` ignora o `else` | **sobrevive** → M8B-08 |
+| R7 | `too_big` com `>=` em vez de `>` | reprova |
+| R8 | Desafio aberto nunca recusa (sem `allow_challenge`) | reprova |
+
+### Achado novo
+
+- **M8B-08 (BAIXO) — Nenhum teste cobre a profundidade pelo `senão`.**
+  - `test_grande_demais` testa a profundidade só com `enquanto` aninhado; o `senão` só aparece no teste de tamanho.
+  - Se `_depth` deixar de olhar o `else`, nenhum teste reprova, e um `se` aninhado 5 níveis pelo senão volta a mostrar a mensagem genérica. O código atual está certo.
+  - Sugestão: uma linha a mais no teste, com `_se(FREE, [], deep)` passando o limite.
+
+### Pontos pedidos
+
+**(1) Salvar em `APPLICATION_FOCUS_OUT`: aceitável. Recomendo manter.**
+- O teste do iPhone é feito **no site** (Web/Safari). No Web, a perda de foco é o aviso mais confiável de que o aluno trocou de aba ou de app. `PAUSED` no Web não é garantido em todas as versões, e o Safari no iOS pode descartar a aba sem aviso depois disso.
+- O custo é pequeno: um JSON de poucos KB, escrito em temp, conferido e renomeado (`SaveManager.save_game`). Um alt-tab no desktop é raro e barato.
+- As travas de `save_now` continuam valendo: passo, diálogo, transição e somente leitura.
+- Efeito colateral aceitável: cada save gira o `.bak`, então ele fica quase igual ao principal. Ele continua servindo para recuperar um principal corrompido, porque cada escrita é conferida antes do rename. Vale saber disso caso um dia o backup sirva para "voltar no tempo", o que ele não faz.
+
+**(2) `save_now(true)` com a tela de acerto aberta: não achei risco de estado inconsistente.**
+- `ChallengeService.complete` chama `GameState.mark_done` **antes** de emitir o sinal, então a flag já está no save.
+- O `_on_challenge_closed` não muda estado do mundo depois do acerto: só reativa controles e salva de novo. Por isso o save do acerto e o do fechamento são equivalentes. Nada fica "meio aplicado" ao recarregar: o aluno volta parado diante da pedra, com o desafio feito.
+- O save só guarda mapa, célula, direção, flags e tempo. Nenhum estado do widget vai para o arquivo, então o programa a meio, no `FOCUS_OUT` com o desafio aberto e sem acerto, só se perde, como antes.
+- O sinal está ligado a um nó (`World`), e o Godot desconecta sozinho quando o nó é liberado. Ao voltar ao título e começar de novo, não sobra conexão velha.
+- Um ponto de atenção para o futuro, não é achado: se algum módulo der um efeito **no fechamento** do desafio (abrir uma porta, entregar um item, mover o herói), esse efeito precisa ser derivado da flag `done.<id>` ou acontecer no sinal de conclusão. Senão, o save do acerto fica sem ele. Vale anotar no ARCHITECTURE.
+
+### O que bloqueia o quê (atualizado)
+
+| Pendência | Bloqueia publicar? | Bloqueia a tag `m-8b`? |
+|---|---|---|
+| CI verde depois do push | **Sim** | **Sim** |
+| Reinstalar a versão final no tablet (M8B-06), avisando antes | Não | **Sim** |
+| Teste no iPhone | Não (é feito no site publicado) | **Sim** (usuário) |
+| M8B-04, M8B-05, M8B-08 | Não | Não |
