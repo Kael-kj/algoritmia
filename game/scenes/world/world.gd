@@ -52,6 +52,8 @@ func _ready() -> void:
 	player.arrived.connect(_on_player_arrived)
 	dialogue_box.finished.connect(_on_dialogue_finished)
 	challenge_screen.closed.connect(_on_challenge_closed)
+	# M8B-02: a conclusão é salva na hora, sem esperar o Continuar.
+	ChallengeService.challenge_completed.connect(_on_challenge_completed)
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
@@ -183,6 +185,18 @@ func open_challenge(id: String) -> bool:
 	return true
 
 
+func _on_challenge_completed(_id: String, _answer: Dictionary) -> void:
+	save_now(true)
+
+
+## App em segundo plano ou janela fechando: salva, se o mundo está parado (M8B-02).
+## No celular, o app pode ser encerrado sem aviso depois disso.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
+		if is_node_ready():
+			save_now(true)  # com o save danificado (somente leitura), o SaveManager recusa
+
+
 func _on_challenge_closed(id: String, completed: bool) -> void:
 	_log("desafio %s fechado (%s)" % [id, "resolvido" if completed else "sem resolver"])
 	# Um quadro depois, pelo mesmo motivo do diálogo.
@@ -200,9 +214,12 @@ func _in_overlay() -> bool:
 # --- Save e menu (Módulo 7) -------------------------------------------------
 
 ## Salva agora, se o mundo está parado (sem transição, overlay ou passo). Devolve
-## se gravou.
-func save_now() -> bool:
-	if _busy or current == null or player.is_moving() or dialogue_box.is_open() or challenge_screen.is_open():
+## se gravou. [param allow_challenge]: aceita a tela de desafio aberta (o herói está
+## parado diante da pedra; usado na conclusão e ao ir para o segundo plano, M8B-02).
+func save_now(allow_challenge := false) -> bool:
+	if _busy or current == null or player.is_moving() or dialogue_box.is_open():
+		return false
+	if challenge_screen.is_open() and not allow_challenge:
 		return false
 	var data := SaveData.build(current.id, player.cell(), MovementMath.FACING_NAMES[player.facing],
 		GameState.flags(), GameState.play_seconds)

@@ -407,3 +407,70 @@ func test_z_aciona_botao() -> void:
 	z.physical_keycode = KEY_Z
 	z.pressed = true
 	assert_true(z.is_action("ui_accept"))
+
+
+# --- M8B-02: a conclusão não depende do Continuar ---------------------------------------------
+
+func test_acertar_salva_antes_de_fechar_o_desafio() -> void:
+	await _ready_world()
+	SaveManager.delete_save()
+	var id := "lg.tutorial.sequencia.001"
+	assert_true(world.open_challenge(id))
+	await wait_process_frames(2)
+	var c := ContentDB.get_challenge(id)
+	var answer: Dictionary = c["answer"].duplicate()
+	answer.erase("alternatives")
+	world.challenge_screen.choose(answer)
+	await wait_process_frames(1)
+	assert_true(world.challenge_screen.is_open(), "a tela de acerto continua aberta")
+	assert_true(SaveManager.has_save(), "já salvou, sem o Continuar")
+	assert_has(SaveManager.load_game()["flags"], "done." + id, "com a conclusão")
+	world.challenge_screen.close()
+
+
+func test_resposta_errada_nao_salva() -> void:
+	await _ready_world()
+	SaveManager.delete_save()
+	assert_true(world.open_challenge("lg.tutorial.sequencia.001"))
+	await wait_process_frames(2)
+	world.challenge_screen.choose({"option": "zzz"})
+	await wait_process_frames(1)
+	assert_false(SaveManager.has_save(), "errar não grava")
+	world.challenge_screen.close()
+
+
+func test_segundo_plano_salva() -> void:
+	await _ready_world()
+	await _place(Vector2i(5, 11), F.LEFT)
+	for what in [Node.NOTIFICATION_APPLICATION_PAUSED, Node.NOTIFICATION_APPLICATION_FOCUS_OUT, Node.NOTIFICATION_WM_CLOSE_REQUEST]:
+		SaveManager.delete_save()
+		GameState.set_flag("teste.m8b02.%d" % [what])
+		world.notification(what)
+		assert_true(SaveManager.has_save(), "app em segundo plano salva (%d)" % [what])
+		var data := SaveManager.load_game()
+		assert_eq(data["cell"], [5.0, 11.0], "no lugar do herói (o JSON lê como float)")
+		assert_has(data["flags"], "teste.m8b02.%d" % [what], "com o progresso do momento")
+
+
+func test_segundo_plano_nao_salva_no_passo_nem_no_dialogo() -> void:
+	await _ready_world()
+	await _place(Vector2i(5, 11), F.LEFT)
+	SaveManager.delete_save()
+	world.player.mover.update(0.01, Vector2i.LEFT)
+	assert_true(world.player.is_moving())
+	world.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	assert_false(SaveManager.has_save(), "no meio do passo não grava")
+	await wait_until(func() -> bool: return not world.player.is_moving(), 2)
+	await _place(Vector2i(16, 6), F.RIGHT)
+	SaveManager.delete_save()
+	assert_true(world.try_interact())
+	world.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	assert_false(SaveManager.has_save(), "com diálogo aberto não grava")
+
+
+func test_segundo_plano_somente_leitura_nao_grava() -> void:
+	await _ready_world()
+	SaveManager.delete_save()
+	SaveManager.read_only = true
+	world.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	assert_false(SaveManager.has_save(), "save danificado (somente leitura): nada é gravado")
