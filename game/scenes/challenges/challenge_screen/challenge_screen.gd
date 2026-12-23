@@ -100,6 +100,7 @@ func show_challenge(id: String, c: Dictionary) -> void:
 	middle.columns = 2 if _fits_beside(code) else 1
 	widget.setup(c["options"], shuffle, FONT_SIZE, _mono if c["type"] == "predict_output" else null)
 	message_panel.visible = false
+	message_scroll.custom_minimum_size.y = BAR_HEIGHT  # volta ao tamanho mínimo (M5A-S2)
 	hint_button.visible = false
 	hint_button.disabled = false
 	continue_button.visible = false

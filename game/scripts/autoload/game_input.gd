@@ -17,6 +17,9 @@ const BACK_HANDLERS := "back_handlers"
 ## O Android manda o Voltar como tecla (ui_cancel) e como aviso; o segundo, logo
 ## depois de um overlay fechar, não pode sair do jogo.
 const BACK_DEBOUNCE_MSEC := 400
+## Como o Voltar sai do jogo; os testes trocam por um contador (um quit() no meio
+## do GUT encerra os testes sem resumo; auditoria M5A-S1).
+var quit_game: Callable = func() -> void: get_tree().quit()
 
 ## Joystick de toque ativo (o HUD registra aqui); pode ser nulo.
 var touch_joystick: TouchJoystick = null
@@ -52,5 +55,5 @@ func handle_back() -> bool:
 			return true
 		if node.just_closed():
 			return true
-	get_tree().quit()
+	quit_game.call()
 	return false

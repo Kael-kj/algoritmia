@@ -255,3 +255,88 @@ O M5A-R2 deve ser corrigido junto, para o teste proteger o que diz proteger, mas
 | M5A-04 (BAIXO) | Botões com 41 px (≈ 48,6 pt com as barras do Safari; ≈ 59 pt sem) | medir no iPhone |
 
 GUT 105/105; build completo OK; `OFL.txt` no `index.pck`.
+
+## Segunda re-auditoria (2026-12-22)
+
+> Auditor: Agente 3 (QA) · Escopo: `git diff 55a6ecd..f9a663a` (commit `f9a663a`).
+> Método:
+> - leitura integral do diff;
+> - `tools/build-game.ps1 -SkipAndroid -SkipWeb`: verificador OK, **GUT 105/105 (695 asserts)**, `BUILD_GAME_OK`;
+> - numa **cópia** no scratchpad (já apagada):
+>   - capturas com `shot_challenge` em 1280×720 com o conteúdo real;
+>   - medição de `_fit_message`;
+>   - tela reaberta depois de uma mensagem longa;
+>   - um teste que chama `GameInput.handle_back()` sem nada aberto, rodado pelo `tools/ci-gut.sh`.
+>
+> Somente leitura; só esta seção foi acrescentada.
+
+### Veredito final
+
+**APROVADO COM RESSALVAS.**
+
+R1, R2, R3 e R5 estão corrigidos. O R4 funciona no jogo, mas o modo como os testes o exercitam criou **um risco novo no CI** (M5A-S1, MÉDIO): se o `quit()` for chamado durante o GUT, a execução termina com **código 0** e a suíte sai **verde, mesmo com teste reprovado e o resto dos testes sem rodar**. Hoje isso não acontece (105/105 rodam), mas basta uma regressão no `_examine()`. Os outros pontos novos são BAIXOS.
+
+- **Publicar (deploy da 0.5.0): liberado.** Nada pendente afeta o jogador. O site pode ir para o teste no iPhone (`?fps=1`).
+- **Tag `m-5a`: ainda bloqueada por:**
+  1. teste no iPhone: critérios 2 e 3, FPS, botões de 41 px medidos **no Safari com as barras**, arrastar sobre as opções;
+  2. **M5A-S1** (integridade do CI; correção pequena);
+  3. CI verde depois do push.
+
+### Status
+
+| Achado | Status | Evidência |
+|---|---|---|
+| M5A-R1 (MÉDIO) | ✅ **Corrigido** | Captura em 1280×720 (480×270), conteúdo real: a dica "Variáveis são trocadas pelo seu valor quando o código roda." aparece **inteira** (2 linhas + nome), com Dica e Sair. A explicação do 1º desafio (2 linhas) também cabe. `test_mensagem_de_duas_linhas_nao_corta` |
+| M5A-R2 (MÉDIO) | ✅ **Corrigido** | O teste fixa a janela em 960×540 e **confere** a área visível de 270 px antes de medir. Isso responde ao ponto "testes que dependem do tamanho da janela": o teste falha alto se a premissa não valer. O tamanho anterior é restaurado no fim. As mutações relatadas pelo Desenvolvedor (teto 46, corpo sem rolagem, sem a regra) batem com a lógica dos testes |
+| M5A-R3 (BAIXO) | ✅ **Corrigido** | `fill_blanks` válido: sem o `start_challenge` dá `[]`; com ele dá exatamente `["missing_challenge"]`. Sem a regra nova, o 2º assert reprova |
+| M5A-R4 (BAIXO) | ✅ no jogo, com ressalvas (M5A-S1, M5A-S3) | `GameInput.handle_back()`: overlay aberto → fecha; fechado há < 400 ms → ignora; nenhum → `quit()`. A ordem tecla→aviso e a ordem aviso→tecla funcionam: no 2º caso, a tecla chega com a tela fechada e o `_input` ignora. **Web/desktop:** o Godot só manda `NOTIFICATION_WM_GO_BACK_REQUEST` no Android. No navegador e no PC, o Esc só fecha a tela (`_input`), e nada chama `quit()`. O debounce não tem efeito colateral ali |
+| M5A-R5 (BAIXO) | ✅ | 0 ocorrências de mojibake em `challenge_screen.gd` |
+| M5A-R6 | ✅ tablet (relato) · ⏳ iPhone | Arrastar sobre as opções não marca nenhuma (tablet) |
+| M5A-04 | ⏳ iPhone | 41 px: 41 × 320/270 ≈ 48,6 pt com as barras. Medir |
+| Custo de `_fit_message` | ✅ Desprezível | 10 000 chamadas em 3,1 ms (≈ 0,3 µs cada); só roda com a tela e a mensagem visíveis; só mexe no layout quando a altura muda |
+
+### Achados novos
+
+#### M5A-S1 (MÉDIO) — `quit()` dentro do GUT deixa o CI verde com teste reprovado
+- **Onde:** `game_input.gd`, `handle_back()` chama `get_tree().quit()` quando não há overlay aberto. `test_voltar_fecha_o_desafio` e `test_voltar_duplicado_nao_sai_do_jogo` chamam a função real. `tools/ci-gut.sh` só confere o código de saída e os padrões de erro de script.
+- **Evidência:** na cópia, criei `tests/unit/test_aa_quit.gd` com `GameInput.handle_back()` seguido de `assert_true(false)`:
+  ```
+  $ bash tools/ci-gut.sh "$GODOT" ; echo $?
+  ... res://tests/unit/test_aa_quit.gd
+  ... res://tests/unit/test_challenge_service.gd
+  0
+  ```
+  O GUT para no meio, sem resumo, e o script devolve **0**. O teste reprovado e todos os seguintes não contam.
+- **Quando acontece:** se `_examine()` deixar de abrir a tela, por exemplo por uma regressão no diálogo ou no conteúdo, `test_voltar_fecha_o_desafio` chama `quit()` e o CI fica verde em vez de vermelho. Em `test_voltar_duplicado...`, o mesmo vale se passar mais de 400 ms entre `close()` e `handle_back()` (hoje é o mesmo quadro).
+- **Correção (as duas):**
+  1. tornar a saída injetável, por exemplo `GameInput.quit_action: Callable = func(): get_tree().quit()`, e trocá-la nos testes por uma função que só registra a chamada; acrescentar o caso "nenhum overlay → pede para sair";
+  2. defesa em profundidade: `ci-gut.sh` e o passo GUT do `build-game.ps1` passam a exigir a linha de resumo do GUT (ex.: `All tests passed`), para pegar qualquer saída antecipada.
+
+#### M5A-S2 (BAIXO) — A barra não volta ao tamanho mínimo ao abrir o próximo desafio
+- **Onde:** `show_challenge` esconde a mensagem, mas não zera `message_scroll.custom_minimum_size.y`, e `_process` só ajusta com a mensagem visível.
+- **Evidência:** depois de uma mensagem longa (barra com 79 px), reabrir outro desafio mostra a barra com **79 px vazia**. Na cópia: `BAR ao reabrir (sem mensagem): 79.0`, em vez de 46. O corpo perde ~33 px.
+- **Correção:** `message_scroll.custom_minimum_size.y = BAR_HEIGHT` em `show_challenge`.
+
+#### M5A-S3 (BAIXO) — Voltar no mundo ou no diálogo sai do jogo e perde o progresso
+- A caixa de diálogo não está no grupo `back_handlers`, então um Voltar no meio da conversa **fecha o app**. O mesmo acontece no mundo, que é o comportamento padrão do Android e da versão `c945610`.
+- Até o save do Módulo 7, sair perde tudo o que está em memória: chave, portas e desafios concluídos.
+- Sugestão: o diálogo entra no grupo (Voltar = pular/fechar a conversa), e no mundo um "Sair do jogo?" ou dois toques. Pode ficar para o Módulo 7/13, mas vale registrar.
+
+### O que bloqueia o quê (após a segunda re-auditoria)
+
+| Pendência | Bloqueia publicar? | Bloqueia a tag `m-5a`? |
+|---|---|---|
+| Teste no iPhone (critérios 2 e 3, FPS, 41 px no Safari com as barras, arrastar sobre as opções) | Não (é feito no site publicado) | **Sim** |
+| M5A-S1 `quit()` no GUT → CI verde falso | Não | **Sim** (correção pequena; protege o CI) |
+| CI verde depois do push | **Sim** | **Sim** |
+| M5A-S2, M5A-S3 | Não | Não |
+| M5A-07, M5A-08 | Não | Não (Módulos 7/8b) |
+
+## Correções da segunda re-auditoria (Agente 2, 2026-12-22)
+| Achado | Correção | Verificação |
+|---|---|---|
+| M5A-S1 (MÉDIO) | `GameInput.quit_game` (Callable) substituível; os testes de Voltar trocam por um contador. `ci-godot.sh` ganhou `REQUIRE_PATTERN`; `ci-gut.sh` e `build-game.ps1` exigem a linha `Passing Tests N` | `ci-gut.sh` normal: exit 0 (107 testes). Com um teste temporário que chama `get_tree().quit()`: **exit 1** ("saída sem a linha esperada"). `test_voltar_sem_overlay_sai_do_jogo` confere que o quit é chamado uma vez |
+| M5A-S2 (BAIXO) | `show_challenge` volta a barra ao mínimo | `test_barra_volta_ao_minimo_ao_abrir_outro` |
+| M5A-S3 (BAIXO) | **Aceito**: Voltar no diálogo e no mundo sai do app (padrão do Android e comportamento do M3). A perda do progresso em memória acaba com o save do Módulo 7; um "Sair do jogo?" pode entrar no M13 (pendência registrada) | — |
+
+GUT 107/107; build completo OK.

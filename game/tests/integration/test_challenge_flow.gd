@@ -8,9 +8,14 @@ const SECOND := "py.tutorial.print.001"
 
 var world
 var screen: ChallengeScreen
+var quits := 0
+var _old_quit: Callable
 
 
 func before_each() -> void:
+	quits = 0
+	_old_quit = GameInput.quit_game
+	GameInput.quit_game = func() -> void: quits += 1
 	GameState.reset()
 	world = WORLD.instantiate()
 	add_child_autofree(world)
@@ -19,6 +24,10 @@ func before_each() -> void:
 	await wait_for_signal(EventBus.map_loaded, 3)
 	screen = world.challenge_screen
 	screen.shuffle = false
+
+
+func after_each() -> void:
+	GameInput.quit_game = _old_quit
 
 
 func _stone() -> Prop:
@@ -209,4 +218,22 @@ func test_voltar_fecha_o_desafio() -> void:
 func test_voltar_duplicado_nao_sai_do_jogo() -> void:
 	await _examine()
 	screen.close()  # como o ui_cancel da tecla Voltar
-	assert_true(GameInput.handle_back(), "o aviso logo depois é ignorado (não chama quit)")
+	assert_true(GameInput.handle_back(), "o aviso logo depois é ignorado")
+	assert_eq(quits, 0, "não sai do jogo")
+
+
+func test_voltar_sem_overlay_sai_do_jogo() -> void:
+	assert_false(screen.is_open())
+	assert_false(GameInput.handle_back(), "nada aberto")
+	assert_eq(quits, 1, "sai do jogo, como antes")
+
+
+## M5A-S2: depois de uma mensagem longa, o próximo desafio abre com a barra mínima.
+func test_barra_volta_ao_minimo_ao_abrir_outro() -> void:
+	screen.show_challenge(SECOND, ContentDB.get_challenge(SECOND))
+	screen._show_message(null, "", "E ".repeat(ContentLinter.MAX_EXPLANATION / 2))
+	await wait_process_frames(3)
+	assert_gt(screen.message_scroll.custom_minimum_size.y, float(ChallengeScreen.BAR_HEIGHT))
+	screen.show_challenge(FIRST, ContentDB.get_challenge(FIRST))
+	assert_eq(screen.message_scroll.custom_minimum_size.y, float(ChallengeScreen.BAR_HEIGHT))
+	screen.close()

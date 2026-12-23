@@ -18,3 +18,9 @@ if grep -En "$pattern" "$log"; then
   echo "::error::Godot imprimiu erros (acima)"
   exit 1
 fi
+# REQUIRE_PATTERN (opcional): a saída precisa ter esta linha (ex.: o resumo do GUT;
+# um quit() no meio dos testes sai com 0 sem resumo, auditoria M5A-S1).
+if [ -n "${REQUIRE_PATTERN:-}" ] && ! grep -Eq "$REQUIRE_PATTERN" "$log"; then
+  echo "::error::saída sem a linha esperada ($REQUIRE_PATTERN): a execução terminou antes do fim"
+  exit 1
+fi

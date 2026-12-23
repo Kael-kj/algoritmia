@@ -51,6 +51,8 @@ Invoke-Step 'Verificador de conteudo' @('--headless', '--path', $Project, 'res:/
 if (-not $SkipTests) {
     $out = Invoke-Step 'Testes GUT' @('--headless', '--path', $Project, '-s', 'res://addons/gut/gut_cmdln.gd', '-gconfig=res://.gutconfig.json') $GutFailPattern
     $out | Where-Object { "$_" -match 'passed|Tests\s+\d|Asserts' } | ForEach-Object { Write-Host "  $_" }
+    # Sem o resumo, os testes pararam no meio (ex.: quit() num teste; auditoria M5A-S1).
+    if (-not ($out | Where-Object { "$_" -match '^\s*Passing Tests\s+\d+' })) { throw 'Testes GUT falhou: sem a linha de resumo (execucao interrompida).' }
 }
 if (-not $SkipAndroid) {
     Invoke-Step 'Export Android (debug)' @('--headless', '--path', $Project, '--export-debug', 'Android', (Join-Path $Build 'algoritmia-debug.apk')) | Out-Null
