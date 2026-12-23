@@ -203,3 +203,62 @@ Teste: porta com tile livre atrás (mapa de fixture), segurando a direção; no 
 | M6-08 | Aceito (informativo) | — |
 
 GUT 161/161; build completo OK.
+
+## Re-auditoria (2026-12-23)
+
+> Escopo: `git diff 8eb6d9e..9de0d32`, com o código em `ec7e738` (os commits seguintes só mexem em `docs/`).
+>
+> Método:
+> - leitura de `grid_mover.gd`, `world.gd`, `touch_controls.gd`, dos testes novos e da tabela "Correções";
+> - GUT numa cópia no scratchpad (já apagada): **161/161 (1036 asserts)**;
+> - 2 experimentos no mundo real, com a janela em 960×540;
+> - 2 mutações próprias.
+>
+> Somente leitura; só esta seção foi acrescentada.
+
+| Achado | Situação | Evidência |
+|---|---|---|
+| M6-01 | ✅ Corrigido | Ver o detalhamento abaixo da tabela |
+| M6-02 | ✅ | A conta é feita em pontos com `PT_PER_PX_WORST = 1,30`: 54,6 e 62,4 pt. O comentário está corrigido |
+| M6-03 | ✅ | `test_andando_o_a_nao_age` e `test_esbarrao_termina_ao_soltar` |
+| M6-04 | ✅ | `test_toque_pela_janela_de_verdade`: `Input.parse_input_event` com a janela em 960×540, nas fases tocar, deslizar e soltar |
+| M6-05 | ✅ | `release_all()` em `APPLICATION_FOCUS_OUT`, `WM_WINDOW_FOCUS_OUT` e `APPLICATION_PAUSED`. Testado com a notificação |
+| M6-06, M6-08 | Aceitos | — |
+| M6-07 | ✅ | O B aparece só como correr no ROADMAP, no REQUIREMENTS e no PLAN_REVISION_3. O comentário de `_load_map` está atualizado |
+
+**Detalhamento do M6-01:**
+- **Experimento R1.** Repeti o E1c, com o tile atrás da porta liberado só no teste.
+  - No `door_entered`: `cell=(14,4)`, `target=(14,4)`, estado `IDLE`, posição no centro da porta.
+  - Nos 10 quadros seguintes do fade, o herói não sai do lugar.
+- **Experimento R2, mapa inválido.** A porta aponta para `nao_existe` e o tile de trás está livre.
+  - O herói para na porta e o mapa falha uma única vez (1 disparo); os controles voltam e `_busy` fica falso.
+  - Ficar em cima da porta **não** a dispara de novo.
+  - Com a direção ainda segurada, ele segue andando depois que os controles voltam. Isso acontece porque `_wait_release` é zerado nos quadros em que os controles estão desligados. É coerente: o herói não fica preso.
+  - Sair e voltar a pisar dispara de novo, como o comentário promete.
+- **Mutações próprias:**
+  - "o mundo não liga o `stops_at`" → reprova em `test_porta_para_o_passo`;
+  - "ignorar `_wait_release`" → reprova em `test_para_no_tile_de_parada_mesmo_segurando`.
+
+### Observações (BAIXO, sem bloquear)
+- **M6-R1 — O teste de integração da porta só confere o `Callable`.**
+  - `test_porta_para_o_passo` não anda de fato até a porta com a direção segurada. O R1 da auditoria fez isso e confirmou o comportamento.
+  - Se alguém trocar a ordem `arrived`/`stops_at` no `Player`, só o teste unitário segura.
+  - Sugestão: quando houver um mapa de fixture com porta em campo aberto (Módulo 7), acrescentar o R1 como teste.
+- **M6-R2 — Parado numa porta com a direção segurada, o herói também não vira.**
+  - `_wait_release` devolve sem eventos para qualquer direção diferente de ZERO.
+  - Na prática não aparece: a transição desliga os controles e zera a espera.
+
+### Veredito final
+**APROVADO.**
+- Todos os achados que bloqueavam estão corrigidos e verificados.
+- O CI está verde (run 51379442623), segundo o coordenador.
+- Publicar: já feito com a autorização do usuário (deploy 51379761103).
+
+### Status
+
+| Pendência | Bloqueia a tag `m-6`? |
+|---|---|
+| Teste no iPhone: dois dedos (D-pad + A e D-pad + B), alvos no Safari com as barras, FPS | **Sim** (usuário) |
+| M6-01 | Não (resolvido) |
+| CI | Não (verde) |
+| M6-R1, M6-R2 | Não |
