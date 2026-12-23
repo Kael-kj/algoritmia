@@ -190,3 +190,21 @@ func test_casa_abre_depois_da_chave_e_entra_andando() -> void:
 	await wait_for_signal(EventBus.map_loaded, 3)
 	Input.action_release("move_up")
 	assert_eq(world.current.id, "house", "pisou na porta e entrou")
+
+
+func test_andando_o_a_nao_age() -> void:
+	# M6-03: no meio de um passo, o A não conversa (o tile da frente ainda vai mudar).
+	await _place(Vector2i(15, 6), F.RIGHT)
+	world.player.mover.update(0.01, Vector2i.RIGHT)  # começa o passo até (16, 6)
+	assert_true(world.player.is_moving())
+	world.player.mover.cell = Vector2i(16, 6)  # como se a frente já fosse o Gabriel
+	assert_false(world.try_interact(), "andando não interage")
+	world.player.mover.reset(Vector2i(16, 6), Vector2i.RIGHT)
+	assert_true(world.try_interact(), "parado interage")
+	await _talk_to_end()
+
+
+func test_porta_para_o_passo() -> void:
+	# M6-01: o mundo marca os tiles de porta como parada do GridMover.
+	assert_true(world.player.mover.stops_at.call(Vector2i(14, 4)), "porta da casa")
+	assert_false(world.player.mover.stops_at.call(Vector2i(14, 5)))

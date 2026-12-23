@@ -95,6 +95,46 @@ func test_esconder_solta_tudo() -> void:
 
 
 func test_botoes_tem_pelo_menos_48_pt() -> void:
-	# 42 px lógicos ≈ 48 pt no iPhone (medido no 5a: 41 px no limite, M5A-04).
-	assert_gte(TouchControls.ARM, 42.0)
-	assert_gte(TouchControls.BUTTON_RADIUS * 2.0, 42.0)
+	# M6-02: na escala do pior caso medido no Safari (M5A-04), em pontos.
+	assert_gte(TouchControls.ARM * TouchControls.PT_PER_PX_WORST, 48.0, "braço da cruz")
+	assert_gte(TouchControls.BUTTON_RADIUS * 2.0 * TouchControls.PT_PER_PX_WORST, 48.0, "A e B")
+
+
+func test_perder_o_foco_solta_a_cruz() -> void:
+	_touch(0, tc.dpad_center() + Vector2(0, TouchControls.ARM), true)
+	assert_eq(tc.direction, Vector2i.DOWN)
+	tc.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_eq(tc.direction, Vector2i.ZERO, "app em segundo plano solta o dedo")
+
+
+## M6-04: pelo caminho real (janela 960×540 → 480×270 lógicos, stretch
+## canvas_items), não chamando _input direto.
+func test_toque_pela_janela_de_verdade() -> void:
+	var root := get_tree().root
+	var old_size := root.size
+	root.size = Vector2i(960, 540)
+	await wait_process_frames(2)
+	tc.size = Vector2(480, 270)
+	var scale := 2.0
+	var start := tc.dpad_center() + Vector2(-TouchControls.ARM, 0)
+	var down := InputEventScreenTouch.new()
+	down.index = 0
+	down.pressed = true
+	down.position = start * scale
+	Input.parse_input_event(down)
+	await wait_process_frames(1)
+	assert_eq(tc.direction, Vector2i.LEFT, "coordenadas da janela chegam certas")
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = (tc.dpad_center() + Vector2(0, -TouchControls.ARM)) * scale
+	Input.parse_input_event(drag)
+	await wait_process_frames(1)
+	assert_eq(tc.direction, Vector2i.UP, "deslizar")
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.pressed = false
+	up.position = drag.position
+	Input.parse_input_event(up)
+	await wait_process_frames(1)
+	assert_eq(tc.direction, Vector2i.ZERO, "soltar")
+	root.size = old_size

@@ -31,8 +31,13 @@ var progress := 0.0
 var running := false
 ## func(cell: Vector2i) -> bool: o tile está livre para pisar?
 var is_free: Callable = func(_c: Vector2i) -> bool: return true
+## func(cell: Vector2i) -> bool: ao chegar nesse tile, para (não emenda o próximo
+## passo), por exemplo numa porta: o mundo troca de mapa (auditoria M6-01).
+var stops_at: Callable = func(_c: Vector2i) -> bool: return false
 
 var _timer := 0.0
+## Parou num tile de parada: só volta a andar depois de soltar a direção.
+var _wait_release := false
 var _step_time := STEP_TIME
 
 
@@ -48,6 +53,7 @@ func reset(at: Vector2i, look := Vector2i.DOWN) -> void:
 	state = State.IDLE
 	progress = 0.0
 	_timer = 0.0
+	_wait_release = false
 
 
 func is_moving() -> bool:
@@ -61,6 +67,10 @@ func update(delta: float, dir: Vector2i, run := false) -> Array[String]:
 	if not dir in DIRECTIONS:
 		dir = Vector2i.ZERO
 	var events: Array[String] = []
+	if _wait_release:
+		if dir != Vector2i.ZERO:
+			return events
+		_wait_release = false
 	match state:
 		State.IDLE:
 			_from_idle(dir, run, delta, events)  # o passo já usa o tempo deste quadro
@@ -91,7 +101,9 @@ func update(delta: float, dir: Vector2i, run := false) -> Array[String]:
 				events.append("arrived")
 				# Segurando, o próximo passo emenda sem pausa (inclusive virando:
 				# andando, a troca de direção não espera TURN_TIME).
-				if dir != Vector2i.ZERO:
+				if stops_at.call(cell):
+					_wait_release = dir != Vector2i.ZERO
+				elif dir != Vector2i.ZERO:
 					# Na curva, este quadro termina no centro do tile (sem cortar a quina).
 					if dir != facing:
 						leftover = 0.0

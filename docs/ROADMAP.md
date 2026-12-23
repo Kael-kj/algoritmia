@@ -216,7 +216,7 @@ Os critérios detalhados saem no `PLAN_MODULE_<id>.md` de cada módulo, aprovado
 ### Módulo 6 — Movimento em grade + D-pad
 - Grade de 16 px e 4 direções, sem diagonal; um tile por passo, com animação.
 - Toque rápido vira sem andar; segurar anda sem parar; vale a última direção pressionada.
-- D-pad virtual + botões A (interagir) e B (voltar; segurar = correr). Teclado: setas/WASD, Z/Enter e X/Esc.
+- D-pad virtual + botões A (interagir) e B (segurar = correr). Teclado: setas/WASD, A = Z/Enter/Espaço/E, B = X/Backspace. Esc e o Voltar do Android fecham diálogos e desafios (os controles de toque somem neles).
 - **Critérios:**
   1. Testes da fila de direções e do passo.
   2. Nunca para fora da grade.

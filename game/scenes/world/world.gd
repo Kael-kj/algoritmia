@@ -38,6 +38,7 @@ func _ready() -> void:
 	GameState.flag_changed.connect(func(_f: String, _v: bool) -> void: _refresh_locks())
 	get_viewport().size_changed.connect(_update_camera_limits)
 	player.mover.is_free = is_free
+	player.mover.stops_at = func(c: Vector2i) -> bool: return not _door_data_at(c).is_empty()
 	player.arrived.connect(_on_player_arrived)
 	dialogue_box.finished.connect(_on_dialogue_finished)
 	challenge_screen.closed.connect(_on_challenge_closed)
@@ -170,8 +171,8 @@ func _load_map(map_id: String, spawn: String) -> void:
 			data = MapData.invalid("diálogos de %s: %s" % [map_id, dlg.error])
 	if not data.error.is_empty():
 		push_error("Mapa inválido: " + data.error)
-		# Fica no mapa atual (o jogador está em cima da porta, que só dispara de novo
-		# quando ele sair e voltar a pisar nela).
+		# Fica no mapa atual, parado em cima da porta (o passo para nela, M6-01);
+		# ela só dispara de novo quando ele sair e voltar a pisar.
 		await _fade_to(0.0)
 		player.controls_enabled = true
 		hud.set_controls_visible(true)

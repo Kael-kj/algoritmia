@@ -8,7 +8,9 @@ extends Control
 ## - A: manda a ação "interact" (igual a Z/Enter no teclado).
 ## - B: segurado = correr.
 
-## Braço da cruz (px lógicos): 42 px ≈ 48 pt no iPhone (medido no 5a, M5A-04).
+## Braço da cruz (px lógicos). No pior caso medido no Safari do iPhone (M5A-04),
+## 1 px lógico ≈ 1,30 pt: 42 px ≈ 55 pt e o botão de 48 px ≈ 62 pt (mínimo 48 pt).
+const PT_PER_PX_WORST := 1.30
 const ARM := 42.0
 const BUTTON_RADIUS := 24.0
 const MARGIN := 10.0
@@ -53,6 +55,10 @@ func release_all() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		release_all()
+	# App em segundo plano ou janela sem foco: o toque pode nunca terminar (M6-05).
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT,
+			NOTIFICATION_APPLICATION_PAUSED]:
 		release_all()
 
 

@@ -88,7 +88,7 @@ Cada Selo tem cerca de 8 a 12 desafios, entre a rota, a cidade, os rivais e o gu
 - Grade de 16 px; 4 direções; um passo por tile, com animação.
 - Toque rápido: o herói vira sem andar. Segurar: ele anda continuamente.
 - Na troca de direção, vale a última tecla pressionada. Nunca anda na diagonal.
-- **D-pad virtual** de 4 botões no lugar do joystick, com botões **A** (interagir) e **B** (voltar, e correr segurando). Teclado: setas/WASD, Z/Enter e X/Esc.
+- **D-pad virtual** de 4 botões no lugar do joystick, com botões **A** (interagir) e **B** (correr segurando). Teclado: setas/WASD, Z/Enter e X/Backspace; Esc e o Voltar do Android fecham diálogos e desafios (ajustado no Módulo 6, M6-07).
 - Colisão por tile; NPCs também ocupam tiles.
 
 ### 5.2 Duelos de lógica

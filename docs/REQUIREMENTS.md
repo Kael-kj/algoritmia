@@ -8,7 +8,7 @@
 | ID | Requisito | Fase | Prio |
 |---|---|---|---|
 | RF-01 | Mover o personagem em mapa 2D visto de cima, **em grade de 16 px e só nas 4 direções** (sem diagonal), um tile por passo; toque rápido vira sem andar; colisão por tile. | MVP | A |
-| RF-02 | **D-pad virtual** com botões A (interagir) e B (voltar; segurar = correr); teclado setas/WASD, Z/Enter, X/Esc no desktop. | MVP | A |
+| RF-02 | **D-pad virtual** com botões A (interagir) e B (segurar = correr); teclado setas/WASD, A = Z/Enter/Espaço/E, B = X/Backspace; Esc/Voltar fecham diálogos e desafios. | MVP | A |
 | RF-03 | Botão "Interagir" perto de NPC/objeto. | MVP | A |
 | RF-04 | Transição entre mapas (vila ⇄ região ⇄ dungeon). | MVP | A |
 | RF-05 | Barreiras que se abrem ao concluir desafios (flags). | MVP | A |

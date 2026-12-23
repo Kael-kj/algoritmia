@@ -122,3 +122,30 @@ func test_fuzz_nunca_para_fora_do_tile_nem_anda_na_diagonal() -> void:
 			bad += 1  # entrou numa parede
 		last = p
 	assert_eq(bad, 0)
+
+
+func test_para_no_tile_de_parada_mesmo_segurando() -> void:
+	# M6-01: chegar numa porta segurando a direção não emenda o passo seguinte.
+	var m := _mover()
+	m.stops_at = func(c: Vector2i) -> bool: return c == Vector2i(5, 7)
+	var ev := _hold(m, Vector2i.DOWN, GridMover.STEP_TIME * 2 + DT / 2)
+	assert_eq(m.cell, Vector2i(5, 7))
+	assert_false(m.is_moving(), "parou na porta")
+	assert_eq(m.pixel_position(T), MapData.cell_center(Vector2i(5, 7)))
+	assert_eq(ev.count("arrived"), 2)
+	_hold(m, Vector2i.DOWN, 1.0)
+	assert_eq(m.cell, Vector2i(5, 7), "segurando não sai da porta")
+	_hold(m, Vector2i.ZERO, DT)
+	_hold(m, Vector2i.DOWN, GridMover.STEP_TIME + DT / 2)
+	assert_eq(m.cell, Vector2i(5, 8), "soltou e apertou de novo: anda")
+
+
+func test_esbarrao_termina_ao_soltar() -> void:
+	var m := _mover(false)
+	m.update(DT, Vector2i.DOWN)
+	assert_eq(m.state, GridMover.State.BUMPING)
+	m.update(DT, Vector2i.ZERO)
+	assert_eq(m.state, GridMover.State.IDLE, "soltar encerra o esbarrão na hora")
+	m.update(DT, Vector2i.DOWN)
+	m.update(DT, Vector2i.LEFT)
+	assert_eq(m.facing, Vector2i.LEFT, "trocar de direção encerra o esbarrão e vira")
