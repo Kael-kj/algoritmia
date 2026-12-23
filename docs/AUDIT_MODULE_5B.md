@@ -221,3 +221,53 @@ A correção do M5B-03 trouxe **uma regressão** (M5B-R1, MÉDIO): **arrastar a 
 | M5B-R4 (BAIXO) | CONTENT_GUIDE cita as fichas de até 24 caracteres e a regra de pelo menos uma ordem errada | — |
 
 GUT 132/132; build completo OK. Conteúdo temporário não commitado.
+
+## Segunda re-auditoria (2026-12-23)
+
+> Auditor: Agente 3 (QA) · Escopo: `git diff dc78a56..9d75d00` (commit `9d75d00`).
+> Método:
+> - leitura do diff;
+> - `tools/build-game.ps1 -SkipAndroid -SkipWeb`: verificador OK, **GUT 132/132 (957 asserts)**, `BUILD_GAME_OK`;
+> - numa **cópia** no scratchpad (já apagada): arrasto do puxador da barra por `push_input` e por `Input.parse_input_event`, com e sem a correção, e gesto de dedo sobre botões depois da mudança.
+>
+> Somente leitura; só esta seção foi acrescentada.
+
+### Veredito final
+
+**APROVADO COM RESSALVAS.** M5B-R1 e M5B-R4 estão corrigidos. A correção do M5B-R2 não quebra o arrasto de fichas, a `Row` nem os botões. Resta só uma melhoria no teste do M5B-R1 (BAIXO), que não bloqueia.
+
+- **Publicar: liberado** depois do CI verde.
+- **Tag `m-5b`: bloqueada apenas por:**
+  1. **teste no iPhone** (pendente do usuário): arrastar sem rolar nem dar zoom na página, tocar → tocar, 48 pt, FPS, rolar sobre botões e a partir do enunciado;
+  2. CI verde depois do push.
+
+### Status
+
+| Achado | Status | Evidência |
+|---|---|---|
+| M5B-R1 (MÉDIO) | ✅ **Corrigido** | O toque que começa na `VScrollBar` visível não liga o gesto. Na cópia, com `scroll_vertical = 100` e arrasto do puxador de 20 px lógicos para baixo: **100 → 152** com a correção (a barra rola no sentido certo); **100 → 94** sem ela (conteúdo ao contrário). O mesmo resultado sai por `push_input` e por `Input.parse_input_event`, com ou sem quadros entre os eventos |
+| M5B-R2 (BAIXO) | ✅ **Corrigido** (tablet: 300 px de dedo → 272 px de rolagem, sem dobrar) | Durante o gesto, `set_input_as_handled()` no `MouseMotion` e no `ScreenDrag` impede o arrasto nativo do `ScrollContainer` de somar. Na cópia, o gesto de dedo sobre os botões continua: 30 px de dedo → 25 px de rolagem (descontado o limiar de 6 px) |
+| M5B-R3 | Mantido (aceito) | — |
+| M5B-R4 (BAIXO) | ✅ | CONTENT_GUIDE §4.3 (24 caracteres por ficha, `text_too_long`) e §4.4 (pelo menos uma ordem errada, `bad_answer`) |
+
+**Efeitos de marcar o movimento como tratado no `_input`** (pergunta do Desenvolvedor):
+- **Fichas (arrastar e soltar):** sem efeito. O banco fica fora do `body`, então o toque que começa nele não arma o gesto (`_touch_start = NO_TOUCH`). Além disso, `gui_is_dragging()` desarma o gesto antes de qualquer `set_input_as_handled`. As lacunas não têm dados de arrasto.
+- **`Row` do ordenar:** sem efeito. `handles_own_scroll()` retorna antes de tudo, e os eventos chegam intactos ao `_gui_input` da linha.
+- **Botões:** só o movimento **depois** do limiar de 6 px é consumido. O toque e o soltar continuam chegando ao botão. O botão pressionado não vê o dedo sair, então emite `pressed` ao soltar, mas a guarda `tap_allowed()` (fim do gesto há < 150 ms) o descarta, como confere `test_rolar_sobre_botoes_e_soltar_nao_toca`. O único efeito visível é o botão ficar com cara de pressionado durante a rolagem. É estético, e o estado se desfaz ao soltar.
+- **Barra de baixo** (Dica, Verificar, Sair, Continuar, mensagem rolável): fica fora do `body`, sem efeito.
+- **Roda do mouse:** não passa por esse caminho.
+
+### Achado novo
+
+#### M5B-S1 (BAIXO) — O teste do M5B-R1 pode provar o sentido certo, não só "não inverteu"
+- **Onde:** `test_puxador_da_barra_rola_no_sentido_certo` usa `assert_gte(scroll, start)`, porque em headless "o puxador não acompanhou o arrasto sintético".
+- **Causa:** o evento de toque (`press`) do teste não tem `button_mask`. Com `press.button_mask = MOUSE_BUTTON_MASK_LEFT`, o puxador acompanha o arrasto também em headless (100 → 152 no experimento).
+- **Sugestão:** acrescentar o `button_mask` no `press` e trocar para `assert_gt(scroll, start)`. Assim o teste reprova tanto a inversão (94) quanto uma barra que deixe de funcionar (100).
+
+### O que bloqueia o quê (após a segunda re-auditoria)
+
+| Pendência | Bloqueia publicar? | Bloqueia a tag `m-5b`? |
+|---|---|---|
+| CI verde depois do push | **Sim** | **Sim** |
+| Teste no iPhone | Não (é feito no site publicado) | **Sim** (usuário) |
+| M5B-S1, M5B-R3, M5B-04 | Não | Não |
