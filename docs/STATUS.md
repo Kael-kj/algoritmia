@@ -45,8 +45,8 @@ Re-auditoria do Módulo 6 e teste no iPhone (site v0.6.0), pelo usuário.
 
 ### Próxima tarefa
 1. Usuário testa o Módulo 6 no iPhone: dois dedos (cruz + A, cruz + B para correr), deslizar entre as setas, toque rápido só vira, página sem rolar nem dar zoom, FPS. Depois, tag `m-6`.
-3. Planejar o Módulo 5c (realce de pseudocódigo) ou o 7 (save e menus).
-2. Informar a versão do iOS para liberar a tag `m-1`.
+2. Planejar o Módulo 5c (realce de pseudocódigo) ou o 7 (save e menus).
+3. Informar a versão do iOS para liberar a tag `m-1`.
 
 ### Testes executados nesta sessão
 - GUT 161/161 local e no CI (Módulo 6); fuzz de 2.000 quadros do GridMover; 10 mutações reprovam.
