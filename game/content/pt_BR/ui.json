@@ -7,5 +7,8 @@
   "right": "Isso! Resposta certa.",
   "wrong": "Não é essa. Tente outra!",
   "no_more_hints": "Essas são todas as minhas dicas. Você consegue!",
+  "check": "Verificar",
+  "choose_fix": "Achou! Agora, qual é o conserto?",
+  "blank_hint": "Lacuna: toque nela e depois numa ficha",
   "mentor": {"name": "Conselheiro Gabriel", "sprite": "mentor"}
 }

@@ -109,7 +109,14 @@ func test_pedra_segue_a_sequencia() -> void:
 	assert_false(screen.is_open())
 	assert_false(GameState.is_done(SECOND), "sair não conclui")
 	await wait_process_frames(2)
+	# Módulo 5b: depois dos 2 de escolha vêm lacunas, ordenar e achar o bug.
 	GameState.mark_done(SECOND)
+	for id in ["py.tutorial.variavel.001", "lg.tutorial.ordem.001", "py.tutorial.bug.001"]:
+		await _examine()
+		assert_eq(screen.challenge_id, id, "a pedra segue para " + id)
+		screen.exit_button.pressed.emit()
+		await wait_process_frames(2)
+		GameState.mark_done(id)
 	await _examine()
 	assert_false(screen.is_open(), "sem desafios: só a fala de silêncio")
 	assert_true(world.player.controls_enabled)
@@ -128,7 +135,7 @@ func test_dicas_acabam() -> void:
 
 
 func test_desafio_sem_tela_nao_abre() -> void:
-	assert_false(world.open_challenge("py.tutorial.variavel.001"))
+	assert_false(world.open_challenge("py.tutorial.nada.001"))
 	assert_push_error("sem tela ainda")
 	assert_false(screen.is_open())
 

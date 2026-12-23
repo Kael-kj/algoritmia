@@ -11,7 +11,7 @@ func test_vetores_de_paridade() -> void:
 	for v: Dictionary in data["vectors"]:
 		var c := ContentDB.get_challenge(v["challenge"])
 		assert_false(c.is_empty(), "desafio do vetor existe: " + v["challenge"])
-		assert_eq(ChoiceValidator.is_correct(c, v["answer"]), v["expected"], "%s ← %s" % [v["challenge"], v["answer"]])
+		assert_eq(AnswerValidator.is_correct(c, v["answer"]), v["expected"], "%s ← %s" % [v["challenge"], v["answer"]])
 
 
 func test_cada_opcao_errada_de_todo_desafio_de_escolha() -> void:

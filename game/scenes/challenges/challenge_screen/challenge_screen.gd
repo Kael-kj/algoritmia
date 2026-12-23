@@ -1,6 +1,6 @@
 class_name ChallengeScreen
 extends CanvasLayer
-## Tela de desafio (Módulo 5a): enunciado, código, widget do tipo, feedback,
+## Tela de desafio (Módulos 5a e 5b): enunciado, código, widget do tipo, feedback,
 ## dicas do mentor (depois do 1º erro, RF-27) e explicação depois do acerto.
 ## Não valida nada: pergunta ao ChallengeService. Textos vêm do conteúdo
 ## (desafio e content/pt_BR/ui.json). Interface montada em código.
@@ -9,13 +9,24 @@ extends CanvasLayer
 ## rolagem; a barra de baixo cresce com a mensagem (até um teto, depois rola) e os botões Dica,
 ## Sair e Continuar sempre à vista, para qualquer tamanho de conteúdo aceito
 ## pelo linter. Esc / Voltar do Android também fecham.
+##
+## O widget vem do tipo do desafio (ChallengeService.widget_of → WIDGETS). Os de
+## lacunas e ordenar usam o botão Verificar; achar o bug com conserto tem uma
+## etapa (a linha), conferida por ChallengeService.check_step.
 
 ## A tela fechou; [param completed] é true se o desafio foi resolvido.
 signal closed(id: String, completed: bool)
 
 const FONT_SIZE := 12
 const CODE_FONT_SIZE := 11
-const BUTTON_HEIGHT := ChoiceWidget.BUTTON_HEIGHT
+const BUTTON_HEIGHT := ChallengeWidget.BUTTON_HEIGHT
+## Nome do widget (ChallengeService.SUPPORTED) → script.
+const WIDGETS := {
+	"choice": preload("res://scenes/challenges/widgets/choice/choice_widget.gd"),
+	"fill_blanks": preload("res://scenes/challenges/widgets/fill_blanks/fill_blanks_widget.gd"),
+	"order_lines": preload("res://scenes/challenges/widgets/order_lines/order_lines_widget.gd"),
+	"find_bug": preload("res://scenes/challenges/widgets/find_bug/find_bug_widget.gd"),
+}
 ## Altura mínima da barra de baixo (mensagem + botões), em px lógicos. A barra
 ## cresce com a mensagem até BAR_MAX_HEIGHT; além disso a mensagem rola (M5A-R1).
 const BAR_HEIGHT := 46
@@ -47,7 +58,12 @@ var prompt_label: Label
 var middle: GridContainer
 var code_panel: PanelContainer
 var code_label: Label
-var widget: ChoiceWidget
+var widget: ChallengeWidget
+## Lugar fixo (fora da rolagem) para o que o widget pede: o banco de fichas.
+var dock_slot: VBoxContainer
+var check_button: Button
+## Última resposta verificada e errada: Verificar só volta depois de mudar algo.
+var _wrong_answer: Dictionary = {}
 var message_scroll: ScrollContainer
 var message_panel: PanelContainer
 var feedback_icon: TextureRect
@@ -81,12 +97,12 @@ func open(id: String) -> bool:
 	if not ChallengeService.can_open(id):
 		push_error("ChallengeScreen: desafio '%s' inexistente ou sem tela ainda" % [id])
 		return false
-	show_challenge(id, ContentDB.get_challenge(id))
+	show_challenge(id, ContentDB.get_challenge(id), ChallengeService.widget_of(id))
 	return true
 
 
 ## Mostra [param c] (desafio já validado pelo linter). Público para testes de layout.
-func show_challenge(id: String, c: Dictionary) -> void:
+func show_challenge(id: String, c: Dictionary, kind: String = "choice") -> void:
 	challenge_id = id
 	challenge = c
 	solved = false
@@ -94,11 +110,19 @@ func show_challenge(id: String, c: Dictionary) -> void:
 	hint_index = 0
 	_open_frame = Engine.get_process_frames()
 	prompt_label.text = c["prompt"]
-	var code: String = c.get("code", "")
+	_wrong_answer = {}
+	_make_widget(kind)
+	widget.setup(c, shuffle, FONT_SIZE, _mono)
+	var code: String = c.get("code", "") if widget.shows_code() else ""
 	code_panel.visible = not code.is_empty()
 	code_label.text = code
 	middle.columns = 2 if _fits_beside(code) else 1
-	widget.setup(c["options"], shuffle, FONT_SIZE, _mono if c["type"] == "predict_output" else null)
+	var dock := widget.dock()
+	if dock:
+		dock_slot.add_child(dock)
+	dock_slot.visible = dock != null
+	check_button.visible = widget.uses_check()
+	_update_check()
 	message_panel.visible = false
 	message_scroll.custom_minimum_size.y = BAR_HEIGHT  # volta ao tamanho mínimo (M5A-S2)
 	hint_button.visible = false
@@ -113,21 +137,69 @@ func show_challenge(id: String, c: Dictionary) -> void:
 func choose(answer: Dictionary) -> void:
 	if not visible or solved or Engine.get_process_frames() == _open_frame:
 		return
-	var id := str(answer.get("option", ""))
 	if ChallengeService.validate(challenge_id, answer):
 		solved = true
 		ChallengeService.complete(challenge_id, answer)
-		widget.mark_right(id)
-		_show_message(ChoiceWidget.ICON_RIGHT, "", "%s %s" % [ContentDB.text("right"), challenge["explanation"]])
+		widget.show_right(answer)
+		_show_message(ChallengeWidget.ICON_RIGHT, "", "%s %s" % [ContentDB.text("right"), challenge["explanation"]])
 		hint_button.visible = false
 		exit_button.visible = false
+		check_button.visible = false
 		continue_button.visible = true
 		sound.play()
 	else:
-		errors += 1
-		widget.mark_wrong(id)
-		_show_message(ChoiceWidget.ICON_WRONG, "", ContentDB.text("wrong"))
-		hint_button.visible = true
+		_wrong(answer)
+		widget.show_wrong(answer)
+	_update_check()
+
+
+## Verificar (lacunas, ordenar): valida a resposta montada no widget.
+func check() -> void:
+	if widget and widget.uses_check() and widget.can_check():
+		choose(widget.current_answer())
+
+
+## Etapa do widget (achar o bug: a linha antes do conserto).
+func on_step(partial: Dictionary) -> void:
+	if not visible or solved or Engine.get_process_frames() == _open_frame:
+		return
+	var ok := ChallengeService.check_step(challenge_id, partial)
+	widget.show_step(partial, ok)
+	if ok:
+		message_panel.visible = false
+	else:
+		_wrong(partial)
+
+
+func _wrong(answer: Dictionary) -> void:
+	errors += 1
+	_wrong_answer = answer.duplicate(true)
+	_show_message(ChallengeWidget.ICON_WRONG, "", ContentDB.text("wrong"))
+	hint_button.visible = true
+
+
+## Verificar só fica ativo com a resposta completa e diferente da última errada.
+func _update_check() -> void:
+	if not check_button or not widget:
+		return
+	check_button.disabled = solved or not widget.can_check() \
+		or (widget.uses_check() and widget.current_answer() == _wrong_answer)
+
+
+func _make_widget(kind: String) -> void:
+	if widget:
+		widget.get_parent().remove_child(widget)
+		widget.queue_free()
+	for child in dock_slot.get_children():
+		dock_slot.remove_child(child)
+		child.queue_free()
+	widget = WIDGETS.get(kind, WIDGETS["choice"]).new()
+	widget.name = "Widget"
+	widget.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	widget.answered.connect(choose)
+	widget.step.connect(on_step)
+	widget.changed.connect(_update_check)
+	middle.add_child(widget)
 
 
 ## Mostra a próxima dica, na voz do mentor.
@@ -261,11 +333,13 @@ func _build() -> void:
 	code_label.add_theme_font_size_override("font_size", CODE_FONT_SIZE)
 	code_label.add_theme_color_override("font_color", Color("e6e1d6"))
 	code_panel.add_child(code_label)
-	widget = ChoiceWidget.new()
-	widget.name = "Choice"
-	widget.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	widget.chosen.connect(choose)
-	middle.add_child(widget)
+	# O widget do tipo entra em "middle" a cada desafio (_make_widget).
+
+	# Lugar fixo para o banco de fichas (fora da rolagem).
+	dock_slot = VBoxContainer.new()
+	dock_slot.name = "Dock"
+	dock_slot.visible = false
+	col.add_child(dock_slot)
 
 	# Barra fixa: mensagem (rolável) + botões sempre visíveis.
 	var bar := HBoxContainer.new()
@@ -292,7 +366,7 @@ func _build() -> void:
 	feedback_icon.name = "FeedbackIcon"
 	feedback_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	feedback_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	feedback_icon.custom_minimum_size = Vector2.ONE * ChoiceWidget.ICON_SIZE
+	feedback_icon.custom_minimum_size = Vector2.ONE * ChallengeWidget.ICON_SIZE
 	msg_row.add_child(feedback_icon)
 	portrait = TextureRect.new()
 	portrait.name = "Portrait"
@@ -315,6 +389,10 @@ func _build() -> void:
 	hint_button.name = "Hint"
 	hint_button.pressed.connect(show_hint)
 	bar.add_child(hint_button)
+	check_button = _button("check")
+	check_button.name = "Check"
+	check_button.pressed.connect(check)
+	bar.add_child(check_button)
 	exit_button = _button("exit")
 	exit_button.name = "Exit"
 	exit_button.pressed.connect(close)

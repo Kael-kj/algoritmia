@@ -114,7 +114,7 @@ Cada lacuna é `[__]` no código. `answer.blanks` traz, na ordem, o id do token 
   "answer": {"blanks": ["t3", "t_menos"]}
 }
 ```
-Confira que só uma combinação de tokens dá o resultado pedido: o validador aceita apenas a de `answer`.
+Confira que só uma combinação de tokens dá o resultado pedido: o validador aceita apenas a de `answer`. No jogo, a mesma ficha pode ir em mais de uma lacuna (as fichas não saem do banco), e o jogador não vê qual lacuna errou.
 
 ### 4.4 `order_lines`: ordenar linhas
 2 a 12 linhas. `answer.order` usa cada linha uma vez. `alternatives` (opcional) lista outras ordens também corretas. A indentação faz parte do texto da linha.
@@ -129,10 +129,10 @@ Confira que só uma combinação de tokens dá o resultado pedido: o validador a
   "answer": {"order": ["l1", "l2", "l3"], "alternatives": [["l2", "l1", "l3"]]}
 }
 ```
-O jogo embaralha as linhas; não é preciso escrevê-las fora de ordem.
+O jogo embaralha as linhas, nunca começando numa ordem certa; não é preciso escrevê-las fora de ordem. O jogador arrasta pela alça ou toca numa linha e depois no destino.
 
 ### 4.5 `find_bug`: achar o bug
-`answer.line` é a linha com o erro. Opcional: `fixes` (2 a 4 opções `a`–`d`) e `answer.fix`, para o jogador também escolher o conserto. Um vem sempre com o outro.
+`answer.line` é a linha com o erro. Opcional: `fixes` (2 a 4 opções `a`–`d`) e `answer.fix`, para o jogador também escolher o conserto. Um vem sempre com o outro. No jogo, com `fixes`, o jogador primeiro acha a linha e depois escolhe o conserto.
 ```json
 {
   "type": "find_bug",

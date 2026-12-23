@@ -6,10 +6,13 @@ extends Node
 ## Desafio concluído pela primeira vez, com a resposta certa dada.
 signal challenge_completed(id: String, answer: Dictionary)
 
-## Tipos que já têm widget na tela de desafio (os outros entram no Módulo 5b/6).
+## Tipos que já têm widget na tela de desafio (comandos entram no Módulo 6).
 const SUPPORTED := {
 	"multiple_choice": "choice",
 	"predict_output": "choice",
+	"fill_blanks": "fill_blanks",
+	"order_lines": "order_lines",
+	"find_bug": "find_bug",
 }
 
 
@@ -26,10 +29,17 @@ func widget_of(id: String) -> String:
 ## A resposta está certa? Desafio inexistente ou tipo sem validador: false.
 func validate(id: String, answer: Variant) -> bool:
 	var c := ContentDB.get_challenge(id)
-	match c.get("type", ""):
-		"multiple_choice", "predict_output":
-			return ChoiceValidator.is_correct(c, answer)
-	return false
+	if not SUPPORTED.has(c.get("type", "")):
+		return false
+	return AnswerValidator.is_correct(c, answer)
+
+
+## Etapa intermediária: achar o bug com conserto confere a linha antes do conserto.
+func check_step(id: String, partial: Variant) -> bool:
+	var c := ContentDB.get_challenge(id)
+	if c.get("type", "") != "find_bug" or not partial is Dictionary:
+		return false
+	return FindBugValidator.check_line(c, partial.get("line"))
 
 
 ## Registra a conclusão (só com resposta certa). Na primeira vez marca o

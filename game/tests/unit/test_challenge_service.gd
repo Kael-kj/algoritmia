@@ -11,7 +11,9 @@ func before_each() -> void:
 func test_pode_abrir_so_tipos_com_tela() -> void:
 	assert_true(ChallengeService.can_open(ID))
 	assert_true(ChallengeService.can_open("lg.tutorial.sequencia.001"))
-	assert_false(ChallengeService.can_open("py.tutorial.variavel.001"), "lacunas: Módulo 5b")
+	assert_true(ChallengeService.can_open("py.tutorial.variavel.001"), "lacunas: Módulo 5b")
+	assert_true(ChallengeService.can_open("lg.tutorial.ordem.001"))
+	assert_true(ChallengeService.can_open("py.tutorial.bug.001"))
 	assert_false(ChallengeService.can_open("py.tutorial.nada.001"))
 	assert_eq(ChallengeService.widget_of(ID), "choice")
 

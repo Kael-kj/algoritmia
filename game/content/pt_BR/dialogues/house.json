@@ -17,6 +17,21 @@
           "actions": [{"start_challenge": "py.tutorial.print.001"}]
         },
         {
+          "if": {"not_done": "py.tutorial.variavel.001"},
+          "lines": [{"text": "As runas se rearrumam. Faltam pedaços no feitiço gravado na pedra."}],
+          "actions": [{"start_challenge": "py.tutorial.variavel.001"}]
+        },
+        {
+          "if": {"not_done": "lg.tutorial.ordem.001"},
+          "lines": [{"text": "As linhas do selo se embaralham. A pedra espera que você as ponha em ordem."}],
+          "actions": [{"start_challenge": "lg.tutorial.ordem.001"}]
+        },
+        {
+          "if": {"not_done": "py.tutorial.bug.001"},
+          "lines": [{"text": "Um feitiço quebrado treme na pedra. Algo nele está errado."}],
+          "actions": [{"start_challenge": "py.tutorial.bug.001"}]
+        },
+        {
           "lines": [{"text": "A pedra está em silêncio. Por enquanto, ela não tem mais perguntas."}]
         }
       ]

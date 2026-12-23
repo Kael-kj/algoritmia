@@ -1,4 +1,4 @@
-# Gera os icones de certo e errado (10x10) da tela de desafio, a partir de grades
+# Gera os icones de certo, errado e da alca de arrastar (10x10) da tela de desafio, a partir de grades
 # de texto. O formato (visto e X) ja diferencia certo de errado sem depender da cor
 # (RNF-12); a cor reforca. Arte original do projeto (CC BY 4.0, LICENSE-CONTENT.md).
 # Uso: powershell -NoProfile -ExecutionPolicy Bypass -File tools\art\make-icons.ps1 -OutDir game\assets\art\ui
@@ -29,6 +29,17 @@ $icons = @{
         '.oxxooxxo.',
         'oxxo..oxxo',
         'ooo....ooo',
+        '..........') }
+    grip = @{ color = 'C8C2D6'; rows = @(
+        '..........',
+        'oooooooooo',
+        'oxxxxxxxxo',
+        'oooooooooo',
+        'oxxxxxxxxo',
+        'oooooooooo',
+        'oxxxxxxxxo',
+        'oooooooooo',
+        '..........',
         '..........') }
 }
 $outline = [Drawing.ColorTranslator]::FromHtml('#2B1E26')

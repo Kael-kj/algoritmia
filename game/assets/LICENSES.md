@@ -12,6 +12,7 @@ Todo arquivo de terceiros incluído no jogo precisa estar listado aqui (ROADMAP,
 | `icon.svg` | criado para o projeto | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`) | 2026-12-22 | — |
 | `assets/art/characters/hero.png` | gerado por `tools/art/make-character.ps1` | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`) | 2026-12-22 | SHA-256 `ea78a855…2203306` (reproduzível: `-Preset hero`) |
 | `assets/art/ui/check.png`, `assets/art/ui/cross.png` | gerados por `tools/art/make-icons.ps1` | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`) | 2026-12-22 | `87e95d70…43be6cba` e `53267024…af0edd6` (reproduzíveis) |
+| `assets/art/ui/grip.png` (alça de arrastar) | gerado por `tools/art/make-icons.ps1` | Projeto Algoritmia | CC BY 4.0 (`LICENSE-CONTENT.md`) | 2026-12-23 | `a8a77846…26b4a318` (reproduzível) |
 | `assets/art/characters/mentor.png` (Conselheiro Gabriel) | gerado por `tools/art/make-character.ps1 -Preset mentor`; versão estilizada a partir de descrição (ADR-015), sem fotos | Projeto Algoritmia | **Todos os direitos reservados** (fora da CC BY e da MIT; ver `LICENSE-CONTENT.md`); uso autorizado pela pessoa retratada só no jogo | 2026-12-22 | SHA-256 `473fa2fc…432def06` (reproduzível: `-Preset mentor`) |
 
 O texto de licença original de cada pacote Kenney está ao lado do arquivo (`License.txt`). O CC0 não exige crédito, mas os créditos do jogo vão citar Kenney (www.kenney.nl).

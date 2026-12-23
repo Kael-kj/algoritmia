@@ -48,7 +48,8 @@ const TYPE_FIELDS := {
 const _SERVICE := preload("res://scripts/autoload/challenge_service.gd")
 const REGION_FIELDS := ["schema_version", "region", "name", "challenges"]
 ## Textos obrigatórios de content/pt_BR/ui.json.
-const UI_KEYS := ["talk", "examine", "hint", "continue", "exit", "right", "wrong", "no_more_hints"]
+const UI_KEYS := ["talk", "examine", "hint", "continue", "exit", "right", "wrong", "no_more_hints",
+	"check", "choose_fix", "blank_hint"]
 const MAX_UI_TEXT := 80
 const MANIFEST_FIELDS := ["schema_version", "content_version", "regions", "dialogues"]
 

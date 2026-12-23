@@ -304,24 +304,22 @@ func _check(c: Dictionary) -> Array:
 
 
 func test_start_challenge_so_para_tipo_com_tela() -> void:
-	# Auditoria M5A-02: lacunas ainda não têm tela → o jogador ficaria preso na fala.
+	# Auditoria M5A-02: comandos (Módulo 6) ainda não têm tela → o jogador ficaria preso na fala.
 	var bundle: Dictionary = _fixtures("valid")["bundle_completo"].duplicate(true)
-	# Um fill_blanks válido no lugar do desafio citado (M5A-R3): só a regra nova reprova.
-	var fb: Dictionary = _fill_blanks_valido()
+	# Um desafio de comandos válido no lugar do citado (M5A-R3): só a regra nova reprova.
+	var fb: Dictionary = _comandos_valido()
 	bundle["regions"]["fx_ok"]["challenges"][0] = fb
 	var only_type := ContentLinter.new()
 	bundle["dialogues"]["fx_vila"]["dialogues"]["oi"]["variants"][0]["actions"] = []
-	assert_eq(_codes(only_type.lint_bundle(bundle.duplicate(true))), [], "o fill_blanks em si é válido")
+	assert_eq(_codes(only_type.lint_bundle(bundle.duplicate(true))), [], "o desafio de comandos em si é válido")
 	bundle = _fixtures("valid")["bundle_completo"].duplicate(true)
 	bundle["regions"]["fx_ok"]["challenges"][0] = fb
 	var codes := _codes(ContentLinter.new().lint_bundle(bundle))
 	assert_eq(codes, ["missing_challenge"], "start_challenge de tipo sem tela reprova")
 
 
-func _fill_blanks_valido() -> Dictionary:
-	return {"id": "py.fx_ok.print.001", "rev": 1, "language": "python", "type": "fill_blanks",
-		"difficulty": 1, "points": 10, "ranked": true, "concepts": ["variavel"],
-		"prompt": "Complete para guardar quatro moedas.", "code": "moedas = [__]\nprint(moedas)",
-		"tokens": [{"id": "t4", "text": "4"}, {"id": "t5", "text": "5"}],
-		"answer": {"blanks": ["t4"]}, "explanation": "A variável guarda o número 4.",
-		"hints": ["Quatro é o número de moedas."]}
+func _comandos_valido() -> Dictionary:
+	return {"id": "py.fx_ok.print.001", "rev": 1, "language": "python", "type": "command_sequence",
+		"difficulty": 1, "points": 10, "ranked": false, "concepts": ["sequencia"],
+		"prompt": "Leve o guardião até a torre.", "explanation": "Um passo de cada vez.",
+		"hints": ["Conte as casas."], "grid": ["S..E"]}
