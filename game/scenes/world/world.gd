@@ -1,11 +1,16 @@
+class_name World
 extends Node2D
 ## Raiz do mundo: carrega mapas a partir de JSON, posiciona o jogador, faz a
 ## transição com fade nas portas, conduz as conversas com NPCs e objetos e abre
 ## os desafios pedidos pelos diálogos (start_challenge).
 ## Módulo 6: o jogador anda em grade; o A age sobre o tile da frente e a porta
 ## leva a outro mapa quando o jogador termina o passo em cima dela.
+## Módulo 7: começa do save (GameState.pending_save) ou do novo jogo, salva
+## sozinho ao trocar de mapa, ao concluir um desafio e ao fim de uma conversa
+## que mudou flags, e abre o menu de pausa (botão Menu, Esc/Tab ou Voltar).
 
 const MAP_DIR := "res://scenes/world/%s/%s.json"
+const TITLE_SCENE := "res://scenes/title/title.tscn"
 const DIALOGUE_DIR := "res://content/pt_BR/dialogues/%s.json"
 const NPC_SCENE := preload("res://scenes/actors/npc/npc.tscn")
 const PROP_SCRIPT := preload("res://scenes/actors/prop/prop.gd")
@@ -13,6 +18,11 @@ const FADE_TIME := 0.25
 
 @export var start_map: String = "village"
 @export var start_spawn: String = "start"
+## Onde ficam os mapas (os testes usam mapas de fixture).
+var map_pattern := MAP_DIR
+## Troca de cena (os testes trocam por um registro, para não sair da cena do GUT).
+var change_scene: Callable
+var pause_menu: PauseMenu
 
 var current: MapData
 var dialogues: DialogueRunner
@@ -42,14 +52,38 @@ func _ready() -> void:
 	player.arrived.connect(_on_player_arrived)
 	dialogue_box.finished.connect(_on_dialogue_finished)
 	challenge_screen.closed.connect(_on_challenge_closed)
+	pause_menu = PauseMenu.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
+	pause_menu.closed.connect(_on_menu_closed)
+	pause_menu.save_requested.connect(_on_menu_save)
+	pause_menu.title_requested.connect(go_to_title)
+	hud.menu_pressed.connect(open_menu)
+	add_to_group(GameInput.BACK_FALLBACK)
 	fade.color.a = 1.0
 	_busy = true
-	await _load_map(start_map, start_spawn)
+	var save: Dictionary = GameState.pending_save
+	GameState.pending_save = {}
+	GameState.counting = true
+	if save.is_empty():
+		await _load_map(start_map, start_spawn)
+	else:
+		GameState.load_flags(save["flags"])
+		GameState.play_seconds = float(save["play_seconds"])
+		var look: int = MovementMath.FACING_NAMES.find(save["facing"])
+		await _load_map(save["map"], "", SaveData.cell_of(save), look)
+
+
+func _exit_tree() -> void:
+	GameState.counting = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and not event.is_echo():
 		if try_interact():
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("menu") and not event.is_echo():
+		if open_menu():
 			get_viewport().set_input_as_handled()
 
 
@@ -128,6 +162,8 @@ func _on_dialogue_finished(actions: Array) -> void:
 	_talking_to = null
 	if challenge.is_empty():
 		player.controls_enabled = true
+		if not state_actions.is_empty():
+			save_now()
 	# Um quadro depois: o mesmo toque que fechou o diálogo não pode cair num botão
 	# (nem no "Falar" nem numa opção do desafio).
 	await get_tree().process_frame
@@ -153,16 +189,73 @@ func _on_challenge_closed(id: String, completed: bool) -> void:
 	await get_tree().process_frame
 	player.controls_enabled = true
 	hud.set_controls_visible(true)
+	if completed:
+		save_now()
 
 
 func _in_overlay() -> bool:
-	return dialogue_box.is_open() or challenge_screen.is_open()
+	return dialogue_box.is_open() or challenge_screen.is_open() or pause_menu.is_open()
+
+
+# --- Save e menu (Módulo 7) -------------------------------------------------
+
+## Salva agora, se o mundo está parado (sem transição, overlay ou passo). Devolve
+## se gravou.
+func save_now() -> bool:
+	if _busy or current == null or player.is_moving() or dialogue_box.is_open() or challenge_screen.is_open():
+		return false
+	var data := SaveData.build(current.id, player.cell(), MovementMath.FACING_NAMES[player.facing],
+		GameState.flags(), GameState.play_seconds)
+	var ok := SaveManager.save_game(data)
+	_log("save %s" % ["ok" if ok else "falhou"])
+	return ok
+
+
+## Abre o menu de pausa, se nada está em andamento. Devolve se abriu.
+func open_menu() -> bool:
+	if _busy or _in_overlay() or player.is_moving() or current == null:
+		return false
+	player.controls_enabled = false
+	hud.set_controls_visible(false)
+	GameState.counting = false
+	pause_menu.open()
+	return true
+
+
+## Voltar do Android sem overlay aberto (GameInput.BACK_FALLBACK): abre o menu
+## em vez de sair do jogo. Durante transição ou passo, só ignora.
+func on_back() -> bool:
+	open_menu()
+	return true
+
+
+func _on_menu_closed() -> void:
+	player.controls_enabled = true
+	hud.set_controls_visible(true)
+	GameState.counting = true
+
+
+func _on_menu_save() -> void:
+	var ok := save_now()
+	pause_menu.show_notice(ContentDB.text("saved" if ok else "save_failed"))
+
+
+## Salva e volta à tela de título.
+func go_to_title() -> void:
+	save_now()
+	GameState.counting = false
+	if change_scene.is_valid():
+		change_scene.call(TITLE_SCENE)
+	else:
+		get_tree().change_scene_to_file(TITLE_SCENE)
 
 
 # --- Mapas ----------------------------------------------------------------
 
-func _load_map(map_id: String, spawn: String) -> void:
-	var data := MapData.load_file(MAP_DIR % [map_id, map_id]) if MapData.is_valid_id(map_id) \
+## [param at] e [param look] (do save): tile e direção de chegada no lugar do spawn;
+## se o tile não estiver livre, vale o primeiro spawn do mapa.
+func _load_map(map_id: String, spawn: String, at := Vector2i(-1, -1), look := -1) -> void:
+	var data := MapData.load_file(map_pattern % [map_id, map_id]) if MapData.is_valid_id(map_id) \
 		else MapData.invalid("id de mapa inválido: '%s'" % map_id)
 	var dlg: DialogueRunner = null
 	if data.error.is_empty() and not data.dialogue_file.is_empty():
@@ -171,6 +264,10 @@ func _load_map(map_id: String, spawn: String) -> void:
 			data = MapData.invalid("diálogos de %s: %s" % [map_id, dlg.error])
 	if not data.error.is_empty():
 		push_error("Mapa inválido: " + data.error)
+		if current == null and map_id != start_map:
+			# Ainda não há mapa (save apontando para um mapa que sumiu): novo começo.
+			await _load_map(start_map, start_spawn)
+			return
 		# Fica no mapa atual, parado em cima da porta (o passo para nela, M6-01);
 		# ela só dispara de novo quando ele sair e voltar a pisar.
 		await _fade_to(0.0)
@@ -178,7 +275,7 @@ func _load_map(map_id: String, spawn: String) -> void:
 		hud.set_controls_visible(true)
 		_busy = false
 		return
-	if not data.spawns.has(spawn):
+	if at == Vector2i(-1, -1) and not data.spawns.has(spawn):
 		push_error("Mapa %s não tem o spawn '%s'" % [map_id, spawn])
 		spawn = data.spawns.keys()[0]
 
@@ -195,10 +292,19 @@ func _load_map(map_id: String, spawn: String) -> void:
 
 	# Se há uma porta logo abaixo do ponto de chegada, o jogador veio por ela:
 	# olha para cima (para dentro do mapa). Senão, olha para baixo.
-	var spawn_cell: Vector2i = data.spawns[spawn]
+	var spawn_cell: Vector2i
 	var facing := MovementMath.Facing.DOWN
-	if _door_at(data, spawn_cell + Vector2i.DOWN):
-		facing = MovementMath.Facing.UP
+	if at != Vector2i(-1, -1) and is_free(at):
+		spawn_cell = at
+		if look >= 0 and look < MovementMath.FACING_NAMES.size():
+			facing = look as MovementMath.Facing
+	else:
+		if at != Vector2i(-1, -1):
+			_log("tile do save ocupado: %s" % [at])
+			spawn = start_spawn if data.spawns.has(start_spawn) else data.spawns.keys()[0]
+		spawn_cell = data.spawns[spawn]
+		if _door_at(data, spawn_cell + Vector2i.DOWN):
+			facing = MovementMath.Facing.UP
 	player.teleport(MapData.cell_center(spawn_cell), facing)
 	_update_camera_limits()
 	_log("mapa %s carregado, spawn %s em %s" % [map_id, spawn, player.position])
@@ -209,6 +315,7 @@ func _load_map(map_id: String, spawn: String) -> void:
 	hud.show_map_title(data.display_name)
 	_busy = false  # antes do sinal: quem ouve map_loaded já vê o mundo pronto
 	hud.set_controls_visible(true)
+	save_now()
 	EventBus.map_loaded.emit(map_id)
 
 

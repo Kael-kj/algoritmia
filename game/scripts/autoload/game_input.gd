@@ -11,11 +11,15 @@ const BINDINGS := {
 	"move_down": [KEY_S, KEY_DOWN],
 	"interact": [KEY_Z, KEY_E, KEY_SPACE, KEY_ENTER],
 	"run": [KEY_X, KEY_BACKSPACE],
+	"menu": [KEY_ESCAPE, KEY_TAB],
 }
 
 ## Grupo dos overlays que tratam o Voltar do Android (métodos is_open(), back() e just_closed()).
-## Sem nenhum aberto, o Voltar sai do jogo, como antes (M5A-R4).
+## Sem nenhum aberto, o Voltar vai para quem está no grupo BACK_FALLBACK (o mundo
+## abre o menu de pausa, Módulo 7); sem ninguém (tela de título), sai do jogo.
 const BACK_HANDLERS := "back_handlers"
+## Quem trata o Voltar quando nenhum overlay está aberto: método on_back() -> bool.
+const BACK_FALLBACK := "back_fallback"
 ## O Android manda o Voltar como tecla (ui_cancel) e como aviso; o segundo, logo
 ## depois de um overlay fechar, não pode sair do jogo.
 const BACK_DEBOUNCE_MSEC := 400
@@ -81,6 +85,9 @@ func handle_back() -> bool:
 			node.back()
 			return true
 		if node.just_closed():
+			return true
+	for node in get_tree().get_nodes_in_group(BACK_FALLBACK):
+		if node.on_back():
 			return true
 	quit_game.call()
 	return false

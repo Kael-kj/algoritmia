@@ -1,7 +1,7 @@
 extends Node
 ## Desafios em jogo: diz se um desafio pode abrir, valida respostas (localmente,
-## RF-28) e registra a conclusão. O outbox do Módulo 7 vai ouvir
-## [signal challenge_completed] para guardar a resposta e enviá-la ao servidor.
+## RF-28) e registra a conclusão. O mundo ouve [signal challenge_completed] e
+## salva o jogo (Módulo 7).
 
 ## Desafio concluído pela primeira vez, com a resposta certa dada.
 signal challenge_completed(id: String, answer: Dictionary)

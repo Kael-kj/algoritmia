@@ -1,7 +1,7 @@
 extends Node
-## Progresso da partida em memória: flags ligadas por diálogos e desafios.
-## O save em disco fica para o módulo do SaveManager; até lá, fechar o jogo
-## zera tudo.
+## Progresso da partida: flags ligadas por diálogos e desafios e o tempo de
+## jogo. O SaveManager grava e lê (Módulo 7); [member pending_save] leva o save
+## escolhido na tela de título até o mundo.
 
 ## Uma flag mudou ([param value] é o novo estado).
 signal flag_changed(flag: String, value: bool)
@@ -11,6 +11,30 @@ const DOOR_PREFIX := "door_open."
 const DONE_PREFIX := DialogueRunner.DONE_PREFIX
 
 var _flags: Dictionary = {}
+## Segundos de jogo (contam só com o mundo rodando: [member counting]).
+var play_seconds := 0.0
+var counting := false
+## Save a carregar quando o mundo abrir ({} = novo jogo).
+var pending_save: Dictionary = {}
+
+
+func _process(delta: float) -> void:
+	if counting:
+		play_seconds += delta
+
+
+## Flags ligadas, para o save.
+func flags() -> Array:
+	return _flags.keys()
+
+
+## Troca todas as flags pelas do save (sem avisar cada uma: o mundo é montado
+## depois, já com elas).
+func load_flags(list: Array) -> void:
+	_flags.clear()
+	for f in list:
+		if SaveData.is_valid_flag(f):
+			_flags[f] = true
 
 
 func has_flag(flag: String) -> bool:
@@ -35,7 +59,7 @@ func is_door_open(door_id: String) -> bool:
 	return has_flag(DOOR_PREFIX + door_id)
 
 
-## Marca o desafio [param challenge_id] como concluído (em memória até o Módulo 7).
+## Marca o desafio [param challenge_id] como concluído.
 func mark_done(challenge_id: String) -> void:
 	set_flag(DONE_PREFIX + challenge_id)
 
@@ -61,3 +85,6 @@ func apply_actions(actions: Array) -> void:
 ## Volta ao estado inicial (nova partida e testes).
 func reset() -> void:
 	_flags.clear()
+	play_seconds = 0.0
+	counting = false
+	pending_save = {}

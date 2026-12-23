@@ -1,6 +1,4 @@
 {
-  "talk": "Falar",
-  "examine": "Examinar",
   "hint": "Dica",
   "continue": "Continuar",
   "exit": "Sair",
@@ -10,5 +8,18 @@
   "check": "Verificar",
   "choose_fix": "Achou! Agora, qual é o conserto?",
   "blank_hint": "Toque numa lacuna e depois numa ficha, ou arraste a ficha até a lacuna.",
+  "menu": "Menu",
+  "save": "Salvar",
+  "saved": "Jogo salvo!",
+  "save_failed": "Não deu para salvar neste navegador. O progresso fica só até fechar.",
+  "to_title": "Voltar ao título",
+  "new_game": "Novo jogo",
+  "confirm_new_game": "Começar de novo apaga o progresso salvo. Quer mesmo começar de novo?",
+  "yes_new_game": "Começar de novo",
+  "no": "Não",
+  "save_summary": "%s · %d min de jogo",
+  "warn_save_restored": "Seu último save estava danificado; voltamos ao anterior.",
+  "warn_save_lost": "Seu save estava danificado e não deu para recuperar.",
+  "warn_save_too_new": "Este save é de uma versão mais nova do jogo. Atualize a página.",
   "mentor": {"name": "Conselheiro Gabriel", "sprite": "mentor"}
 }

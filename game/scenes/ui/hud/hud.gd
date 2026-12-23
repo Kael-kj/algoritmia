@@ -1,6 +1,9 @@
 extends CanvasLayer
-## HUD do mundo: controles de toque (D-pad, A e B; Módulo 6), nome do mapa ao
-## entrar e FPS (opcional).
+## HUD do mundo: controles de toque (D-pad, A e B; Módulo 6), botão Menu
+## (Módulo 7), nome do mapa ao entrar e FPS (opcional).
+
+## O botão Menu foi tocado.
+signal menu_pressed
 
 @export var show_fps: bool = true
 
@@ -10,10 +13,20 @@ extends CanvasLayer
 
 var _title_tween: Tween
 var _controls_on := true
+var menu_button: Button
 
 
 func _ready() -> void:
 	GameInput.touch_controls = touch_controls
+	menu_button = Button.new()
+	menu_button.name = "MenuButton"
+	menu_button.text = ContentDB.text("menu")
+	menu_button.focus_mode = Control.FOCUS_NONE
+	menu_button.custom_minimum_size = Vector2(64, 38)  # 38 px ≈ 49 pt (M5A-04)
+	menu_button.add_theme_font_size_override("font_size", 12)
+	menu_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 6)
+	menu_button.pressed.connect(func() -> void: menu_pressed.emit())
+	$Root.add_child(menu_button)
 	_apply_controls_visibility()
 	# FPS: em build de debug, ou no site com ?fps=1 no endereço (testes no iPhone).
 	fps.visible = show_fps and (OS.is_debug_build() or _fps_requested_on_web())
@@ -56,3 +69,5 @@ func set_controls_visible(on: bool) -> void:
 
 func _apply_controls_visibility() -> void:
 	touch_controls.visible = _controls_on and DisplayServer.is_touchscreen_available()
+	if menu_button:
+		menu_button.visible = _controls_on

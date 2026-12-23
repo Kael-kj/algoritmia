@@ -1,0 +1,20 @@
+{
+  "id": "campo",
+  "name": "Campo de Teste",
+  "legend": {
+    ".": {"ground": "grass"},
+    "T": {"ground": "grass", "object": "tree"},
+    "D": {"ground": "path", "object": "door"}
+  },
+  "rows": [
+    "TTTTTTTTT",
+    "T.......T",
+    "T.......T",
+    "T...D...T",
+    "T.......T",
+    "T.......T",
+    "TTTTTTTTT"
+  ],
+  "spawns": {"start": [4, 5], "porta": [4, 4]},
+  "doors": [{"cell": [4, 3], "to": "sala", "spawn": "entry"}]
+}

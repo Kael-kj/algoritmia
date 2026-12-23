@@ -1,0 +1,96 @@
+extends GutTest
+## Módulo 7: formato do save e migração.
+
+
+func _ok() -> Dictionary:
+	return SaveData.build("village", Vector2i(14, 12), "down",
+		["house_key", "door_open.house", "done.lg.tutorial.sequencia.001"], 754.6)
+
+
+func test_montar_e_validar() -> void:
+	var d := _ok()
+	assert_eq(SaveData.validate(d), "")
+	assert_eq(d["schema_version"], SaveData.SCHEMA_VERSION)
+	assert_eq(d["play_seconds"], 754)
+	assert_eq(d["flags"], ["done.lg.tutorial.sequencia.001", "door_open.house", "house_key"], "flags em ordem (save estável)")
+	assert_eq(SaveData.cell_of(d), Vector2i(14, 12))
+
+
+func test_ida_e_volta_pelo_json() -> void:
+	var d := _ok()
+	var back = JSON.parse_string(JSON.stringify(d))
+	assert_eq(SaveData.validate(back), "", "números do JSON viram float e continuam válidos")
+	assert_eq(SaveData.cell_of(back), Vector2i(14, 12))
+
+
+func test_sem_dado_pessoal() -> void:
+	assert_eq(_ok().keys().size(), SaveData.FIELDS.size())
+	for k in _ok():
+		assert_true(k in SaveData.FIELDS)
+
+
+func test_cada_campo_invalido_e_recusado() -> void:
+	var cases := {
+		"schema_version": 99, "game_version": 7, "saved_at": [], "play_seconds": -1,
+		"map": "../fora", "cell": [1], "facing": "diagonal", "flags": "house_key",
+	}
+	for field in cases:
+		var d := _ok()
+		d[field] = cases[field]
+		assert_ne(SaveData.validate(d), "", "campo %s inválido" % field)
+	var missing := _ok()
+	missing.erase("map")
+	assert_ne(SaveData.validate(missing), "", "campo ausente")
+	var extra := _ok()
+	extra["email"] = "x"
+	assert_ne(SaveData.validate(extra), "", "campo desconhecido (nada de dado pessoal)")
+	assert_ne(SaveData.validate([]), "", "não é objeto")
+	var frac := _ok()
+	frac["cell"] = [1.5, 2]
+	assert_ne(SaveData.validate(frac), "", "célula fracionária")
+
+
+func test_flags_com_formato_estranho() -> void:
+	for bad in ["", "Casa", "a b", "../x", "x..y", "a.b.c.d.e.f.g", 3, null, "x".repeat(41)]:
+		var d := _ok()
+		d["flags"] = [bad]
+		assert_ne(SaveData.validate(d), "", "flag %s" % [bad])
+
+
+func test_limite_de_flags() -> void:
+	var d := _ok()
+	var many := []
+	for i in SaveData.MAX_FLAGS + 1:
+		many.append("f%d" % i)
+	d["flags"] = many
+	assert_ne(SaveData.validate(d), "")
+
+
+# --- migração ---------------------------------------------------------------
+
+func test_versao_atual_passa_intacta() -> void:
+	var r := SaveMigrator.migrate(_ok())
+	assert_eq(r["result"], SaveMigrator.Result.OK)
+	assert_eq(r["data"], _ok().merged({"saved_at": r["data"]["saved_at"]}, true))
+
+
+func test_v0_vira_v1() -> void:
+	var v0 := {"schema_version": 0, "game_version": "0.6.9", "saved_at": "x", "play_seconds": 10,
+		"map": "village", "position": [232.0, 200.0], "facing": "up",
+		"flags": {"house_key": true, "velha": false}}
+	var r := SaveMigrator.migrate(v0)
+	assert_eq(r["result"], SaveMigrator.Result.OK)
+	assert_eq(SaveData.validate(r["data"]), "")
+	assert_eq(SaveData.cell_of(r["data"]), Vector2i(14, 12))
+	assert_eq(r["data"]["flags"], ["house_key"])
+
+
+func test_versao_mais_nova_e_recusada() -> void:
+	var d := _ok()
+	d["schema_version"] = SaveData.SCHEMA_VERSION + 1
+	assert_eq(SaveMigrator.migrate(d)["result"], SaveMigrator.Result.TOO_NEW)
+
+
+func test_lixo_e_invalido() -> void:
+	for bad in [null, "x", {}, {"schema_version": "1"}, {"schema_version": -3}, {"schema_version": 0}]:
+		assert_eq(SaveMigrator.migrate(bad)["result"], SaveMigrator.Result.INVALID, "%s" % [bad])

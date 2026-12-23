@@ -154,7 +154,7 @@ func _build_ui() -> void:
 	back.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	back.position += Vector2(-6, 4)
 	back.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	back.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/boot/boot.tscn"))
+	back.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/title/title.tscn"))
 	root.add_child(back)
 
 	_joystick = TouchJoystick.new()

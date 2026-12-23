@@ -234,10 +234,26 @@ func test_voltar_duplicado_nao_sai_do_jogo() -> void:
 	assert_eq(quits, 0, "não sai do jogo")
 
 
-func test_voltar_sem_overlay_sai_do_jogo() -> void:
+## Módulo 7 (M5A-S3): sem overlay, o Voltar no mundo abre o menu de pausa em
+## vez de sair do jogo; com o menu aberto, o Voltar fecha o menu.
+func test_voltar_sem_overlay_abre_o_menu() -> void:
 	assert_false(screen.is_open())
-	assert_false(GameInput.handle_back(), "nada aberto")
-	assert_eq(quits, 1, "sai do jogo, como antes")
+	assert_true(GameInput.handle_back(), "abriu o menu")
+	assert_true(world.pause_menu.is_open())
+	assert_eq(quits, 0, "não sai do jogo")
+	assert_false(world.player.controls_enabled, "mundo parado com o menu")
+	# o Android manda o Voltar duas vezes: a segunda (tecla) não fecha o menu recém-aberto
+	var key := InputEventAction.new()
+	key.action = "ui_cancel"
+	key.pressed = true
+	Input.parse_input_event(key)
+	await wait_process_frames(2)
+	assert_true(world.pause_menu.is_open(), "o Voltar duplicado não fecha o menu")
+	await wait_seconds(GameInput.BACK_DEBOUNCE_MSEC / 1000.0 + 0.05)
+	assert_true(GameInput.handle_back(), "fechou o menu")
+	assert_false(world.pause_menu.is_open())
+	assert_true(world.player.controls_enabled)
+	assert_eq(quits, 0)
 
 
 ## M5A-S2: depois de uma mensagem longa, o próximo desafio abre com a barra mínima.

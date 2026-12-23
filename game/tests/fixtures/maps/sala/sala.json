@@ -1,0 +1,17 @@
+{
+  "id": "sala",
+  "name": "Sala de Teste",
+  "legend": {
+    ".": {"ground": "floor"},
+    "W": {"ground": "floor", "object": "wall"},
+    "E": {"ground": "floor", "object": "door"}
+  },
+  "rows": [
+    "WWWWW",
+    "W...W",
+    "W...W",
+    "WWEWW"
+  ],
+  "spawns": {"entry": [2, 2]},
+  "doors": [{"cell": [2, 3], "to": "campo", "spawn": "porta"}]
+}
