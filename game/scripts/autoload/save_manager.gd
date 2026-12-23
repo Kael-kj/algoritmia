@@ -20,6 +20,9 @@ var dir := "user://"
 var warning: Warning = Warning.NONE
 ## Save de versão mais nova encontrado: nada é gravado nesta sessão.
 var read_only := false
+## Só para testes: chamado com o caminho do .tmp logo depois de gravá-lo (simula
+## um disco que grava errado, para provar que a releitura pega).
+var after_temp_write: Callable
 
 
 func path(name: String) -> String:
@@ -72,7 +75,10 @@ func save_game(data: Dictionary) -> bool:
 		push_error("Save recusado: maior que %d bytes" % SaveData.MAX_BYTES)
 		return false
 	DirAccess.make_dir_recursive_absolute(dir)
-	if not _write(path(TEMP), text) or _read_text(path(TEMP)) != text:
+	var wrote := _write(path(TEMP), text)
+	if wrote and after_temp_write.is_valid():
+		after_temp_write.call(path(TEMP))
+	if not wrote or _read_text(path(TEMP)) != text:
 		warning = Warning.WRITE_FAILED
 		_clear_temp()
 		return false
@@ -84,21 +90,13 @@ func save_game(data: Dictionary) -> bool:
 	return true
 
 
-## Apaga o save e o backup (novo jogo confirmado).
+## Apaga o save e o backup. Só os testes usam: o Novo jogo não apaga (a 1ª
+## gravação dele substitui o save antigo).
 func delete_save() -> void:
 	for name in [MAIN, BACKUP, TEMP]:
 		if FileAccess.file_exists(path(name)):
 			DirAccess.remove_absolute(path(name))
 	read_only = false
-
-
-## Resumo para a tela de título: {"map", "play_seconds"} ou {} sem save.
-func summary() -> Dictionary:
-	for name in [MAIN, BACKUP]:
-		var r := _read(path(name))
-		if r["result"] == SaveMigrator.Result.OK:
-			return {"map": r["data"]["map"], "play_seconds": int(r["data"]["play_seconds"])}
-	return {}
 
 
 func _read(file: String) -> Dictionary:
@@ -123,7 +121,8 @@ func _read_text(file: String) -> String:
 	var f := FileAccess.open(file, FileAccess.READ)
 	if f == null:
 		return ""
-	return f.get_as_text()
+	# Sem o BOM que alguns editores de texto põem no começo (M7-08).
+	return f.get_as_text().trim_prefix(String.chr(0xFEFF))
 
 
 func _write(file: String, text: String) -> bool:

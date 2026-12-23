@@ -9,6 +9,10 @@ const FIXTURE_MAPS := "res://tests/fixtures/maps/%s/%s.json"
 var world: World
 
 
+func before_all() -> void:
+	SaveSandbox.enter()  # o mundo salva sozinho (M7-05)
+
+
 func before_each() -> void:
 	GameState.reset()
 	SaveManager.delete_save()
@@ -16,6 +20,11 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	# Nenhum teste pode trocar a cena de verdade (sobraria um mundo solto na raiz,
+	# que salva e responde ao Voltar no lugar do mundo do teste).
+	assert_null(get_tree().root.get_node_or_null("World"), "nenhum mundo solto na raiz")
+	assert_null(get_tree().root.get_node_or_null("Title"), "nenhum título solto na raiz")
+	SaveManager.read_only = false
 	for action in ["move_up", "move_down", "move_left", "move_right"]:
 		Input.action_release(action)
 	SaveManager.delete_save()
@@ -168,12 +177,15 @@ func test_andar_ate_porta_em_campo_aberto_para_nela() -> void:
 
 func test_titulo_sem_save_so_tem_novo_jogo() -> void:
 	var t: TitleScreen = TITLE.instantiate()
+	var went := []
+	t.change_scene = func(path: String) -> void: went.append(path)
 	add_child_autofree(t)
 	await wait_process_frames(1)
 	assert_false(t.continue_button.visible)
 	assert_true(t.new_button.visible)
 	t._on_new_pressed()
 	assert_false(t.confirm_panel.visible, "sem progresso, não pede confirmação")
+	assert_eq(went, [TitleScreen.WORLD_SCENE], "vai direto para o mundo")
 
 
 func test_titulo_com_save_mostra_continuar_e_confirma_novo_jogo() -> void:
@@ -315,3 +327,83 @@ func test_voltar_do_android_fecha_a_confirmacao() -> void:
 	assert_true(GameInput.handle_back(), "o Voltar duplicado é ignorado")
 	assert_eq(quits[0], 0, "não sai do jogo")
 	GameInput.quit_game = old_quit
+
+
+# --- M7-01: guardas do salvamento e do Voltar ---------------------------------
+
+func _ready_world() -> void:
+	await _open_world()
+	await wait_until(func() -> bool: return not world._busy, 3)
+
+
+func test_nao_salva_com_dialogo_aberto() -> void:
+	await _ready_world()
+	await _place(Vector2i(16, 6), F.RIGHT)
+	SaveManager.delete_save()
+	assert_true(world.try_interact())
+	assert_false(world.save_now())
+	assert_false(SaveManager.has_save())
+
+
+func test_nao_salva_com_desafio_aberto() -> void:
+	await _ready_world()
+	SaveManager.delete_save()
+	assert_true(world.open_challenge("lg.tutorial.sequencia.001"))
+	assert_false(world.save_now())
+	assert_false(SaveManager.has_save())
+
+
+func test_nao_salva_nem_sai_do_jogo_na_transicao() -> void:
+	await _ready_world()
+	SaveManager.delete_save()
+	var old_quit: Callable = GameInput.quit_game
+	var quits := [0]
+	GameInput.quit_game = func() -> void: quits[0] += 1
+	world._on_door_entered("village", "start")
+	assert_true(world._busy, "em transição")
+	assert_false(world.save_now(), "não salva na transição")
+	assert_true(GameInput.handle_back(), "o Voltar na transição é consumido")
+	assert_eq(quits[0], 0, "não sai do jogo")
+	assert_false(world.pause_menu.is_open(), "nem abre o menu")
+	GameInput.quit_game = old_quit
+	await wait_for_signal(EventBus.map_loaded, 3)
+
+
+func test_tempo_de_jogo_para_com_o_menu() -> void:
+	await _ready_world()
+	world.open_menu()
+	var t := GameState.play_seconds
+	await wait_seconds(0.3)
+	assert_eq(GameState.play_seconds, t, "parado com o menu")
+	world.pause_menu.resume_button.pressed.emit()
+	await wait_seconds(0.3)
+	assert_gt(GameState.play_seconds, t, "volta a contar")
+
+
+## M7-04: a conversa que muda flag e abre desafio salva a flag antes do desafio.
+func test_conversa_com_flag_e_desafio_salva_a_flag() -> void:
+	await _ready_world()
+	SaveManager.delete_save()
+	world._on_dialogue_finished([{"set_flag": "house_key"}, {"start_challenge": "lg.tutorial.sequencia.001"}])
+	assert_true(SaveManager.has_save())
+	assert_has(SaveManager.load_game()["flags"], "house_key")
+	await wait_process_frames(2)
+	assert_true(world.challenge_screen.is_open(), "o desafio abre depois")
+
+
+## M7-03: com um save de versão mais nova, Salvar explica que nada é gravado.
+func test_salvar_com_save_de_versao_mais_nova() -> void:
+	await _ready_world()
+	SaveManager.read_only = true
+	world.open_menu()
+	world.pause_menu.save_button.pressed.emit()
+	assert_eq(world.pause_menu.notice.text, ContentDB.text("save_read_only"))
+	SaveManager.read_only = false
+
+
+## M7-06: Z aciona o botão com foco (título e menu), como Enter.
+func test_z_aciona_botao() -> void:
+	var z := InputEventKey.new()
+	z.physical_keycode = KEY_Z
+	z.pressed = true
+	assert_true(z.is_action("ui_accept"))

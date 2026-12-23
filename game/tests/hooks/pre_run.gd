@@ -1,14 +1,11 @@
 extends GutHookScript
 ## Antes de todos os testes (Módulo 7): o save vai para uma pasta só dos testes,
-## para os testes que abrem o mundo (e salvam sozinhos) nunca tocarem no save de
-## verdade desta máquina.
-
-const TEST_DIR := "user://gut_saves/"
+## que começa vazia. Cada arquivo de teste que toca o save também chama
+## SaveSandbox.enter() (M7-05), para valer fora da linha de comando.
 
 
 func run() -> void:
-	SaveManager.dir = TEST_DIR
-	DirAccess.make_dir_recursive_absolute(TEST_DIR)
+	SaveSandbox.enter()
 	for name in [SaveManager.MAIN, SaveManager.BACKUP, SaveManager.TEMP, SaveManager.BAD]:
-		if FileAccess.file_exists(TEST_DIR + name):
-			DirAccess.remove_absolute(TEST_DIR + name)
+		if FileAccess.file_exists(SaveSandbox.DIR + name):
+			DirAccess.remove_absolute(SaveSandbox.DIR + name)

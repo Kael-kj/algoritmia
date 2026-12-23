@@ -39,10 +39,14 @@ static func _v0_to_v1(d: Dictionary) -> Dictionary:
 	var flags = d.get("flags")
 	if not pos is Array or pos.size() != 2 or not flags is Dictionary:
 		return {}
+	var seconds = d.get("play_seconds", 0)
+	for n in [pos[0], pos[1], seconds]:
+		if not (n is int or n is float):  # float()/int() de outro tipo derruba o script (M7-02)
+			return {}
 	var out := {
 		"game_version": str(d.get("game_version", "")),
 		"saved_at": str(d.get("saved_at", "")),
-		"play_seconds": int(d.get("play_seconds", 0)),
+		"play_seconds": int(seconds),
 		"map": str(d.get("map", "")),
 		"cell": [int(floor(float(pos[0]) / TileCatalog.TILE_SIZE)), int(floor(float(pos[1]) / TileCatalog.TILE_SIZE))],
 		"facing": str(d.get("facing", "down")),

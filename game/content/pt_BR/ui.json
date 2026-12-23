@@ -11,7 +11,7 @@
   "menu": "Menu",
   "save": "Salvar",
   "saved": "Jogo salvo!",
-  "save_failed": "Não deu para salvar neste navegador. O progresso fica só até fechar.",
+  "save_failed": "Não deu para salvar. O progresso fica só até fechar o jogo.",
   "to_title": "Voltar ao título",
   "new_game": "Novo jogo",
   "confirm_new_game": "Começar de novo apaga o progresso salvo. Quer mesmo começar de novo?",
@@ -20,6 +20,7 @@
   "save_summary": "%s · %d min de jogo",
   "warn_save_restored": "Seu último save estava danificado; voltamos ao anterior.",
   "warn_save_lost": "Seu save estava danificado e não deu para recuperar.",
-  "warn_save_too_new": "Este save é de uma versão mais nova do jogo. Atualize a página.",
+  "warn_save_too_new": "Este save é de uma versão mais nova. Atualize o jogo para continuar.",
+  "save_read_only": "Save de versão mais nova: o progresso desta partida não será gravado.",
   "mentor": {"name": "Conselheiro Gabriel", "sprite": "mentor"}
 }

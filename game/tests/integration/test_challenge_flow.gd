@@ -12,6 +12,10 @@ var quits := 0
 var _old_quit: Callable
 
 
+func before_all() -> void:
+	SaveSandbox.enter()  # o mundo salva sozinho (M7-05)
+
+
 func before_each() -> void:
 	quits = 0
 	_old_quit = GameInput.quit_game

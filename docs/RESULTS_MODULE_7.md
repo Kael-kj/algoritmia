@@ -81,3 +81,34 @@
 ## Pendências
 - Teste no iPhone depois de publicar (critério 2 do plano).
 - O aviso de instalar na tela de início, por causa da regra de 7 dias do Safari, fica para o Módulo 16, como no plano.
+
+## Correções da auditoria (docs/AUDIT_MODULE_7.md)
+- **M7-01 — guardas sem teste.** Testes novos:
+  - não salva com diálogo aberto, com desafio aberto, nem na transição; o Voltar na transição é consumido sem sair do jogo e sem abrir o menu;
+  - o tempo de jogo para com o menu aberto;
+  - arquivo acima de 64 KB é recusado;
+  - a releitura do `.tmp` pega uma gravação errada. Para isso há um gancho só de teste, `SaveManager.after_temp_write`.
+  - **Achado no caminho:** `test_titulo_sem_save_so_tem_novo_jogo` trocava a cena de verdade e deixava um `World` solto na raiz pelo resto da bateria. Esse mundo respondia ao Voltar e por isso a mutação N4 sobrevivia. Agora o teste registra a troca de cena, e o `after_each` reprova qualquer `World` ou `Title` solto na raiz.
+- **M7-02:** a migração v0 confere os tipos antes de `float()`/`int()`. Teste com três saves de tipos errados.
+- **M7-03:** textos neutros, sem "navegador" nem "página". Texto novo `save_read_only`: com um save de versão mais nova, *Salvar* explica que nada será gravado.
+- **M7-04:** a conversa que muda flags salva antes de abrir o desafio.
+- **M7-05:** `SaveSandbox.enter()` (`tests/hooks/save_sandbox.gd`) no `before_all` de todo arquivo de teste que abre o mundo, e no `shot_challenge`. Assim o isolamento vale também pelo painel do GUT no editor.
+- **M7-06:** Z também aciona botões (`ui_accept`).
+- **M7-07:** `summary()` removido; o comentário de `delete_save` foi corrigido.
+- **M7-08:** declarado aqui como desvio. Um mapa do save que não existe leva ao mapa inicial com as flags do save, e não ao `.bad` + `.bak`: as flags continuam valendo e o jogo não perde nada. O save com BOM agora é lido (teste).
+- **M7-09:** será observado no teste do iPhone.
+
+**GUT 213/213.**
+
+| Mutação | Falhas |
+|---|---|
+| N1 — gravar sem reler o `.tmp` | 1 |
+| N3 — salvar com diálogo aberto | 1 |
+| N3b — salvar com desafio aberto | 1 |
+| N4 — Voltar na transição sai do jogo | 1 |
+| N5 — tempo conta com o menu aberto | 1 |
+| N6 — ler sem o limite de 64 KB | 1 |
+| N7 — salvar na transição | 1 |
+| M7-02 — migração v0 sem conferir os tipos | 1 |
+| M7-04 — conversa com desafio não salva as flags | 1 |
+| M7-06 — sem Z | 1 |

@@ -12,6 +12,7 @@ const BINDINGS := {
 	"interact": [KEY_Z, KEY_E, KEY_SPACE, KEY_ENTER],
 	"run": [KEY_X, KEY_BACKSPACE],
 	"menu": [KEY_ESCAPE, KEY_TAB],
+	"ui_accept": [KEY_Z],  # Z também aciona botões de menu (plano do Módulo 7, §6)
 }
 
 ## Grupo dos overlays que tratam o Voltar do Android (métodos is_open(), back() e just_closed()).

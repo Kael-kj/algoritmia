@@ -123,7 +123,33 @@ func test_apagar() -> void:
 	assert_false(SaveManager.has_save())
 
 
-func test_resumo_para_o_titulo() -> void:
-	assert_eq(SaveManager.summary(), {})
-	SaveManager.save_game(_data("house"))
-	assert_eq(SaveManager.summary(), {"map": "house", "play_seconds": 10})
+
+## M7-01 (N1): a releitura do .tmp pega um disco que gravou errado; o save bom fica.
+func test_gravacao_conferida_pela_releitura() -> void:
+	assert_true(SaveManager.save_game(_data("house")))
+	SaveManager.after_temp_write = func(file: String) -> void:
+		var w := FileAccess.open(file, FileAccess.WRITE)
+		w.store_string("{\"cortado")
+		w.close()
+	assert_false(SaveManager.save_game(_data("village")), "a releitura viu o erro")
+	SaveManager.after_temp_write = Callable()
+	assert_eq(SaveManager.warning, SaveManager.Warning.WRITE_FAILED)
+	assert_false(FileAccess.file_exists(DIR + "save.tmp"), "o .tmp ruim some")
+	assert_eq(SaveManager.load_game()["map"], "house", "o save anterior continua")
+
+
+## M7-01 (N6): arquivo acima de 64 KB não é lido.
+func test_arquivo_grande_demais_e_recusado() -> void:
+	var w := FileAccess.open(DIR + "save.json", FileAccess.WRITE)
+	w.store_string(" ".repeat(SaveData.MAX_BYTES + 1024) + JSON.stringify(_data()))
+	w.close()
+	assert_eq(SaveManager.load_game(), {})
+	assert_eq(SaveManager.warning, SaveManager.Warning.DAMAGED_LOST)
+
+
+## M7-08: BOM no começo (Bloco de Notas antigo) não estraga o save.
+func test_save_com_bom_e_lido() -> void:
+	var w := FileAccess.open(DIR + "save.json", FileAccess.WRITE)
+	w.store_string(String.chr(0xFEFF) + JSON.stringify(_data("house")))
+	w.close()
+	assert_eq(SaveManager.load_game().get("map"), "house")

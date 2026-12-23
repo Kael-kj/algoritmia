@@ -15,6 +15,7 @@ var out := ""
 
 
 func _ready() -> void:
+	SaveSandbox.enter()  # o mundo salva sozinho (M7-05)
 	var args := OS.get_cmdline_user_args()
 	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
 	if args.size() >= 3:

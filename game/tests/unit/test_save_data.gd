@@ -94,3 +94,12 @@ func test_versao_mais_nova_e_recusada() -> void:
 func test_lixo_e_invalido() -> void:
 	for bad in [null, "x", {}, {"schema_version": "1"}, {"schema_version": -3}, {"schema_version": 0}]:
 		assert_eq(SaveMigrator.migrate(bad)["result"], SaveMigrator.Result.INVALID, "%s" % [bad])
+
+
+## M7-02: v0 com tipos errados é recusada sem derrubar o script.
+func test_v0_com_tipos_errados_e_recusada() -> void:
+	for bad in [{"position": [{}, 1], "flags": {}}, {"position": [1, 2], "flags": {}, "play_seconds": {}},
+			{"position": ["a", 2], "flags": {}}]:
+		var v0: Dictionary = bad.duplicate()
+		v0["schema_version"] = 0
+		assert_eq(SaveMigrator.migrate(v0)["result"], SaveMigrator.Result.INVALID, str(bad))

@@ -8,6 +8,10 @@ const F := MovementMath.Facing
 var world
 
 
+func before_all() -> void:
+	SaveSandbox.enter()  # o mundo salva sozinho (M7-05)
+
+
 func before_each() -> void:
 	GameState.reset()
 	world = WORLD.instantiate()

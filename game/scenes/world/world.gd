@@ -160,10 +160,10 @@ func _on_dialogue_finished(actions: Array) -> void:
 	if _talking_to is Npc and is_instance_valid(_talking_to):
 		_talking_to.restore_facing()
 	_talking_to = null
+	if not state_actions.is_empty():
+		save_now()  # também quando a conversa abre um desafio (M7-04)
 	if challenge.is_empty():
 		player.controls_enabled = true
-		if not state_actions.is_empty():
-			save_now()
 	# Um quadro depois: o mesmo toque que fechou o diálogo não pode cair num botão
 	# (nem no "Falar" nem numa opção do desafio).
 	await get_tree().process_frame
@@ -236,6 +236,9 @@ func _on_menu_closed() -> void:
 
 
 func _on_menu_save() -> void:
+	if SaveManager.read_only:
+		pause_menu.show_notice(ContentDB.text("save_read_only"))
+		return
 	var ok := save_now()
 	pause_menu.show_notice(ContentDB.text("saved" if ok else "save_failed"))
 

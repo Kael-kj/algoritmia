@@ -53,7 +53,7 @@ const REGION_FIELDS := ["schema_version", "region", "name", "challenges"]
 const UI_KEYS := ["hint", "continue", "exit", "right", "wrong", "no_more_hints",
 	"check", "choose_fix", "blank_hint", "menu", "save", "saved", "save_failed", "to_title",
 	"new_game", "confirm_new_game", "yes_new_game", "no", "save_summary", "warn_save_restored",
-	"warn_save_lost", "warn_save_too_new"]
+	"warn_save_lost", "warn_save_too_new", "save_read_only"]
 const MAX_UI_TEXT := 80
 const MANIFEST_FIELDS := ["schema_version", "content_version", "regions", "dialogues"]
 
