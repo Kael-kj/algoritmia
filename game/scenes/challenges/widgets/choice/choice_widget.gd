@@ -7,8 +7,8 @@ extends VBoxContainer
 signal chosen(answer: Dictionary)
 
 ## ≥ 48 pt mesmo no Safari do iPhone com as barras visíveis (altura útil ~320 pt:
-## 40 × 320 / 270 ≈ 47–49 pt; sem barras, 40 × 1,44 ≈ 58 pt). Auditoria M5A-04.
-const BUTTON_HEIGHT := 40
+## 41 × 320 / 270 ≈ 48,6 pt; sem barras, 41 × 1,44 ≈ 59 pt). Auditoria M5A-04.
+const BUTTON_HEIGHT := 41
 const RIGHT_COLOR := Color("3fbf5f")
 const WRONG_COLOR := Color("e5484d")
 const ICON_RIGHT := preload("res://assets/art/ui/check.png")

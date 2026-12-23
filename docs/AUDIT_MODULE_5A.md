@@ -140,3 +140,118 @@ Nenhum.
 | M5A-06 (BAIXO) | FPS só no build de debug ou no site com `?fps=1` | — |
 | M5A-09 (BAIXO) | RegEx em cache (`static var`); botões antigos saem da árvore na hora (`remove_child`); Esc/Voltar (ver M5A-01) | — |
 | M5A-07, M5A-08 | Adiados: contrato da resposta + `rev`/`content_version` no evento vão junto com o outbox (Módulo 7) e o servidor (8b) | — |
+
+## Re-auditoria (2026-12-22)
+
+> Auditor: Agente 3 (QA) · Escopo: `git diff c945610..55a6ecd` (commit `55a6ecd`).
+> Método:
+> - leitura integral do diff;
+> - `tools/build-game.ps1 -SkipAndroid -SkipWeb`: verificador OK, **GUT 102/102 (680 asserts)**, `BUILD_GAME_OK`;
+> - `index.pck` de 22:56 conferido: contém `assets/fonts/jetbrains_mono/OFL.txt` e os `License.txt` do Kenney, e nenhum `.txt` do GUT;
+> - numa **cópia** no scratchpad (já apagada):
+>   - capturas com `shot_challenge` em 1280×720 e 844×390, com o conteúdo real e com conteúdo no limite do verificador;
+>   - os testes novos rodados contra versões com a correção **desfeita**, para ver se eles reprovam;
+>   - verificador com `start_challenge` para lacunas.
+>
+> Somente leitura; só esta seção foi acrescentada.
+
+### Veredito final
+
+**APROVADO COM RESSALVAS.**
+
+O ALTO (M5A-01) está **resolvido de fato**. Com todo o conteúdo no limite (enunciado 240, 4 opções de 80, código 12×60, dica 180, explicação 300), em 1280×720 e em 844×390:
+- "Sair", "Dica" e "Continuar" ficam sempre à vista;
+- o corpo rola, com barra de rolagem visível;
+- o código grande vai para cima das opções.
+
+O M5A-02 e o M5A-03 também estão corrigidos.
+
+A re-auditoria encontrou três pontos novos, dois deles MÉDIOS:
+- a barra de baixo, de altura fixa, **corta a dica real** do 2º desafio em telas 16:9 (M5A-R1);
+- o teste de layout **não reprova o código antigo**, porque no modo headless a tela é quadrada (M5A-R2);
+- o teste do M5A-02 passa mesmo sem a regra nova (M5A-R3, BAIXO).
+
+**Tag `m-5a`: ainda bloqueada por:**
+1. **M5A-R1** (texto da dica cortado no tablet e em 16:9, com o conteúdo real; ligado ao critério 3);
+2. **teste no iPhone** (critérios 2 e 3 e FPS, pendente do usuário; medir os botões **no Safari com as barras**: pelo próprio cálculo do código, 40 × 320/270 ≈ 47,4 pt fica no limite);
+3. CI verde depois do push.
+
+O M5A-R2 deve ser corrigido junto, para o teste proteger o que diz proteger, mas sozinho não bloqueia.
+
+### Status de cada achado
+
+| Achado | Status | Evidência |
+|---|---|---|
+| M5A-01 (ALTO) | ✅ **Corrigido** | Capturas no limite: em 1280×720 e 844×390, "Continuar" visível depois do acerto; "Dica" e "Sair" visíveis depois do erro; enunciado, código e opções roláveis. Com o conteúdo real em 844×390, tudo cabe sem rolar. Esc fecha (`test_esc_fecha_o_desafio`). O teste de layout tem uma falha: M5A-R2 |
+| M5A-02 (MÉDIO) | ✅ **Corrigido** | Na cópia, `house.json` com `start_challenge` para `py.tutorial.variavel.001` → `CONTENT LINT FAILED: [missing_challenge] ... (tipo fill_blanks), que ainda não tem tela no jogo`. O teste é fraco: M5A-R3 |
+| M5A-03 (MÉDIO) | ✅ **Corrigido** | `OFL.txt` dentro do `index.pck`; `include_filter="*.json, *.txt"` não traz `.txt` indesejado (os do GUT ficam de fora pelo `exclude_filter`) |
+| M5A-04 (BAIXO) | ⏳ A medir no iPhone | 40 px lógicos. O comentário do código estima 47–49 pt com as barras do Safari, ou seja, pode ficar abaixo de 48. Medir e, se preciso, 42–44 px |
+| M5A-05 (BAIXO) | ✅ | `mark_wrong`/`mark_right` com id desconhecido não quebram (teste) |
+| M5A-06 (BAIXO) | ✅ | FPS só com `OS.is_debug_build()` ou `?fps=1` no site; o export Web do CI é release |
+| M5A-07, M5A-08 | ⏸ Adiados (Módulos 7/8b) | Aceito |
+| M5A-09 (BAIXO) | ✅ | `RegEx` em cache; `remove_child` antes do `queue_free`; Esc/Voltar |
+| M5A-10 | — | Informativo |
+
+### Achados novos
+
+#### M5A-R1 (MÉDIO) — A barra de altura fixa corta a dica real em telas 16:9 (e no tablet)
+- **Onde:** `challenge_screen.gd`, `BAR_HEIGHT := 46`. A mensagem fica num `ScrollContainer` com essa altura fixa, seja qual for a tela.
+- **Evidência:** captura em 1280×720 (480×270 lógicos), conteúdo **real**, `py.tutorial.print.001` depois do erro + Dica: com "Dica" e "Sair" na barra, a dica "Variáveis são trocadas pelo seu valor quando o código roda." quebra em 2 linhas. Somadas ao nome "Conselheiro Gabriel", a 2ª linha sai **cortada** na borda de baixo, e o corpo de cima fica com espaço vazio. Em 844×390 cabe, porque a linha é mais larga. O tablet tem 480 px lógicos de largura (480×300), então deve cortar do mesmo jeito. Uma explicação de 300 caracteres ocupa ~6 linhas numa caixa onde cabem ~2.
+- **Impacto:** a dica do mentor e a explicação são o coração do RF-27. Dá para rolar a caixinha (há barra de rolagem), mas o texto fica cortado e a caixa é pequena para tocar e rolar. Não há estado preso.
+- **Correção:**
+  - a barra cresce conforme a mensagem (mínimo 46, máximo ~45% da altura, com rolagem só acima disso), com o corpo de cima rolando no espaço que sobra;
+  - ou o nome do mentor vai na mesma linha da dica;
+  - **teste:** com dica e explicação reais, a altura do conteúdo da mensagem ≤ a altura visível da caixa em 480×270.
+
+#### M5A-R2 (MÉDIO) — O teste de layout passa com o código antigo: em headless a tela é 480×480
+- **Onde:** `test_challenge_flow.gd`, `test_conteudo_no_limite_cabe_na_tela`, que usa `get_viewport().get_visible_rect()`.
+- **Evidência:** em headless, a janela tem 64×64, e com `stretch/aspect="expand"` o retângulo visível é **480×480**:
+  ```
+  VISIBLE_RECT [P: (0.0, 0.0), S: (480.0, 480.0)] win (64, 64)
+  ```
+  Com o `challenge_screen.gd` **antigo** (`c945610`, acrescido só de um `show_challenge`), "Continuar" fica em y = 434–474, ainda dentro dos 480 px. O teste **passa** (`1/1 passed`), mas na tela real de 270 px o botão estava fora.
+- **Correção:** no teste, fixar a resolução lógica, por exemplo `get_window().content_scale_size`/`size` para 480×270 (e também 480×300 e 427×270), ou comparar com `Rect2(0, 0, 480, 270)`. Conferir que ele reprova a versão `c945610`.
+
+#### M5A-R3 (BAIXO) — O teste do M5A-02 não testa a regra nova
+- **Onde:** `test_content_linter.gd`, `test_start_challenge_so_para_tipo_com_tela`. Ele troca só o `type` do desafio da fixture para `fill_blanks`, que continua com `options` e sem `code`/`tokens`. O desafio fica **inválido**, sai do índice, e `missing_challenge` aparece pela regra antiga ("não existe").
+- **Evidência:** na cópia, removi o `elif ... _SERVICE.SUPPORTED ...` do linter e o teste **passou** (`1/1 passed`).
+- **Correção:** usar um desafio `fill_blanks` **válido** (ex.: o de `test_lacunas_exigem_distrator`) e conferir a mensagem "ainda não tem tela", ou que o desafio continua válido no `lint_bundle`.
+
+#### M5A-R4 (BAIXO) — O Voltar do Android não faz nada fora do desafio
+- `config/quit_on_go_back=false` vale para o jogo inteiro, e só a `ChallengeScreen` trata `NOTIFICATION_WM_GO_BACK_REQUEST`. No mundo, ou com o diálogo aberto, o Voltar agora não faz nada. Antes, ele fechava o app.
+- Não há estado preso e o Home funciona, mas foge do costume do Android. Sugestão: no mundo, sem tela aberta, `get_tree().quit()` (ou um "Sair do jogo?" no menu do Módulo 13); com o diálogo aberto, ignorar.
+- Conferido sem regressão: Esc durante o diálogo, ou com a tela fechada, não faz nada (o `_input` só age com `visible`); o diálogo não usa `ui_cancel`.
+
+#### M5A-R5 (BAIXO) — Comentários com acentuação corrompida em `challenge_screen.gd`
+- 21 linhas de comentário com mojibake, por exemplo `## Tela de desafio (MÃ³dulo 5a)` e `# ... atrÃ¡s do texto`. Parece efeito de uma gravação com codificação errada.
+- Nenhuma string visível ao jogador foi afetada: as strings do arquivo não têm acento.
+- Corrigir a codificação do arquivo (UTF-8) e conferir o fluxo de edição que causou isso, para não atingir conteúdo JSON no futuro.
+
+#### M5A-R6 (BAIXO, a confirmar no aparelho) — Rolagem por arrasto sobre os botões
+- Agora o corpo rola, e as opções (botões) ocupam quase toda a área. Com conteúdo longo, conferir no tablet e no iPhone que **arrastar sobre uma opção** rola o corpo sem marcar a opção ao soltar.
+- Se não rolar, há a barra de rolagem e o enunciado como área de arrasto. Mesmo assim, vale ajustar `scroll_deadzone` ou arrastar pela margem.
+- Os experimentos headless não injetam toque na GUI. Pelo mesmo motivo, o M3-01 ficou "a confirmar no aparelho".
+
+### O que bloqueia o quê (após a re-auditoria)
+
+| Pendência | Bloqueia a tag `m-5a`? |
+|---|---|
+| M5A-R1 dica/explicação cortadas na barra fixa (16:9 e tablet) | **Sim** |
+| Teste no iPhone (critérios 2 e 3, FPS; botões medidos no Safari com as barras) | **Sim** (usuário) |
+| CI verde depois do push | **Sim** |
+| M5A-R2 teste de layout em 480×480 | Não sozinho; corrigir junto com o M5A-R1 (é o teste que provaria a correção) |
+| M5A-R3, M5A-R4, M5A-R5, M5A-R6 | Não (M5A-R6: observar no teste do aparelho) |
+| M5A-07, M5A-08 | Não (Módulos 7/8b) |
+
+## Correções da re-auditoria (Agente 2, 2026-12-22)
+| Achado | Correção | Verificação |
+|---|---|---|
+| M5A-R1 (MÉDIO) | A barra de baixo cresce com a mensagem (mín. 46, teto `BAR_MAX_HEIGHT` 110 px; acima disso a mensagem rola) | `test_mensagem_de_duas_linhas_nao_corta` (fluxo real: erro → Dica, dica do 2º desafio em 2 linhas); **reprova** com o teto em 46. Tablet: dica de 2 linhas inteira |
+| M5A-R2 (MÉDIO) | O teste de layout fixa a janela em 960×540 (área visível 480×270, conferida no próprio teste) | Mutação "corpo sem rolagem": o teste **reprova** (Sair/Continuar/Dica fora da tela) |
+| M5A-R3 (BAIXO) | O teste usa um `fill_blanks` válido (conferido: 0 erros sem o `start_challenge`) e exige exatamente `["missing_challenge"]` | Mutação "sem a regra nova": o teste **reprova** |
+| M5A-R4 (BAIXO) | `GameInput.handle_back()`: fecha o overlay aberto (grupo `back_handlers`) ou, sem nenhum, sai do jogo, como antes. O Android manda o Voltar como tecla e como aviso: o aviso que chega até 400 ms depois de um fechamento é ignorado (sem isso, o 1º Voltar fechava a tela **e** o app; visto no tablet) | `test_voltar_fecha_o_desafio`, `test_voltar_duplicado_nao_sai_do_jogo`. Tablet: Voltar no desafio fecha só a tela; no mundo, fecha o app |
+| M5A-R5 (BAIXO) | Acentos dos comentários restaurados (UTF-8 sem BOM) | 0 ocorrências de "Ã"/"Â" |
+| M5A-R6 (BAIXO) | — | Tablet: arrastar de uma opção para outra não marca nenhuma |
+| M5A-04 (BAIXO) | Botões com 41 px (≈ 48,6 pt com as barras do Safari; ≈ 59 pt sem) | medir no iPhone |
+
+GUT 105/105; build completo OK; `OFL.txt` no `index.pck`.

@@ -127,6 +127,12 @@ func test_desafio_sem_tela_nao_abre() -> void:
 ## Auditoria M5A-01: com todo texto no limite do linter, os botões da barra
 ## ficam dentro da tela e o conteúdo rola.
 func test_conteudo_no_limite_cabe_na_tela() -> void:
+	# Janela no formato do jogo (480×270 lógicos): em headless ela é 64×64 (M5A-R2).
+	var root := get_tree().root
+	var old_size := root.size
+	root.size = Vector2i(960, 540)
+	await wait_process_frames(2)
+	assert_almost_eq(screen.get_viewport().get_visible_rect().size.y, 270.0, 1.0, "área visível de 270 px")
 	var c := {
 		"type": "predict_output", "prompt": "P".repeat(ContentLinter.MAX_PROMPT),
 		"code": "\n".join(PackedStringArray(Array(range(ContentLinter.MAX_CODE_LINES)).map(
@@ -150,6 +156,7 @@ func test_conteudo_no_limite_cabe_na_tela() -> void:
 	assert_true(view.encloses(screen.message_scroll.get_global_rect()), "mensagem (rolável) dentro da tela")
 	assert_gt(screen.body.get_v_scroll_bar().max_value, screen.body.size.y, "o corpo rola")
 	screen.close()
+	root.size = old_size
 
 
 func test_esc_fecha_o_desafio() -> void:
@@ -169,3 +176,37 @@ func test_marcar_opcao_desconhecida_nao_quebra() -> void:
 	screen.widget.mark_wrong("zz")
 	screen.widget.mark_right("zz")
 	assert_true(screen.is_open())
+
+
+## M5A-R1: a dica real do 2º desafio (2 linhas na largura de 480) aparece inteira.
+func test_mensagem_de_duas_linhas_nao_corta() -> void:
+	var root := get_tree().root
+	var old_size := root.size
+	root.size = Vector2i(960, 540)
+	screen.show_challenge(SECOND, ContentDB.get_challenge(SECOND))
+	await wait_process_frames(1)
+	screen.choose({"option": _wrong_option()})  # como no jogo: erro → Dica e Sair visíveis
+	screen.show_hint()
+	await wait_process_frames(3)
+	assert_gt(screen.message_label.get_line_count(), 1, "a dica real quebra em 2 linhas")
+	var need := screen.message_panel.get_combined_minimum_size().y
+	assert_gte(screen.message_scroll.size.y + 0.5, need, "a barra cresce até caber a mensagem")
+	screen._show_message(null, "", "E ".repeat(ContentLinter.MAX_EXPLANATION / 2))
+	await wait_process_frames(3)
+	assert_lte(screen.message_scroll.size.y, ChallengeScreen.BAR_MAX_HEIGHT + 0.5, "com teto")
+	screen.close()
+	root.size = old_size
+
+
+## M5A-R4: o Voltar fecha o desafio aberto (sem sair do jogo).
+func test_voltar_fecha_o_desafio() -> void:
+	await _examine()
+	assert_true(GameInput.handle_back(), "fechou um overlay")
+	assert_false(screen.is_open())
+
+
+## M5A-R4: Voltar como tecla fecha o desafio; o aviso do sistema logo depois não sai do jogo.
+func test_voltar_duplicado_nao_sai_do_jogo() -> void:
+	await _examine()
+	screen.close()  # como o ui_cancel da tecla Voltar
+	assert_true(GameInput.handle_back(), "o aviso logo depois é ignorado (não chama quit)")

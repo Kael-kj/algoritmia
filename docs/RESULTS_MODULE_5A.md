@@ -6,7 +6,7 @@ Data: 2026-12-22. Versão 0.5.0. Plano: `PLAN_MODULE_5A.md` (aprovado).
 | # | Critério | Resultado | Evidência |
 |---|---|---|---|
 | 1 | Testes verdes | ✅ | GUT 98/98: validador + vetores de paridade (`tests/vectors/answers.json`, 17 vetores), `ChallengeService` (4), diálogo `start_challenge`/`done`/`not_done` (2), props do mapa (2), integração do fluxo na casa (5) |
-| 2 | Alvos de toque ≥ 48 dp | ✅ Android · iPhone ⏳ | Tablet (densidade 240 = 1,5 px/dp): botões de 40 px lógicos × 4,44 ≈ 178 px ≈ **118 dp**. iPhone (cálculo): 40 × 1,44 ≈ **58 pt** sem barras, ≈ 47–49 pt com as barras do Safari; conferir no aparelho |
+| 2 | Alvos de toque ≥ 48 dp | ✅ Android · iPhone ⏳ | Tablet (densidade 240 = 1,5 px/dp): botões de 41 px lógicos × 4,44 ≈ 182 px ≈ **121 dp**. iPhone (cálculo): 41 × 1,44 ≈ **59 pt** sem barras, ≈ 48,6 pt com as barras do Safari; conferir no aparelho |
 | 3 | Texto legível sem zoom em 5,5" | ✅ simulado · iPhone ⏳ | Captura em 844×390 (proporção do iPhone): enunciado 12 px lógicos ≈ 17 pt. Falta o iPhone real |
 | 4 | Certo/errado por ícone **e** cor | ✅ | ✗ + vermelho / ✓ + verde (`test_erro_dica_e_acerto` confere o ícone); ícone nítido também com o botão desativado |
 | extra | ≥ 30 FPS com a tela aberta | ✅ Android · iPhone ⏳ | Tablet: 60 FPS com o desafio aberto |
@@ -16,7 +16,7 @@ Data: 2026-12-22. Versão 0.5.0. Plano: `PLAN_MODULE_5A.md` (aprovado).
 Gabriel → chave → casa → "Examinar" na Pedra do Selo → 2 falas → desafio de lógica (opções embaralhadas) → erro (✗, "Não é essa. Tente outra!", botão Dica) → dica com retrato e nome do Conselheiro Gabriel → acerto (✓, som, explicação, Continuar) → examinar de novo → desafio de Python com o código em JetBrains Mono. Log: `diálogo seal_stone` → `desafio lg.tutorial.sequencia.001` → `fechado (resolvido)` → `desafio py.tutorial.print.001`.
 
 ## Auditoria
-Ver `AUDIT_MODULE_5A.md`: 1 ALTO, 2 MÉDIOS e BAIXOS corrigidos (rolagem com botões sempre visíveis, Esc/Voltar, linter barra start_challenge sem tela, OFL no pacote, botões de 40 px). GUT 102/102.
+Ver `AUDIT_MODULE_5A.md`: 1 ALTO, 2 MÉDIOS e BAIXOS corrigidos (rolagem com botões sempre visíveis, barra que cresce com a mensagem, Esc/Voltar, linter barra start_challenge sem tela, OFL no pacote, botões de 41 px); re-auditoria com 2 MÉDIOS e BAIXOS corrigidos. GUT 105/105.
 
 ## Observações
 - O contador de FPS fica numa camada acima de tudo; aparece só no build de debug ou no site com `?fps=1` (teste no iPhone: `https://kael-kj.github.io/algoritmia/?fps=1`).

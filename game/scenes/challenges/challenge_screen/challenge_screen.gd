@@ -1,33 +1,35 @@
 class_name ChallengeScreen
 extends CanvasLayer
-## Tela de desafio (MÃ³dulo 5a): enunciado, cÃ³digo, widget do tipo, feedback,
-## dicas do mentor (depois do 1Âº erro, RF-27) e explicaÃ§Ã£o depois do acerto.
-## NÃ£o valida nada: pergunta ao ChallengeService. Textos vÃªm do conteÃºdo
-## (desafio e content/pt_BR/ui.json). Interface montada em cÃ³digo.
+## Tela de desafio (Módulo 5a): enunciado, código, widget do tipo, feedback,
+## dicas do mentor (depois do 1º erro, RF-27) e explicação depois do acerto.
+## Não valida nada: pergunta ao ChallengeService. Textos vêm do conteúdo
+## (desafio e content/pt_BR/ui.json). Interface montada em código.
 ##
-## Layout (auditoria M5A-01): enunciado, cÃ³digo e opÃ§Ãµes ficam numa Ã¡rea com
-## rolagem; a barra de baixo Ã© fixa, com a mensagem (rolÃ¡vel) e os botÃµes Dica,
-## Sair e Continuar sempre Ã  vista, para qualquer tamanho de conteÃºdo aceito
-## pelo linter. Esc / Voltar do Android tambÃ©m fecham.
+## Layout (auditoria M5A-01): enunciado, código e opções ficam numa área com
+## rolagem; a barra de baixo cresce com a mensagem (até um teto, depois rola) e os botões Dica,
+## Sair e Continuar sempre à vista, para qualquer tamanho de conteúdo aceito
+## pelo linter. Esc / Voltar do Android também fecham.
 
-## A tela fechou; [param completed] Ã© true se o desafio foi resolvido.
+## A tela fechou; [param completed] é true se o desafio foi resolvido.
 signal closed(id: String, completed: bool)
 
 const FONT_SIZE := 12
 const CODE_FONT_SIZE := 11
 const BUTTON_HEIGHT := ChoiceWidget.BUTTON_HEIGHT
-## Altura da barra de baixo (mensagem + botÃµes), em px lÃ³gicos.
+## Altura mínima da barra de baixo (mensagem + botões), em px lógicos. A barra
+## cresce com a mensagem até BAR_MAX_HEIGHT; além disso a mensagem rola (M5A-R1).
 const BAR_HEIGHT := 46
-## CÃ³digo lado a lado com as opÃ§Ãµes sÃ³ se couber na coluna; senÃ£o, em cima.
+const BAR_MAX_HEIGHT := 110
+## Código lado a lado com as opções só se couber na coluna; senão, em cima.
 const SIDE_BY_SIDE_MAX_COLUMNS := 32
 const SIDE_BY_SIDE_MAX_LINES := 7
 const MONO_PATH := "res://assets/fonts/jetbrains_mono/JetBrainsMono-Regular.ttf"
 const SOUND_RIGHT := preload("res://assets/audio/kenney_interface_sounds/confirmation_001.ogg")
-const BG := Color(0.07, 0.05, 0.10)  # opaco: nada do mundo aparece atrÃ¡s do texto
+const BG := Color(0.07, 0.05, 0.10)  # opaco: nada do mundo aparece atrás do texto
 const PANEL := Color(0.13, 0.10, 0.18)
 const GOLD := Color("e8c170")
 
-## Embaralhar as opÃ§Ãµes ao abrir (os testes desligam).
+## Embaralhar as opções ao abrir (os testes desligam).
 var shuffle := true
 
 var challenge_id := ""
@@ -37,6 +39,7 @@ var errors := 0
 var hint_index := 0
 
 var _open_frame := -1
+var _closed_msec := -100000
 var _mono: FontVariation
 
 var body: ScrollContainer
@@ -59,6 +62,7 @@ var sound: AudioStreamPlayer
 
 func _ready() -> void:
 	layer = 6
+	add_to_group(GameInput.BACK_HANDLERS)
 	visible = false
 	_mono = FontVariation.new()
 	_mono.base_font = load(MONO_PATH)
@@ -72,7 +76,7 @@ func is_open() -> bool:
 	return visible
 
 
-## Abre o desafio [param id]. Devolve false (com erro no log) se nÃ£o puder abrir.
+## Abre o desafio [param id]. Devolve false (com erro no log) se não puder abrir.
 func open(id: String) -> bool:
 	if not ChallengeService.can_open(id):
 		push_error("ChallengeScreen: desafio '%s' inexistente ou sem tela ainda" % [id])
@@ -81,7 +85,7 @@ func open(id: String) -> bool:
 	return true
 
 
-## Mostra [param c] (desafio jÃ¡ validado pelo linter). PÃºblico para testes de layout.
+## Mostra [param c] (desafio já validado pelo linter). Público para testes de layout.
 func show_challenge(id: String, c: Dictionary) -> void:
 	challenge_id = id
 	challenge = c
@@ -104,7 +108,7 @@ func show_challenge(id: String, c: Dictionary) -> void:
 	visible = true
 
 
-## Escolhe uma resposta (os botÃµes chamam isto; pÃºblico para testes).
+## Escolhe uma resposta (os botões chamam isto; público para testes).
 func choose(answer: Dictionary) -> void:
 	if not visible or solved or Engine.get_process_frames() == _open_frame:
 		return
@@ -125,7 +129,7 @@ func choose(answer: Dictionary) -> void:
 		hint_button.visible = true
 
 
-## Mostra a prÃ³xima dica, na voz do mentor.
+## Mostra a próxima dica, na voz do mentor.
 func show_hint() -> void:
 	if not visible or solved:
 		return
@@ -142,6 +146,7 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
+	_closed_msec = Time.get_ticks_msec()
 	closed.emit(challenge_id, solved)
 
 
@@ -151,10 +156,26 @@ func _input(event: InputEvent) -> void:
 		close()
 
 
-func _notification(what: int) -> void:
-	# BotÃ£o/gesto Voltar do Android (com application/config/quit_on_go_back desligado).
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible:
-		close()
+## Voltar do Android com a tela aberta: fecha (chamado pelo GameInput).
+func back() -> void:
+	close()
+
+
+## Fechou há pouco (o mesmo Voltar chega como tecla e como aviso do sistema).
+func just_closed() -> bool:
+	return Time.get_ticks_msec() - _closed_msec < GameInput.BACK_DEBOUNCE_MSEC
+
+
+func _process(_delta: float) -> void:
+	if visible and message_panel.visible:
+		_fit_message()
+
+
+## A barra acompanha a altura da mensagem, entre BAR_HEIGHT e BAR_MAX_HEIGHT.
+func _fit_message() -> void:
+	var h := clampf(message_panel.get_combined_minimum_size().y, BAR_HEIGHT, BAR_MAX_HEIGHT)
+	if not is_equal_approx(message_scroll.custom_minimum_size.y, h):
+		message_scroll.custom_minimum_size.y = h
 
 
 func _fits_beside(code: String) -> bool:
@@ -181,6 +202,7 @@ func _show_message(icon: Texture2D, speaker: String, text: String, sprite: Strin
 		portrait.texture = CharacterFrames.portrait(load(sheet))
 	message_label.text = text
 	message_scroll.scroll_vertical = 0
+	_fit_message()
 
 
 # --- Montagem da interface ------------------------------------------------
@@ -189,7 +211,7 @@ func _build() -> void:
 	var root := Control.new()
 	root.name = "Root"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_STOP  # o toque nÃ£o passa para o mundo
+	root.mouse_filter = Control.MOUSE_FILTER_STOP  # o toque não passa para o mundo
 	add_child(root)
 	var bg := ColorRect.new()
 	bg.color = BG
@@ -205,7 +227,7 @@ func _build() -> void:
 	col.add_theme_constant_override("separation", 4)
 	margin.add_child(col)
 
-	# Ãrea rolÃ¡vel: enunciado + cÃ³digo + opÃ§Ãµes.
+	# Área rolável: enunciado + código + opções.
 	body = ScrollContainer.new()
 	body.name = "Body"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -244,7 +266,7 @@ func _build() -> void:
 	widget.chosen.connect(choose)
 	middle.add_child(widget)
 
-	# Barra fixa: mensagem (rolÃ¡vel) + botÃµes sempre visÃ­veis.
+	# Barra fixa: mensagem (rolável) + botões sempre visíveis.
 	var bar := HBoxContainer.new()
 	bar.name = "Bar"
 	bar.add_theme_constant_override("separation", 6)

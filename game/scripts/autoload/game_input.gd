@@ -11,6 +11,13 @@ const BINDINGS := {
 	"interact": [KEY_E, KEY_SPACE, KEY_ENTER],
 }
 
+## Grupo dos overlays que tratam o Voltar do Android (métodos is_open(), back() e just_closed()).
+## Sem nenhum aberto, o Voltar sai do jogo, como antes (M5A-R4).
+const BACK_HANDLERS := "back_handlers"
+## O Android manda o Voltar como tecla (ui_cancel) e como aviso; o segundo, logo
+## depois de um overlay fechar, não pode sair do jogo.
+const BACK_DEBOUNCE_MSEC := 400
+
 ## Joystick de toque ativo (o HUD registra aqui); pode ser nulo.
 var touch_joystick: TouchJoystick = null
 
@@ -30,3 +37,20 @@ func move_vector() -> Vector2:
 	var joy := touch_joystick.output if is_instance_valid(touch_joystick) else Vector2.ZERO
 	var keys := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	return MovementMath.combine_input(joy, keys)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		handle_back()
+
+
+## Voltar: fecha o overlay aberto ou, sem nenhum, sai do jogo. Devolve true se fechou um.
+func handle_back() -> bool:
+	for node in get_tree().get_nodes_in_group(BACK_HANDLERS):
+		if node.is_open():
+			node.back()
+			return true
+		if node.just_closed():
+			return true
+	get_tree().quit()
+	return false
