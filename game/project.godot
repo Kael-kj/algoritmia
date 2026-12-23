@@ -9,7 +9,7 @@ config/quit_on_go_back=false
 
 config/name="Algoritmia"
 config/description="RPG 2D para aprender lógica de programação e Python."
-config/version="0.7.0"
+config/version="0.7.1"
 run/main_scene="res://scenes/title/title.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"

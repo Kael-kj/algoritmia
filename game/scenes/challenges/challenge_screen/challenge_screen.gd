@@ -122,6 +122,7 @@ func show_challenge(id: String, c: Dictionary, kind: String = "choice") -> void:
 	var code: String = c.get("code", "") if widget.shows_code() else ""
 	code_panel.visible = not code.is_empty()
 	code_label.text = code
+	_color_code(code, str(c.get("language", "")))
 	middle.columns = 2 if _fits_beside(code) else 1
 	var dock := widget.dock()
 	if dock:
@@ -485,3 +486,15 @@ func _box(bg: Color, border: Color) -> StyleBoxFlat:
 	box.content_margin_top = 3
 	box.content_margin_bottom = 3
 	return box
+
+
+## Realce de sintaxe do painel de código (Módulo 5c).
+func _color_code(code: String, language: String) -> void:
+	var tokens := SyntaxTheme.tokens_for(code, language)
+	var old := code_label.get_node_or_null(ChallengeWidget.SYNTAX)
+	if old:
+		code_label.remove_child(old)
+		old.free()
+	code_label.add_theme_color_override("font_color", SyntaxTheme.DEFAULT)
+	if not tokens.is_empty():
+		ChallengeWidget.colorize(code_label, tokens)

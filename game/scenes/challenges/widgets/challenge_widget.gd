@@ -161,12 +161,14 @@ static func mark(b: Button, state: String) -> void:
 		b.icon = null
 		for s in ["normal", "hover", "pressed", "disabled"]:
 			b.remove_theme_stylebox_override(s)
+		if b.has_node(SYNTAX):
+			_place_syntax(b)
 		return
 	var color: Color = {"right": RIGHT_COLOR, "wrong": WRONG_COLOR, "selected": SELECT_COLOR}[state]
 	b.icon = {"right": ICON_RIGHT, "wrong": ICON_WRONG}.get(state, null)
 	for s in ["normal", "hover", "pressed", "disabled"]:
 		var box := StyleBoxFlat.new()
-		box.bg_color = color.darkened(0.55) if state != "selected" else Color(0.16, 0.13, 0.20)
+		box.bg_color = color.darkened(0.7) if state != "selected" else Color(0.16, 0.13, 0.20)  # 0.7: contraste AA do código colorido (5c)
 		box.border_color = color
 		box.set_border_width_all(2)
 		box.set_corner_radius_all(3)
@@ -176,6 +178,9 @@ static func mark(b: Button, state: String) -> void:
 	for c in ["font_color", "font_disabled_color", "font_hover_color", "font_pressed_color",
 			"icon_normal_color", "icon_disabled_color", "icon_hover_color", "icon_pressed_color"]:
 		b.add_theme_color_override(c, Color.WHITE)  # o botão desativado não apaga o ícone
+	if b.has_node(SYNTAX):
+		_hide_text(b)  # o texto colorido fica por cima (Módulo 5c)
+		_place_syntax(b)
 
 
 ## Painel escuro de código.
@@ -192,14 +197,85 @@ static func code_box() -> StyleBoxFlat:
 	return box
 
 
+## Rótulo de código em [param font]. Com [param tokens] (Módulo 5c), o texto sai
+## colorido; sem, numa cor só.
 ## Rótulo de código em [param font].
-func code_label(text: String, font: Font) -> Label:
+func code_label(text: String, font: Font, tokens: Array = []) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", font)
 	l.add_theme_font_size_override("font_size", CODE_FONT_SIZE)
-	l.add_theme_color_override("font_color", Color("e6e1d6"))
+	l.add_theme_color_override("font_color", SyntaxTheme.DEFAULT)
+	if not tokens.is_empty():
+		colorize(l, tokens)
 	return l
+
+
+# --- Realce de sintaxe (Módulo 5c) ------------------------------------------
+# O texto original (Label ou Button) continua lá, transparente: tamanho, quebra
+# de linha e toque ficam exatamente como antes. Um RichTextLabel por cima, que
+# ignora o mouse, desenha o mesmo texto com as cores.
+
+const SYNTAX := "Syntax"
+
+
+## Pedaços coloridos do código deste desafio, ou [] (linguagem sem cor).
+func syntax_tokens(code: String) -> Array:
+	return SyntaxTheme.tokens_for(code, str(challenge.get("language", "")))
+
+
+## Põe o texto colorido de [param tokens] sobre [param target] (Label ou Button).
+static func colorize(target: Control, tokens: Array) -> RichTextLabel:
+	var old := target.get_node_or_null(SYNTAX)
+	if old:
+		target.remove_child(old)
+		old.free()
+	var r := RichTextLabel.new()
+	r.name = SYNTAX
+	r.bbcode_enabled = true
+	r.scroll_active = false
+	r.autowrap_mode = TextServer.AUTOWRAP_OFF
+	r.clip_contents = false
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.focus_mode = Control.FOCUS_NONE
+	r.add_theme_font_override("normal_font", target.get_theme_font("font"))
+	r.add_theme_font_size_override("normal_font_size", target.get_theme_font_size("font_size"))
+	r.add_theme_color_override("default_color", SyntaxTheme.DEFAULT)
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if target is Label:
+		r.add_theme_constant_override("line_separation", target.get_theme_constant("line_spacing"))
+	else:
+		r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	r.text = SyntaxTheme.to_bbcode(tokens)
+	target.add_child(r)
+	_hide_text(target)
+	if target is Button:
+		_place_syntax(target)
+	return r
+
+
+static func _hide_text(target: Control) -> void:
+	var clear := Color(0, 0, 0, 0)
+	if target is Label:
+		target.add_theme_color_override("font_color", clear)
+		target.add_theme_color_override("font_shadow_color", clear)
+	else:
+		for c in ["font_color", "font_disabled_color", "font_hover_color", "font_pressed_color",
+				"font_focus_color", "font_hover_pressed_color"]:
+			target.add_theme_color_override(c, clear)
+
+
+## Alinha o texto colorido com onde o botão desenharia o texto (depois do ícone).
+static func _place_syntax(b: Button) -> void:
+	var r: RichTextLabel = b.get_node(SYNTAX)
+	var box := b.get_theme_stylebox("normal")
+	var left := box.get_margin(SIDE_LEFT)
+	if b.icon:
+		left += ICON_SIZE + b.get_theme_constant("h_separation")
+	r.offset_left = left
+	r.offset_right = -box.get_margin(SIDE_RIGHT)
+	r.offset_top = box.get_margin(SIDE_TOP)
+	r.offset_bottom = -box.get_margin(SIDE_BOTTOM)
 
 
 ## ScrollContainer mais próximo acima (a área rolável da tela), ou null.

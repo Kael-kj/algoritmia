@@ -48,15 +48,21 @@ func _build_code() -> void:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 1)
 	box.add_child(list)
+	# Cada linha é lida inteira (Módulo 5c) e dividida em volta das lacunas: um texto
+	# entre aspas antes da lacuna continua com a cor de texto.
 	for line in str(challenge["code"]).split("\n"):
 		var row := HFlowContainer.new()
 		row.add_theme_constant_override("h_separation", 0)
 		row.add_theme_constant_override("v_separation", 1)
 		list.add_child(row)
+		var colored := syntax_tokens(line)
 		var parts := line.split(ContentLinter.BLANK)
+		var at := 0
 		for i in parts.size():
+			var piece := SyntaxTokenizer.slice(colored, at, at + parts[i].length())
+			at += parts[i].length() + ContentLinter.BLANK.length()
 			if not parts[i].is_empty():
-				var l := code_label(parts[i], mono)
+				var l := code_label(parts[i], mono, piece)
 				l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				row.add_child(l)
 			if i < parts.size() - 1:

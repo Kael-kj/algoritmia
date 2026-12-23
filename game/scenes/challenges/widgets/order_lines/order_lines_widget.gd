@@ -220,7 +220,7 @@ func _rebuild_rows() -> void:
 		r.icon_rect.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
 		r.icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(r.icon_rect)
-		r.label = code_label(texts[order[i]], mono)
+		r.label = code_label(texts[order[i]], mono, syntax_tokens(texts[order[i]]))
 		r.label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(r.label)

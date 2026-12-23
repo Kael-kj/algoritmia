@@ -343,3 +343,36 @@ func test_regras_novas_do_5b() -> void:
 	assert_eq(_check(fb), [])
 	fb["tokens"][1]["text"] = "y".repeat(ContentLinter.MAX_TOKEN + 1)
 	assert_eq(_check(fb), ["text_too_long"])
+
+
+# --- Módulo 5c: o verificador usa o tokenizador (M4-B4, M4-R4) -----------------
+
+func _predict(language: String, code: String) -> Dictionary:
+	var prefix: String = ContentLinter.LANGUAGES[language]
+	return {"id": prefix + ".fx.prever.001", "rev": 1, "language": language, "type": "predict_output",
+		"difficulty": 1, "points": 10, "ranked": true, "concepts": ["sequencia"], "prompt": "Prever.",
+		"code": code, "options": [{"id": "a", "text": "1"}, {"id": "b", "text": "2"}],
+		"answer": {"option": "a"}, "explanation": "Saída.", "hints": ["Leia."]}
+
+
+func test_codigo_valido_que_antes_era_recusado() -> void:
+	assert_eq(_check(_predict("python", "def f():\n    \"\"\"Soma dois\n    numeros (e mais).\"\"\"\n    return 1\nprint(f())")), [],
+		"M4-R4: docstring de várias linhas")
+	assert_eq(_check(_predict("csharp", "/* ( */\nint x = 1;\nConsole.WriteLine(x);")), [], "M4-B4: /* ( */")
+	assert_eq(_check(_predict("csharp", "var p = @\"C:\\pasta (1)\n\"\"x\"\"\";\nConsole.WriteLine(p);")), [],
+		"M4-B4: @\"...\" de várias linhas")
+	assert_eq(_check(_predict("kotlin", "val t = \"\"\"linha (\nlinha 2\"\"\"\nprintln(t)")), [],
+		"M4-B4: \"\"\" do Kotlin com (")
+	assert_eq(_check(_predict("logica", "repita 2 vezes\n    mostrar(\"oi (\")  # )")), [],
+		"pseudocódigo com # e ( no texto")
+
+
+func test_erros_antigos_continuam_pegos() -> void:
+	assert_eq(_check(_predict("python", "print(\"oi)")), ["bad_code"], "texto sem fechar")
+	assert_eq(_check(_predict("python", "print(\"oi\"")), ["bad_code"], "( sem fechar")
+	assert_eq(_check(_predict("python", "x = [1, 2)")), ["bad_code"], "par errado")
+	assert_eq(_check(_predict("python", "print(\"a\nb\")")), ["bad_code"], "aspas simples não passam de linha")
+	assert_eq(_check(_predict("kotlin", "/* (\nprintln(1)")), ["bad_code"], "comentário de bloco sem fechar")
+	assert_eq(_check(_predict("python", "\"\"\"abre\nprint(1)")), ["bad_code"], "\"\"\" sem fechar")
+	assert_eq(_check(_predict("csharp", "int x = 1; // (")), [], "// no C# continua comentário")
+	assert_eq(_check(_predict("python", "x = 1  # (")), [], "# no Python continua comentário")

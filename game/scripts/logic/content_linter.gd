@@ -481,35 +481,19 @@ func _code(code, language: String, where: String, balance: bool, blanks_allowed 
 
 
 func _balanced(code: String, language: String, where: String) -> void:
-	var pairs := {")": "(", "]": "[", "}": "{"}
-	var comment := "#" if language == "python" else "//"
-	var stack := []
-	for line in code.split("\n"):
-		var quote := ""
-		var i := 0
-		while i < line.length():
-			var ch := line[i]
-			if not quote.is_empty():
-				if ch == "\\":
-					i += 1
-				elif ch == quote:
-					quote = ""
-			elif ch == "\"" or ch == "'":
-				quote = ch
-			elif line.substr(i).begins_with(comment):
-				break
-			elif ch in ["(", "[", "{"]:
-				stack.append(ch)
-			elif pairs.has(ch):
-				if stack.is_empty() or stack.pop_back() != pairs[ch]:
-					_err("bad_code", where, "'%s' sem par" % [ch])
-					return
-			i += 1
-		if not quote.is_empty():
-			_err("bad_code", where, "texto entre aspas sem fechar: '%s'" % [line.strip_edges()])
-			return
-	if not stack.is_empty():
-		_err("bad_code", where, "'%s' aberto e não fechado" % [stack.back()])
+	# O tokenizador do realce (Módulo 5c) entende comentário de bloco e texto de
+	# várias linhas (M4-B4, M4-R4): parênteses dentro deles não contam.
+	var r := SyntaxTokenizer.tokenize(code, language)
+	if r["error"] == SyntaxTokenizer.ERR_STRING:
+		var line: String = code.split("\n")[r["error_line"] - 1]
+		_err("bad_code", where, "texto entre aspas sem fechar: '%s'" % [line.strip_edges()])
+		return
+	if r["error"] == SyntaxTokenizer.ERR_COMMENT:
+		_err("bad_code", where, "comentário de bloco sem fechar")
+		return
+	var why := SyntaxTokenizer.check_balance(r["tokens"])
+	if not why.is_empty():
+		_err("bad_code", where, why)
 
 
 func _text(value, max_len: int, where: String, field: String) -> void:

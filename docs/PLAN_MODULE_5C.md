@@ -48,7 +48,7 @@ Fundo escuro, como o painel atual. A cor é um **reforço**: nada no desafio dep
 | Comando / função | azul claro `#7AC7FF` | `andar`, `print` |
 | Texto entre aspas | verde `#A8D977` | `"Olá"` |
 | Número | lilás `#D7A6FF` | `3` |
-| Comentário | cinza `#9A93A8` | `# volta` |
+| Comentário | cinza `#AAA3B8` | `# volta` |
 | Resto (nomes, operadores) | creme atual `#E6E1D6` | `vidas`, `+` |
 
 - **Contraste AA (≥ 4,5:1)** de cada cor contra **cada fundo** em que o código aparece: o painel, o botão nos estados normal, escolhido, certo e errado, e as fichas. Um teste lê os fundos do próprio jogo e mede o contraste; se alguma cor não passar, ela é ajustada.

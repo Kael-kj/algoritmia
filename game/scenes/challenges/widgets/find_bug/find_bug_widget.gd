@@ -29,6 +29,9 @@ func _build() -> void:
 		b.name = "Line_" + id
 		b.add_theme_font_size_override("font_size", CODE_FONT_SIZE)
 		b.pressed.connect(_on_line.bind(id))
+		var colored := syntax_tokens(str(line["text"]))
+		if not colored.is_empty():
+			colorize(b, colored)
 		list.add_child(b)
 		line_buttons[id] = b
 	fix_label = Label.new()

@@ -66,9 +66,17 @@ Qualquer campo fora da lista é erro (`unknown_field`): pega erro de digitação
 **Código** (`code` e as linhas de `lines`), nas quatro linguagens:
 - 4 espaços por nível de indentação, sem tabulação, sem `\r`, sem espaço no fim da linha;
 - até 12 linhas de até 60 caracteres (cabe na tela do celular);
-- aspas abertas e fechadas na mesma linha;
+- aspas abertas e fechadas na mesma linha, exceto os textos de várias linhas de cada linguagem: `"""` e `'''` (Python), `"""` (Kotlin), `@"..."` e `"""` (C#);
+- comentário de bloco `/* ... */` (C# e Kotlin) precisa fechar;
 - `[__]` só em `fill_blanks`;
-- parênteses, colchetes e chaves balanceados (o que estiver dentro de strings e de comentários `#` / `//` não conta). Não vale para `find_bug`, em que o erro pode ser justamente um parêntese faltando.
+- parênteses, colchetes e chaves balanceados (o que estiver dentro de textos entre aspas e de comentários `#`, `//` ou `/* */` não conta). Não vale para `find_bug`, em que o erro pode ser justamente um parêntese faltando.
+
+**Pseudocódigo pt-BR** (`"language": "logica"`, Módulo 5c). As palavras ficam em `scripts/logic/pseudo_lang.gd`, lista única usada pela cor e, a partir do Módulo 8a, pelo simulador:
+- palavras-chave: `se`, `senão`, `então`, `repita`, `vezes`, `enquanto`, `faça`, `fim`, `e`, `ou`, `não`, `verdadeiro`, `falso`, `procedimento`, `retorne`, `para`, `cada`, `em`;
+- comandos do herói: `andar`, `virar`, `pegar`, `abrir`, `falar`, `mostrar` (e qualquer nome seguido de `(`, como `destrancar(porta)`);
+- comentário com `#` até o fim da linha; texto entre aspas duplas `"..."`; nomes com acento valem (`posição`).
+
+**Cores** (Módulo 5c): o código de lógica e de Python aparece colorido no painel, nas lacunas, no ordenar e no achar o bug. As opções de "prever a saída" ficam sem cor, porque são a saída do programa. C# e Kotlin ficam sem cor (FUT).
 
 ## 4. Tipos
 
@@ -189,7 +197,7 @@ Formato no topo de `scripts/logic/map_data.gd`. Além das regras do `MapData`, o
 | `bad_points` | Pontos fora da tabela de dificuldade. |
 | `empty_text` | Texto vazio ou só com espaços. |
 | `text_too_long` | Texto ou código acima do limite. |
-| `bad_code` | Tabulação, `\r`, espaço no fim, indentação fora de 4 em 4, aspas sem fechar, `[__]` fora de `fill_blanks` ou parênteses/chaves desbalanceados. |
+| `bad_code` | Tabulação, `\r`, espaço no fim, indentação fora de 4 em 4, aspas ou comentário de bloco sem fechar, `[__]` fora de `fill_blanks` ou parênteses/chaves desbalanceados. |
 | `missing_challenge` | `start_challenge` aponta para desafio inexistente. |
 | `bad_dialogue` | Arquivo de diálogos inválido ou sprite de falante inexistente. |
 | `bad_map` | Mapa inválido ou com referência quebrada (seção 6). |
