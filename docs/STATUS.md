@@ -31,23 +31,31 @@
 - **Módulo 6 (movimento em grade + D-pad): APROVADO** na re-auditoria (`docs/AUDIT_MODULE_6.md`, `docs/RESULTS_MODULE_6.md`). Tag **`m-6`**; CI 51379442623 (161/161) e deploy 51379761103 verdes; site v0.6.0 publicado; iPhone: tudo funcionando, 60 FPS.
   - herói anda tile a tile em 4 direções (GridMover), toque rápido vira, B corre; D-pad + A/B com multitoque; A age no tile da frente; porta pela chegada no tile;
   - correções da auditoria: M6-01 (o passo para na porta), M6-02 a M6-05 e M6-07.
+- **Módulo 7 (save local, tela de título e menu de pausa): APROVADO** na re-auditoria (`docs/AUDIT_MODULE_7.md`, `docs/RESULTS_MODULE_7.md`). Tag **`m-7`**; CI 51404192734 (213/213) e deploy 51404475032 verdes; site v0.7.0 publicado; iPhone (Safari e tela de início): tudo funcionando.
+  - save em `user://save.json` com gravação segura, backup, `.bad` para corrompido, migração por versão e save de versão mais nova nunca sobrescrito; salvamento automático (mapa, desafio, conversa) e manual;
+  - tela de título (Continuar com resumo, Novo jogo com confirmação, avisos) e menu de pausa (botão Menu, Esc/Tab, Voltar do Android: fecha M5A-S3);
+  - achados do tablet: camada invisível engolia os toques do título; Voltar duplicado do Android fechava o menu recém-aberto;
+  - correções da auditoria: M7-01 (testes das guardas; um teste deixava um mundo solto na raiz) a M7-08; M6-R1 fechado (porta em campo aberto, mapa de fixture).
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Nada. Próximo: planejar o Módulo 7.
+Nada. Próximo: planejar o Módulo 5c.
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
 - PWA no iPhone guarda a versão antiga até apagar os dados do site ou reinstalar o ícone → botão "Atualizar" no Módulo 13.
 - adb: o servidor reinicia entre comandos → usar `adb wait-for-device`.
-- Flags e desafios concluídos só em memória (save no Módulo 7); Voltar no mundo/diálogo sai do app (M5A-S3; "Sair do jogo?" no Módulo 13).
-- Pendentes do Auditor: M6-R1 (teste andando até uma porta em campo aberto → Módulo 7), M6-R2 (parado na porta segurando não vira; sem efeito prático), M6-06 (NPC descartado vira parede; o verificador pega), M5B-04 (vetores de `alternatives` e achar o bug sem conserto → Módulo 8b), M5B-R3 (bloqueio de 150 ms depois de rolar: rever se perder toque), M5B-S1 (teste da barra pode provar o sentido; o usuário preferiu manter), M4-B4 e M4-R4 (comentários `/* */` e strings de várias linhas no verificador → Módulo 5c), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
+- Na tela de título, o Voltar do Android ainda sai do jogo sem perguntar ("Sair do jogo?" no Módulo 13). Safari pode apagar o save de sites sem uso por 7 dias: aviso de instalar na tela de início no Módulo 16.
+- Pendentes do Auditor: M7-09 (no navegador, fechar a aba logo depois de salvar pode perder a última gravação; não observado no iPhone), M6-R2 (parado na porta segurando não vira; sem efeito prático), M6-06 (NPC descartado vira parede; o verificador pega), M5B-04 (vetores de `alternatives` e achar o bug sem conserto → Módulo 8b), M5B-R3 (bloqueio de 150 ms depois de rolar: rever se perder toque), M5B-S1 (teste da barra pode provar o sentido; o usuário preferiu manter), M4-B4 e M4-R4 (comentários `/* */` e strings de várias linhas no verificador → Módulo 5c), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
 
 ### Próxima tarefa
-1. Planejar o **Módulo 7** (save local, tela de título e menu de pausa; sugerido antes do 5c) e pedir aprovação. Trazer o M6-R1 (teste com mapa de fixture e porta em campo aberto).
+1. Planejar o **Módulo 5c** (realce de sintaxe do pseudocódigo pt-BR) e pedir aprovação. Trazer M4-B4 e M4-R4 (comentários e strings de várias linhas no verificador).
 2. Informar a versão do iOS para liberar a tag `m-1`.
 
 ### Testes executados nesta sessão
+- GUT 213/213 local e no CI (Módulo 7); 22 mutações reprovam (12 do Desenvolvedor + 10 da auditoria).
+- iPhone (site v0.7.0, Módulo 7): tudo funcionando no Safari e no app da tela de início (relato do usuário).
+- APK no tablet (Módulo 7): novo jogo, Salvar, Voltar ao título, fechar à força e reabrir → Continuar volta à porta da casa; Voltar abre e fecha o menu sem sair; confirmação do Novo jogo; 60 FPS.
 - GUT 161/161 local e no CI (Módulo 6); fuzz de 2.000 quadros do GridMover; 10 mutações reprovam.
 - iPhone (site v0.6.0, Módulo 6): tudo funcionando, 60 FPS (relato do usuário).
 - APK no tablet (Módulo 6): D-pad, A no Gabriel e na Pedra, entrar e sair da casa andando, deslizar entre setas, 59–60 FPS.
