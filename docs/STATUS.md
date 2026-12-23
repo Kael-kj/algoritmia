@@ -37,13 +37,17 @@
   - achados do tablet: camada invisível engolia os toques do título; Voltar duplicado do Android fechava o menu recém-aberto;
   - correções da auditoria: M7-01 (testes das guardas; um teste deixava um mundo solto na raiz) a M7-08; M6-R1 fechado (porta em campo aberto, mapa de fixture).
 - **Módulo 5c (realce de sintaxe): APROVADO** na re-auditoria (`docs/AUDIT_MODULE_5C.md`, `docs/RESULTS_MODULE_5C.md`). Tag **`m-5c`**; CI 51416552550 (242/242) e deploy 51416828097 verdes; site v0.7.1 publicado; iPhone: tudo funcionando.
+- **Módulo 8a (montar o programa): APROVADO** na re-auditoria (`docs/AUDIT_MODULE_8A.md`, `docs/RESULTS_MODULE_8A.md`). Tag **`m-8a`**; CI 51432606285 (280/280) e deploy 51432928912 verdes; site v0.8.0 publicado; iPhone: tudo funcionando.
+  - simulador em grade (`andar`, `virar`, `pegar`, `repita`), limite de 200 passos, avaliação por objetivo em um ou mais cenários;
+  - tela com grade animada, programa com rolagem própria, paleta por toque ou arrasto; 2 desafios de exemplo na Pedra do Selo;
+  - correções da auditoria: gesto de 2 dedos não vale como toque (M8A-01), toque que escorrega vale (M8A-02).
   - tokenizador genérico (pseudocódigo, Python; C# e Kotlin só nos testes), lista única de palavras do pseudocódigo (`pseudo_lang.gd`, base do 8a), cores com contraste AA medido contra 27 fundos;
   - cor no painel, lacunas, ordenar e achar o bug, sem mudar layout nem toque; botões marcados mais escuros;
   - verificador usa o tokenizador: fecha M4-B4 e M4-R4; correções da auditoria M5C-01 a M5C-03.
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-- **Módulo 8a (montar o programa):** implementado e aprovado pelo auditor (commits 355a54d e ab5912b; `RESULTS_MODULE_8A.md`, `AUDIT_MODULE_8A.md`). Versão 0.8.0. GUT 280/280, teste no tablet a 60 FPS. Falta: autorização para publicar, CI verde e teste no iPhone (arrastar sem rolar nem dar zoom, 2 dedos, escorregão); depois, a tag `m-8a`.
+Nada. Próximo: planejar o Módulo 8b.
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
@@ -53,12 +57,15 @@
 - Pendentes do Auditor: M8A-R1 (a guarda de 2 dedos no arrasto da paleta não tem teste), M8A-R2 (limpar os dedos contados quando o app perde o foco, como no D-pad), reordenar linhas arrastando (desvio do 8a: decidir no 8b, depois do iPhone), M5C-04 (leitor de tela e texto grande com a cor por cima → Módulo 15), M7-09 (no navegador, fechar a aba logo depois de salvar pode perder a última gravação; não observado no iPhone), M6-R2 (parado na porta segurando não vira; sem efeito prático), M6-06 (NPC descartado vira parede; o verificador pega), M5B-04 (vetores de `alternatives` e achar o bug sem conserto → Módulo 8b), M5B-R3 (bloqueio de 150 ms depois de rolar: rever se perder toque), M5B-S1 (teste da barra pode provar o sentido; o usuário preferiu manter), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
 
 ### Próxima tarefa
-1. Publicar o 8a (com autorização), conferir o CI e o site, e o usuário testar no iPhone. Depois, fechar o 8a e planejar o **Módulo 8b** (`se`, `enquanto`, variáveis), trazendo M8A-R1 e M8A-R2.
+1. Planejar o **Módulo 8b** (`se`, `enquanto`, variáveis), trazendo M8A-R1 e M8A-R2.
 2. Informar a versão do iOS para liberar a tag `m-1`.
 
 ### Testes executados nesta sessão
 - GUT 242/242 local e no CI (Módulo 5c); 11 mutações reprovam (7 + 4 das correções); fuzz do tokenizador (300 × 4 linguagens; o Auditor rodou 16.000).
 - iPhone (site v0.7.1, Módulo 5c): tudo funcionando (relato do usuário).
+- GUT 280/280 local e no CI (Módulo 8a); 10 mutações + 7 das correções reprovam.
+- Tablet (APK 0.8.0): os 2 desafios por toque e arrasto, rolagem da lista, 60 FPS.
+- iPhone (site v0.8.0, Módulo 8a): arrastar sem rolar nem dar zoom, toques, animação, 2 dedos e escorregão: tudo funcionando (relato do usuário).
 - APK no tablet (Módulo 5c): prever a saída e achar o bug coloridos, ✗/✓ alinhados, toques normais, 60 FPS.
 - GUT 213/213 local e no CI (Módulo 7); 22 mutações reprovam (12 do Desenvolvedor + 10 da auditoria).
 - iPhone (site v0.7.0, Módulo 7): tudo funcionando no Safari e no app da tela de início (relato do usuário).
@@ -78,4 +85,4 @@
 - iPhone (site v0.3.0): roteiro completo sem erros, FPS mantido (relato do usuário).
 
 ### Último commit
-Ver `git log -1` (esta página entra no commit "docs: fecha o Módulo 6").
+Ver `git log -1` (esta página entra no commit "docs: fecha o Módulo 8a").

@@ -66,7 +66,7 @@
   - erro "O herói bateu numa árvore." com o herói parado onde bateu; acerto com a 2ª solução do caminho e com o repita no corredor;
   - **60 FPS** durante a animação.
   - Na primeira tentativa apareceram 2 blocos que eu não pus (um `virar à direita` e um `virar à esquerda`). A mesma sequência repetida não reproduziu, e o `virar à esquerda` nunca foi tocado pelo script: provavelmente um toque no aparelho. Fica para conferir no iPhone.
-- **iPhone:** pendente, com você (arrastar sem a página rolar nem dar zoom).
+- **iPhone (site v0.8.0):** arrastar da paleta sem a página rolar nem dar zoom, toques, animação, 2 dedos e escorregão: tudo funcionando (relato do usuário).
 
 ## Correções da auditoria (`docs/AUDIT_MODULE_8A.md`)
 - **M8A-01 (MÉDIO), um segundo dedo inseria blocos:** explica os 2 blocos que apareceram no tablet.

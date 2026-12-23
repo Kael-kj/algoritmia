@@ -21,11 +21,11 @@
 | 4 | ContentDB, esquema de conteúdo e linter | Aprovado | 1 |
 | 5a | Tela de desafio + múltipla escolha + prever saída | Aprovado | 4 |
 | 5b | Lacunas, ordenar linhas, achar o bug | Aprovado | 5a |
-| 6 | **Movimento em grade + D-pad** (4 direções, um tile por passo, virar sem andar, botões A/B) | Próximo | 2 |
-| 5c | Realce de sintaxe (pseudocódigo pt-BR) | Depois do 6 | 5a |
-| 7 | Save local + tela de título + menu de pausa | — | 3 |
-| 8a | Montar o programa: simulador, `andar`/`virar`/`pegar`/`repita`, avaliação por objetivo | — | 5a, 6 |
-| 8b | Montar o programa: `se/senão`, `enquanto`, variáveis, comparações, e/ou/não | — | 8a |
+| 6 | **Movimento em grade + D-pad** (4 direções, um tile por passo, virar sem andar, botões A/B) | Aprovado | 2 |
+| 5c | Realce de sintaxe (pseudocódigo pt-BR) | Aprovado | 5a |
+| 7 | Save local + tela de título + menu de pausa | Aprovado | 3 |
+| 8a | Montar o programa: simulador, `andar`/`virar`/`pegar`/`repita`, avaliação por objetivo | Aprovado | 5a, 6 |
+| 8b | Montar o programa: `se/senão`, `enquanto`, variáveis, comparações, e/ou/não | Próximo | 8a |
 | 8c | Montar o programa: procedimentos e listas | — | 8b |
 | 9 | Duelos de lógica: energia, turnos, rivais com linha de visão, guardião, descanso, experiência e nível | — | 5b, 7 |
 | 10 | Mundo da jornada: vários mapas, eventos de história em JSON, Selos, conquistas, diário | — | 6, 7, 9 |
