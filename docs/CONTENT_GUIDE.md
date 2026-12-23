@@ -114,10 +114,10 @@ Cada lacuna é `[__]` no código. `answer.blanks` traz, na ordem, o id do token 
   "answer": {"blanks": ["t3", "t_menos"]}
 }
 ```
-Confira que só uma combinação de tokens dá o resultado pedido: o validador aceita apenas a de `answer`. No jogo, a mesma ficha pode ir em mais de uma lacuna (as fichas não saem do banco), e o jogador não vê qual lacuna errou.
+Confira que só uma combinação de tokens dá o resultado pedido: o validador aceita apenas a de `answer`. No jogo, a mesma ficha pode ir em mais de uma lacuna (as fichas não saem do banco), e o jogador não vê qual lacuna errou. Cada ficha tem no máximo 24 caracteres (`text_too_long`), para caber nos botões lado a lado.
 
 ### 4.4 `order_lines`: ordenar linhas
-2 a 12 linhas. `answer.order` usa cada linha uma vez. `alternatives` (opcional) lista outras ordens também corretas. A indentação faz parte do texto da linha.
+2 a 12 linhas. `answer.order` usa cada linha uma vez. `alternatives` (opcional) lista outras ordens também corretas. A indentação faz parte do texto da linha. Pelo menos uma ordem precisa estar errada: se `order` mais `alternatives` cobrem todas as ordens possíveis, o verificador reprova (`bad_answer`), porque o desafio começaria resolvido.
 ```json
 {
   "type": "order_lines",

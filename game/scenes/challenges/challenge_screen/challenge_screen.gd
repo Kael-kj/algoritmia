@@ -247,7 +247,11 @@ func _scroll_gesture(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			_touch_start = event.position if body.get_global_rect().has_point(event.position) else NO_TOUCH
+			# Na barra de rolagem, quem rola é ela (com o mouse): o gesto não entra (M5B-R1).
+			var bar := body.get_v_scroll_bar()
+			var on_bar := bar.visible and bar.get_global_rect().has_point(event.position)
+			var inside := body.get_global_rect().has_point(event.position)
+			_touch_start = event.position if inside and not on_bar else NO_TOUCH
 			_touch_scrolling = false
 			_scroll_rest = 0.0
 		else:
@@ -268,6 +272,11 @@ func _scroll_gesture(event: InputEvent) -> void:
 			var step := int(_scroll_rest)  # a fração fica para o próximo (dedo lento)
 			body.scroll_vertical += step
 			_scroll_rest -= step
+			# Só este gesto rola: o arrasto nativo do ScrollContainer (tela de toque,
+			# começando fora dos botões) não soma por cima (M5B-R2).
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and _touch_scrolling:
+		get_viewport().set_input_as_handled()
 
 
 ## Voltar do Android com a tela aberta: fecha (chamado pelo GameInput).

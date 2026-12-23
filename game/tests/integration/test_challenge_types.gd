@@ -387,3 +387,49 @@ func test_rolar_sobre_botoes_e_soltar_nao_toca() -> void:
 		OS.delay_msec(ChallengeWidget.AFTER_DRAG_MSEC + 20)
 		b.pressed.emit()
 		assert_eq(b.get_meta("state"), "wrong", "um toque normal depois vale"))
+
+
+## M5B-R1: arrastar na barra de rolagem (mouse) não liga o gesto de dedo, que
+## rolava o conteúdo ao contrário da barra.
+func test_puxador_da_barra_rola_no_sentido_certo() -> void:
+	await _with_window(func() -> void:
+		var lines := []
+		for i in 12:
+			lines.append({"id": "l%d" % [i], "text": "x = %d" % [i]})
+		screen.show_challenge("fx.bug", {"type": "find_bug", "prompt": "P", "explanation": "E",
+			"hints": ["H"], "lines": lines, "answer": {"line": "l5"}}, "find_bug")
+		await wait_process_frames(3)
+		var bar := screen.body.get_v_scroll_bar()
+		assert_true(bar.visible, "a área precisa rolar")
+		screen.body.scroll_vertical = 100
+		await wait_process_frames(1)
+		var start := screen.body.scroll_vertical
+		# O puxador fica na fração start/max da barra; pegamos o meio dele.
+		var r := bar.get_global_rect()
+		var page := bar.page / bar.max_value * r.size.y
+		var y := r.position.y + (start / bar.max_value) * r.size.y + page / 2.0
+		var pos := Vector2(r.get_center().x, y)
+		var scale := 2.0  # janela 960×540 → 480×270 lógicos
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		press.position = pos * scale
+		press.global_position = press.position
+		get_viewport().push_input(press)
+		for i in 10:
+			pos.y += 2
+			var m := InputEventMouseMotion.new()
+			m.position = pos * scale
+			m.global_position = m.position
+			m.relative = Vector2(0, 2) * scale
+			m.button_mask = MOUSE_BUTTON_MASK_LEFT
+			get_viewport().push_input(m)
+		var release := press.duplicate()
+		release.pressed = false
+		release.position = pos * scale
+		release.global_position = release.position
+		get_viewport().push_input(release)
+		await wait_process_frames(1)
+		# Sem a correção, o gesto de dedo rolava ao contrário (100 → 84). Em headless
+		# o puxador não acompanha o arrasto sintético; o que importa é não inverter.
+		assert_gte(screen.body.scroll_vertical, start, "o gesto de dedo não rola ao contrário na barra"))

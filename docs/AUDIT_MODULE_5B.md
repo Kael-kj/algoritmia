@@ -140,3 +140,84 @@ Nenhum.
 | M5B-04, M5B-07 | Aceitos: vetores de `alternatives`/sem `fixes` junto com o M5A-07 (8b); órfãos transitórios, sem vazamento | — |
 
 O conteúdo temporário do teste no aparelho (listas de 10 linhas) não foi commitado. GUT 131/131; build completo OK.
+
+## Re-auditoria (2026-12-23)
+
+> Auditor: Agente 3 (QA) · Escopo: `git diff bd5d524..dc78a56` (commit `dc78a56`).
+> Método:
+> - leitura integral do diff;
+> - `tools/build-game.ps1 -SkipAndroid -SkipWeb`: verificador OK, **GUT 131/131 (954 asserts)**, `BUILD_GAME_OK`;
+> - numa **cópia** no scratchpad (já apagada), cena de experimento com achar o bug de 12 linhas em 960×540 (480×270 lógicos). Os eventos foram injetados por `get_viewport().push_input`, ou seja, pelo caminho real do `_input` com o stretch `canvas_items`, e não chamando `_input` direto como fazem os testes:
+>   - gesto lento sobre uma linha;
+>   - toque logo depois e 300 ms depois;
+>   - arrasto da **barra de rolagem** do corpo.
+>
+> Somente leitura; só esta seção foi acrescentada.
+
+### Veredito final
+
+**APROVADO COM RESSALVAS.**
+
+M5B-01, 02, 03, 05, 06, 08 e 09 estão corrigidos. Os testes de gesto são reais: chamam `_gui_input`/`_input` com eventos sintéticos, e os que dependem de layout usam `_with_window` (960×540), então não dependem da janela headless.
+
+A correção do M5B-03 trouxe **uma regressão** (M5B-R1, MÉDIO): **arrastar a barra de rolagem do corpo move o conteúdo ao contrário**. O gesto da tela também age sobre a barra, que fica dentro do retângulo do `body`.
+
+- **Publicar: liberado** depois do CI verde. No toque, a barra é fina e pouco usada, e a roda do mouse funciona.
+- **Tag `m-5b`: bloqueada por:**
+  1. **M5B-R1** (correção de uma linha);
+  2. **teste no iPhone** (pendente do usuário; incluir rolar começando no enunciado, ver M5B-R2);
+  3. CI verde.
+
+### Status
+
+| Achado | Status | Evidência |
+|---|---|---|
+| M5B-01 (MÉDIO) | ✅ **Corrigido** | `_scroll_rest` acumula a fração na `Row`; `test_gesto_lento_rola_com_fracao`; tablet (relato) |
+| M5B-02 (MÉDIO) | ✅ **Corrigido** | `test_gesto_toque_seleciona`, `_rapido_rola_e_nao_toca`, `_lento_rola_com_fracao`, `_pela_alca_arrasta_e_soltar_nao_toca`, `_segurar_arrasta_fora_da_alca`, `test_toque_no_banco_logo_depois_de_arrasto_e_ignorado`. As mutações relatadas batem com o que os testes conferem |
+| M5B-03 (BAIXO→corrigido) | ✅ **Corrigido**, com regressão (M5B-R1) | Experimento pelo caminho real (`push_input`, stretch ativo): dedo a 0,25 px lógico por evento → nada até 6 px; depois a área segue o dedo 1:1 (14 px rolados em 20 px de dedo, descontado o limiar). As coordenadas do `_input` já chegam em px lógicos e batem com `body.get_global_rect()`. O soltar não marca a linha (0 respostas) |
+| M5B-05 | ✅ | O verificador reprova quando `1 + alternatives` cobre todas as n! ordens; `int` comporta 12! |
+| M5B-06 | ✅ | Instrução visível no `BankDock` (`HowTo`), texto em `ui.json` |
+| M5B-08 | ✅ no código · doc ⏳ | `MAX_TOKEN = 24`. O CONTENT_GUIDE não cita esse limite nem a regra do M5B-05 (M5B-R4) |
+| M5B-09 | ✅ | Barra volta ao mínimo no passo certo; `ChoiceWidget` usa `tap_allowed()` |
+| M5B-04, M5B-07, M5B-10 | ⏸ / ✅ | M5B-04 no 8b (com o M5A-07); M5B-07 transitório; M5B-10 informativo |
+| Pontos de atenção | ✅ | Conflito com o arrasto de fichas: as fichas ficam fora do `body` (o toque começa fora → sem gesto) e há `gui_is_dragging()`. Conflito com a `Row`: o ordenar tem `handles_own_scroll()`, então a tela não age. Tipos do 5a: o gesto vale também nas opções; GUT do 5a verde |
+
+### Achados novos
+
+#### M5B-R1 (MÉDIO) — Arrastar a barra de rolagem do corpo move o conteúdo ao contrário
+- **Onde:** `challenge_screen.gd`, `_scroll_gesture`: o gesto começa se o toque cair em `body.get_global_rect()`, e isso inclui a `VScrollBar` do próprio `body`.
+- **Evidência:** corpo em `scroll_vertical = 200`; toque no puxador da barra e arrasto de 20 px lógicos **para baixo** → `scroll_vertical = 185`. A barra sozinha levaria para ~250. O gesto (conteúdo segue o dedo, para cima) vence a barra e a anula. Começando em 0, o mesmo arrasto deixa 0.
+- **Impacto:** no PC e no site com mouse, arrastar a barra, que é o jeito óbvio de rolar sem roda, anda ao contrário ou trava. No toque, a barra é fina e pouco usada, mas também pode ser pega.
+- **Correção:** ignorar o toque que começa na barra, por exemplo `and not body.get_v_scroll_bar().get_global_rect().has_point(event.position)` ao definir `_touch_start`. **Teste:** `push_input` no puxador, arrasto para baixo → `scroll_vertical` aumenta.
+
+#### M5B-R2 (BAIXO, a confirmar no aparelho) — Rolagem em dobro ao começar fora dos botões
+- Em aparelhos de toque, o próprio `ScrollContainer` do Godot rola com o dedo quando o toque o alcança: enunciado (`Label`), espaços entre botões e a área de código das lacunas. O `_scroll_gesture` também rola nesses casos, então a área pode andar **2×** a distância do dedo ao começar no enunciado.
+- O headless não tem tela de toque (`is_touchscreen_available() = false`) e não reproduz isso. Sobre os botões, que foi o testado no tablet, só o gesto age.
+- Conferir no tablet e no iPhone com um enunciado longo. Se dobrar, desligar o arrasto nativo (`body.scroll_deadzone` alto) ou só iniciar o gesto quando o toque começar num `BaseButton`.
+
+#### M5B-R3 (BAIXO) — Toque logo depois de rolar
+- `end_scroll_gesture()` bloqueia toques por `AFTER_DRAG_MSEC` (150 ms) a partir do **soltar** da rolagem. O bloqueio é checado no `pressed`, que o botão emite ao soltar o novo toque. Um toque normal leva ~80–150 ms entre encostar e soltar, mais o intervalo entre os dois gestos, então na prática passa.
+- No experimento, um toque no mesmo quadro do soltar foi ignorado (correto), e um toque 300 ms depois valeu.
+- Só um toque muito rápido logo depois de rolar (< 150 ms do soltar anterior ao soltar do toque) se perde. É aceitável. Se aparecer no aparelho, baixar para ~100 ms.
+
+#### M5B-R4 (BAIXO) — Documentação
+- O CONTENT_GUIDE não traz o limite de 24 caracteres por ficha (`MAX_TOKEN`) nem a regra de que um `order_lines` não pode ter todas as ordens certas. Acrescentar em §4.3/§4.4 e na tabela de `text_too_long`/`bad_answer`.
+
+### O que bloqueia o quê (após a re-auditoria)
+
+| Pendência | Bloqueia publicar? | Bloqueia a tag `m-5b`? |
+|---|---|---|
+| M5B-R1 barra de rolagem ao contrário | Não | **Sim** |
+| Teste no iPhone (arrastar sem rolar/zoom da página, tocar → tocar, 48 pt, FPS, rolar sobre botões e a partir do enunciado: M5B-R2) | Não (é feito no site publicado) | **Sim** (usuário) |
+| CI verde depois do push | **Sim** | **Sim** |
+| M5B-R2, R3, R4, M5B-04 | Não | Não |
+
+### Correções da re-auditoria (Agente 2, 2026-12-23)
+| Achado | Correção | Verificação |
+|---|---|---|
+| M5B-R1 (MÉDIO) | O gesto da tela ignora o toque que começa na `VScrollBar` visível | `test_puxador_da_barra_rola_no_sentido_certo` (via `push_input`, 960×540): com a correção 100 → 100; mutação "sem ignorar a barra" 100 → 84, **reprova**. Em headless o puxador não acompanha o arrasto sintético, então o teste confere "não inverte" |
+| M5B-R2 (BAIXO) | Enquanto o gesto rola, o movimento é marcado como tratado (`set_input_as_handled`, inclusive `InputEventScreenDrag`): o `ScrollContainer` não soma por cima | Tablet, APK temporário com 10 linhas, gesto começando fora dos botões (borda do quadro): dedo 300 px → linhas 272 px (300 menos o limiar de ~27 px), sem dobrar |
+| M5B-R3 (BAIXO) | Mantido em 150 ms; rever se aparecer no aparelho | — |
+| M5B-R4 (BAIXO) | CONTENT_GUIDE cita as fichas de até 24 caracteres e a regra de pelo menos uma ordem errada | — |
+
+GUT 132/132; build completo OK. Conteúdo temporário não commitado.
