@@ -118,10 +118,18 @@ Nenhum.
 
 | Achado | Correção | Evidência |
 |---|---|---|
-| M3-01 (MÉDIO) toque avança duas vezes / reabre | `dialogue_box.gd`: só o clique (o toque chega como clique emulado) avança; `InputEventScreenTouch` é só consumido; no máximo um avanço por quadro. `world.gd`: o botão "Falar" só reaparece um quadro depois do fim do diálogo | Tablet: toque no meio da digitação só completou a fala; 10 toques para 5 falas; o último toque, no lugar do botão, não reabriu (log com um único `diálogo gabriel_intro`). iPhone: pendente do usuário |
+| M3-01 (MÉDIO) toque avança duas vezes / reabre | `dialogue_box.gd`: só o clique (o toque chega como clique emulado) avança; `InputEventScreenTouch` é só consumido; no máximo um avanço por quadro. `world.gd`: o botão "Falar" só reaparece um quadro depois do fim do diálogo | Tablet: toque no meio da digitação só completou a fala; 10 toques para 5 falas; o último toque, no lugar do botão, não reabriu (log com um único `diálogo gabriel_intro`). iPhone: confirmado pelo usuário (site v0.3.0) |
 | M3-02 (MÉDIO) critério 4 com falsos negativos | **Adiado para o Módulo 4**: regra do `content_linter` que proíbe literais de frase de diálogo em `.gd` (anotado no ROADMAP). O teste atual continua pegando cópias das falas existentes | ROADMAP §Módulo 4 |
 | M3-03 (MÉDIO) `MAX_TEXT` maior que a caixa | `MAX_TEXT` = 180 (a caixa comporta ~200) | GUT |
 | BAIXO — NPC com diálogo inexistente | NPC não é criado (erro no log), sem botão morto | — |
 | BAIXO — fala pós-chave sem próximo passo | nova fala: entrar pela porta da frente e voltar se tiver dúvida (ADR-015) | — |
 | BAIXO — `include_filter` | `*.json` nos dois presets | export OK |
 | Demais BAIXOS | aviso de "trancada" a cada encostada (aceito), fonte 11 px (revisar no Módulo 13 de acessibilidade), ordenação por Y (quando houver NPC que anda), verificação do pacote exportado no CI (Módulo 13) | — |
+
+## Fechamento (2026-12-22)
+
+Condições para a tag `m-3` cumpridas:
+- M3-01 confirmado no tablet (APK) e no iPhone (site v0.3.0, relato do usuário: roteiro completo sem erros, FPS igual ao do Módulo 2);
+- CI 51162846140 e deploy 51163006626 verdes depois do push de `07ef881`.
+
+**Módulo 3 encerrado: APROVADO COM RESSALVAS.** O M3-02 segue registrado no ROADMAP para o linter do Módulo 4; os BAIXOS aceitos continuam anotados acima.
