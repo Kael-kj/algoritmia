@@ -168,3 +168,58 @@ Nenhum.
 | Teste no iPhone | Não (é feito no site publicado) | **Sim** (usuário) |
 | CI verde depois do push | **Sim** | **Sim** |
 | M5C-02 a M5C-05 | Não | Não (M5C-02/03 recomendados junto com o M5C-01) |
+
+## Re-auditoria (2026-12-23)
+
+> Escopo: `git diff cbb69d3..21f4e36`.
+>
+> Método:
+> - leitura das correções e dos testes novos;
+> - GUT numa cópia no scratchpad (já apagada): **242/242**;
+> - 5 mutações: desfazer cada correção, aplicar o M5C-01 também às regras de várias linhas, e repetir as minhas K7 e K10;
+> - 1 experimento com o verificador.
+>
+> Somente leitura; só esta seção foi acrescentada.
+
+| Achado | Situação | Evidência |
+|---|---|---|
+| M5C-01 | ✅ | Ver o detalhamento abaixo da tabela |
+| M5C-02 | ✅ | `test_botao_desativado_e_cor_centralizada`: as 6 cores de fonte ficam com alpha 0 nos 4 estados do mark com o botão desativado, e a cor fica centralizada. **K7 e K10 reprovam** |
+| M5C-03 | ✅ (com ressalva) | Ver o detalhamento abaixo da tabela |
+| M5C-04 | Adiado para o Módulo 15 (declarado) | — |
+| M5C-05 | Aceito (declarado) | — |
+
+**Detalhamento do M5C-01:**
+- Uma `\` seguida de `\n` numa regra de uma linha agora devolve -1.
+- O teste cobre as 4 linguagens.
+- O `"""` com `\` no fim da linha continua aceito.
+- As duas mutações reprovam:
+  - desfazer a correção;
+  - aplicar a regra também aos textos de várias linhas.
+
+**Detalhamento do M5C-03:**
+- Desfazer a correção reprova `test_erros_antigos_continuam_pegos`.
+- `mostrar("d'água")` continua aceito.
+- **Ressalva:** a checagem mora em `_balanced`, que só roda no código das escolhas, das lacunas e do programa do ordenar.
+  - Experimento: uma linha `mostrar('oi')` num **achar o bug** de lógica passa sem erro (`errors = []`).
+  - O mesmo vale para os consertos.
+
+### Observação (BAIXO, sem bloquear)
+- **M5C-R1 — O `'` solto do pseudocódigo escapa no achar o bug.**
+  - O `find_bug` não confere o equilíbrio, de propósito: o erro pode ser um parêntese faltando. Mas a regra das aspas é outra coisa.
+  - Sugestão: separar a checagem do `'` (e da `\` no fim da linha) em uma função chamada por `_code` para toda linha de lógica, inclusive as do achar o bug e os consertos.
+  - Nenhum conteúdo atual tem esse caso.
+
+### Veredito final
+**APROVADO.**
+- Os achados que bloqueavam estão corrigidos, com testes que reprovam as mutações.
+- **Publicar: liberado.** A autorização do usuário foi repassada pelo coordenador; o CI precisa ficar verde depois do push.
+
+### Status
+
+| Pendência | Bloqueia a tag `m-5c`? |
+|---|---|
+| Teste no iPhone | **Sim** (usuário, depois de publicar) |
+| CI verde depois do push | **Sim** |
+| M5C-01 a M5C-03 | Não (resolvidos) |
+| M5C-R1, M5C-04, M5C-05 | Não |
