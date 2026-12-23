@@ -31,14 +31,20 @@ Para cada tipo de desafio:
 
 **Paridade cliente/servidor:** o arquivo `tests/vectors/answers.json` é usado pelo GUT **e** pelo pgTAP. Criado no Módulo 5a com os vetores de escolha; o 5b acrescentou lacunas, ordenar e achar o bug (51 vetores, lidos por `AnswerValidator` em `test_choice_validator.gd`). Validador local e `submit_answers` precisam concordar em 100% dos vetores.
 
-**`ProgramSim` (Módulo 8a, `test_program_sim.gd`):**
+**`ProgramSim` (Módulos 8a e 8b, `test_program_sim.gd`):**
 - cada comando e cada erro (árvore, borda, pegar sem chave);
 - programa vazio;
-- laço que não acaba (para em 200 passos; 200 exatos ainda valem);
+- laço que não acaba (para em 500 passos; 500 exatos ainda valem), inclusive o `enquanto` vazio: cada teste de condição conta passo;
+- cada sensor; `se` com e sem `senão`; `enquanto`; variáveis e comparações; `e`, `ou`, `não`; `expect` em vários cenários; aninhamento (`repita` › `enquanto` › `se`);
+- a forma das peças novas (condição com no máximo 2 partes, sensor e variável liberados);
 - `repita` aninhado; vários cenários; `max_blocks`;
 - a lista de passos da animação bate com o estado final.
 
 Os vetores de `build_program` ficam no mesmo `answers.json` (programas certos e errados, com duas soluções diferentes aceitas em cada desafio).
+
+**Tela do montar o programa (`test_program_widget.gd` no 8a, `test_program_widget_8b.gd` no 8b):** cliques e toques de verdade (a camada do GUT fica escondida). No 8b: `se`/`senão`/`enquanto`, painel de condição (cada botão, Voltar, Pronto), `←`, sim/não na animação, Mapa, layout em 480×270 (inclusive o pior caso, com todos os blocos), M8A-R1 e M8A-R2.
+
+**Mutações com vigia de memória (desde o 8b):** uma mutação que tira um limite pode fazer o Godot crescer sem parar. Em 2026-12-23, a mutação S9 (o teste de condição deixou de contar passo) encheu a memória e o Windows caiu com tela azul. Desde então, as mutações rodam com um vigia que encerra o Godot aberto pelo script se ele passar de **2 GB** (conta como mutação pega). Nunca rode uma mutação que tira um limite sem o vigia.
 
 ## 3. Linter de conteúdo
 

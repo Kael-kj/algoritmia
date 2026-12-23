@@ -117,7 +117,7 @@ func test_repita_e_aninhado() -> void:
 	var r := ProgramSim.run([_rep(3, [_rep(2, [A])])], s)
 	assert_eq(r["reason"], ProgramSim.OK)
 	assert_eq(r["steps"].size(), 6, "3 × 2 andares")
-	assert_eq(r["steps"][0]["path"], [0, 0, 0], "caminho até o bloco que rodou")
+	assert_eq(r["steps"][0]["path"], [0, "body", 0, "body", 0], "caminho até o bloco que rodou")
 	r = ProgramSim.run([_rep(2, [A]), _rep(4, [A])], s)
 	assert_eq(r["reason"], ProgramSim.OK)
 	# Quadrado: repita 4 { andar; virar } volta ao começo.
@@ -127,15 +127,16 @@ func test_repita_e_aninhado() -> void:
 
 
 func test_limite_de_passos_encerra_o_programa() -> void:
-	# 9 × 9 × 9 = 729 viradas: nunca termina "de verdade" num jogo; o simulador para em 200.
+	# 9 × 9 × 9 = 729 viradas: o simulador para em 500 (8b).
 	var r := ProgramSim.run([_rep(9, [_rep(9, [_rep(9, [D])])])], _sc(["H.G"]))
 	assert_eq(r["reason"], ProgramSim.TOO_MANY)
 	assert_eq(r["steps"].size(), ProgramSim.MAX_STEPS)
-	# Exatamente 200 passos ainda vale; 201 não.
-	var exact := [_rep(7, [_rep(7, [D, D, D, D])]), E, D, A, A]  # 196 + 4
-	assert_eq(ProgramSim.run(exact, _sc(["H.G"]))["reason"], ProgramSim.OK)
-	var over := [_rep(7, [_rep(7, [D, D, D, D])]), E, D, E, D, A, A]  # 196 + 6
-	assert_eq(ProgramSim.run(over, _sc(["H.G"]))["reason"], ProgramSim.TOO_MANY)
+	# Exatamente 500 passos ainda vale; 502 não.
+	var spin := [_rep(4, [_rep(4, [_rep(4, [D, D, D, D])])]), _rep(3, [_rep(4, [_rep(5, [D, D, D, D])])])]  # 256 + 240
+	var exact := spin + [A, A, A, A]  # 496 + 4
+	assert_eq(ProgramSim.run(exact, _sc(["H...G"]))["reason"], ProgramSim.OK)
+	var over := spin + [E, D, A, A, A, A]  # 496 + 6
+	assert_eq(ProgramSim.run(over, _sc(["H...G"]))["reason"], ProgramSim.TOO_MANY)
 
 
 func test_passos_batem_com_o_estado_final() -> void:
@@ -211,3 +212,189 @@ func test_validador_desafio_malformado() -> void:
 		assert_false(ProgramValidator.is_correct(c, good), str(c))
 	for a in [null, 5, [], {}, {"program": null}]:
 		assert_false(ProgramValidator.is_correct(_ch(["H.G"]), a), str(a))
+
+
+# --- 8b: condições, se, enquanto, variáveis ------------------------------------------
+
+const FREE := {"sense": "frente_livre"}
+const COIN := {"sense": "ha_moeda"}
+const FLAG := {"sense": "na_bandeira"}
+const KEYH := {"sense": "ha_chave"}
+const S := ["frente_livre", "ha_chave", "ha_moeda", "na_bandeira"]
+const V := ["moedas"]
+
+
+func _se(c: Variant, then: Array, other = null) -> Dictionary:
+	var b := {"do": "se", "cond": c, "then": then}
+	if other != null:
+		b["else"] = other
+	return b
+
+
+func _enq(c: Dictionary, body: Array) -> Dictionary:
+	return {"do": "enquanto", "cond": c, "body": body}
+
+
+func _not(c: Dictionary) -> Dictionary:
+	return {"not": c}
+
+
+func _cmp(op: String, n: int) -> Dictionary:
+	return {"var": "moedas", "op": op, "value": n}
+
+
+const INC := {"do": "atribuir", "var": "moedas", "add": 1}
+const DEC := {"do": "atribuir", "var": "moedas", "add": -1}
+
+
+func test_sensores() -> void:
+	var s := _sc(["#####", "#HKM#", "#..G#"])
+	var st := {"cell": s["hero"], "facing": "right", "keys": s["keys"].duplicate(), "vars": {}}
+	assert_true(ProgramSim.eval_cond(FREE, s, st))
+	st["facing"] = "up"
+	assert_false(ProgramSim.eval_cond(FREE, s, st), "árvore à frente")
+	st["facing"] = "left"
+	assert_false(ProgramSim.eval_cond(FREE, s, st))
+	st["cell"] = Vector2i(2, 1)
+	assert_true(ProgramSim.eval_cond(KEYH, s, st))
+	assert_false(ProgramSim.eval_cond(COIN, s, st))
+	st["keys"] = []
+	assert_false(ProgramSim.eval_cond(KEYH, s, st), "chave pega já não está aqui")
+	st["cell"] = Vector2i(3, 1)
+	assert_true(ProgramSim.eval_cond(COIN, s, st))
+	assert_false(ProgramSim.eval_cond(FLAG, s, st))
+	st["cell"] = Vector2i(3, 2)
+	assert_true(ProgramSim.eval_cond(FLAG, s, st))
+	var edge := _sc(["H.G"])
+	var st2 := {"cell": edge["hero"], "facing": "up", "keys": [], "vars": {}}
+	assert_false(ProgramSim.eval_cond(FREE, edge, st2), "borda não é livre")
+
+
+func test_comparacoes_e_logica() -> void:
+	var s := _sc(["H.G"])
+	var st := {"cell": s["hero"], "facing": "right", "keys": [], "vars": {"moedas": 3}}
+	assert_true(ProgramSim.eval_cond(_cmp("=", 3), s, st))
+	assert_false(ProgramSim.eval_cond(_cmp("=", 2), s, st))
+	assert_true(ProgramSim.eval_cond(_cmp("<", 4), s, st))
+	assert_false(ProgramSim.eval_cond(_cmp("<", 3), s, st))
+	assert_true(ProgramSim.eval_cond(_cmp(">", 2), s, st))
+	assert_false(ProgramSim.eval_cond(_cmp(">", 3), s, st))
+	assert_true(ProgramSim.eval_cond(_not(FLAG), s, st))
+	assert_true(ProgramSim.eval_cond({"and": [FREE, _cmp("=", 3)]}, s, st))
+	assert_false(ProgramSim.eval_cond({"and": [FREE, FLAG]}, s, st))
+	assert_true(ProgramSim.eval_cond({"or": [FLAG, FREE]}, s, st))
+	assert_false(ProgramSim.eval_cond({"or": [FLAG, _cmp("<", 1)]}, s, st))
+	assert_true(ProgramSim.eval_cond({"and": [_not(FLAG), _not(_cmp("=", 0))]}, s, st))
+
+
+func test_se_com_e_sem_senao() -> void:
+	# Mesmo programa em 2 corredores: a árvore muda de lugar.
+	var prog := [_rep(3, [_se(FREE, [A], [D, A, E])])]
+	var a := _sc(["#....", "H.#..", "...G."], "right")
+	var r := ProgramSim.run(prog, a, [])
+	assert_eq(r["cell"], Vector2i(2, 2), "desviou da árvore")
+	var b := ProgramSim.run([_se(FLAG, [D])], _sc(["H.G"]))
+	assert_eq(b["facing"], "right", "sem senão: condição falsa não faz nada")
+	assert_eq(b["steps"].size(), 1, "só o teste")
+	assert_true(b["steps"][0]["test"])
+	assert_false(b["steps"][0]["result"])
+	var c := ProgramSim.run([_se(FREE, [A, A], [D])], _sc(["H.G"]))
+	assert_eq(c["reason"], ProgramSim.OK)
+	assert_eq(c["facing"], "right", "condição verdadeira: o senão não roda")
+	assert_eq(c["steps"].size(), 3, "teste + 2 andar, sem o virar do senão")
+	assert_eq(c["steps"][1]["path"], [0, "then", 0])
+
+
+func test_enquanto() -> void:
+	var prog := [_enq(_not(FLAG), [A])]
+	for rows in [["HG"], ["H..G"], ["H.....G"]]:
+		var r := ProgramSim.run(prog, _sc(rows))
+		assert_eq(r["reason"], ProgramSim.OK, str(rows))
+		# n andares + n+1 testes
+		var n: int = rows[0].length() - 1
+		assert_eq(r["steps"].size(), 2 * n + 1, "testes contam como passos")
+	var never := ProgramSim.run([_enq(FLAG, [A])], _sc(["H.G"]))
+	assert_eq(never["steps"].size(), 1, "condição falsa: corpo não roda")
+	assert_eq(never["reason"], ProgramSim.NOT_AT_GOAL)
+
+
+func test_laco_vazio_que_nao_acaba() -> void:
+	var r := ProgramSim.run([_enq(FREE, [])], _sc(["H.G"]))
+	assert_eq(r["reason"], ProgramSim.TOO_MANY, "enquanto sem nada dentro também para")
+	assert_eq(r["steps"].size(), ProgramSim.MAX_STEPS)
+	var turn := ProgramSim.run([_enq(_not(FLAG), [D])], _sc(["H.G"]))
+	assert_eq(turn["reason"], ProgramSim.TOO_MANY, "girando para sempre")
+
+
+func test_variaveis_e_expect() -> void:
+	var count := [_enq(_not(FLAG), [A, _se(COIN, [INC])])]
+	for case in [[["HM.M.G"], 2], [["H.MMMG"], 3], [["H....G"], 0]]:
+		var sc := _sc(case[0])
+		var r := ProgramSim.run(count, sc, V)
+		assert_eq(r["vars"]["moedas"], case[1], str(case[0]))
+	var s := ProgramSim.parse_scenario({"rows": ["HM.M.G"], "facing": "right", "expect": {"moedas": 2}})
+	assert_eq(ProgramSim.run(count, s, V)["reason"], ProgramSim.OK)
+	s["expect"]["moedas"] = 3
+	assert_eq(ProgramSim.run(count, s, V)["reason"], ProgramSim.WRONG_VALUE)
+	var fixed := [{"do": "atribuir", "var": "moedas", "value": 2}, _enq(_not(FLAG), [A])]
+	s["expect"]["moedas"] = 2
+	assert_eq(ProgramSim.run(fixed, s, V)["reason"], ProgramSim.OK, "num cenário passa decorado...")
+	var all := [{"rows": ["HM.M.G"], "facing": "right", "expect": {"moedas": 2}},
+		{"rows": ["H.MMMG"], "facing": "right", "expect": {"moedas": 3}}]
+	assert_eq(ProgramSim.run_all(fixed, all, V)["reason"], ProgramSim.WRONG_VALUE, "...mas não nos dois")
+	assert_eq(ProgramSim.run_all(count, all, V)["reason"], ProgramSim.OK)
+	var down := ProgramSim.run([INC, INC, DEC], _sc(["HG"]).merged({"expect": {}}, true), V)
+	assert_eq(down["vars"]["moedas"], 1)
+	assert_eq(down["steps"][1]["vars"], {"moedas": 2}, "cada passo guarda os valores")
+
+
+func test_aninhado() -> void:
+	# repita { enquanto { se } }
+	var prog := [_rep(2, [_enq(FREE, [A, _se(COIN, [INC])]), D, D])]
+	var sc := ProgramSim.parse_scenario({"rows": ["HM.M"], "facing": "right", "expect": {"moedas": 3}})
+	var r := ProgramSim.run(prog, sc, V)
+	assert_eq(r["vars"]["moedas"], 3, "ida: 2 moedas; volta: só a do meio (a da ponta fica sob o herói na virada)")
+	assert_eq(r["reason"], ProgramSim.OK)
+
+
+func test_cenario_com_expect_ou_moedas() -> void:
+	assert_false(ProgramSim.parse_scenario({"rows": ["HM"], "facing": "up", "expect": {"moedas": 1}}).has("error"),
+		"só expect já é objetivo")
+	for bad in [{"rows": ["HM"], "facing": "up"}, {"rows": ["HG"], "facing": "up", "expect": []},
+			{"rows": ["HG"], "facing": "up", "expect": {"a": -1}}, {"rows": ["HG"], "facing": "up", "expect": {"a": 100}},
+			{"rows": ["HG"], "facing": "up", "expect": {"a": 1, "b": 1, "c": 1}}, {"rows": ["HG"], "facing": "up", "expect": {"a": "1"}}]:
+		assert_true(ProgramSim.parse_scenario(bad).has("error"), str(bad))
+
+
+func test_forma_das_pecas_novas() -> void:
+	var ok := [
+		[_se(FREE, [A])], [_se(FREE, [A], [])], [_enq(_not(FLAG), [A])],
+		[_se({"and": [FREE, _not(COIN)]}, [A])], [_se({"or": [_cmp("=", 3), FLAG]}, [INC])],
+		[{"do": "atribuir", "var": "moedas", "value": 9}], [DEC],
+	]
+	for p in ok:
+		assert_eq(ProgramSim.check_program(p, [], S, V), "", str(p))
+	var bad := [
+		[{"do": "se", "then": [A]}], [{"do": "se", "cond": FREE}], [{"do": "se", "cond": FREE, "then": [A], "x": 1}],
+		[_se({"sense": "voar"}, [A])], [_se({"sense": "frente_livre", "x": 1}, [A])],
+		[_se({"and": [FREE]}, [A])], [_se({"and": [FREE, FLAG, COIN]}, [A])],
+		[_se({"and": [FREE, {"and": [FREE, FLAG]}]}, [A])], [_se({"not": {"not": FREE}}, [A])],
+		[_se({"not": {"and": [FREE, FLAG]}}, [A])], [_se({"and": [FREE, FLAG], "or": [FREE, FLAG]}, [A])],
+		[_se(_cmp("<=", 3), [A])], [_se({"var": "ouro", "op": "=", "value": 1}, [A])], [_se(_cmp("=", 10), [A])],
+		[_se({"var": "moedas", "op": "=", "value": 1.5}, [A])], [_se([], [A])], [_se(null, [A])],
+		[{"do": "enquanto", "cond": FREE}], [{"do": "enquanto", "cond": FREE, "body": "andar"}],
+		[{"do": "atribuir", "var": "ouro", "value": 1}], [{"do": "atribuir", "var": "moedas"}],
+		[{"do": "atribuir", "var": "moedas", "value": 1, "add": 1}], [{"do": "atribuir", "var": "moedas", "value": 10}],
+		[{"do": "atribuir", "var": "moedas", "add": 2}], [{"do": "atribuir", "var": "moedas", "value": -1}],
+	]
+	for p in bad:
+		assert_ne(ProgramSim.check_program(p, [], S, V), "", str(p))
+	assert_ne(ProgramSim.check_program([_se(COIN, [A])], [], ["frente_livre"], V), "", "sensor não liberado")
+	assert_ne(ProgramSim.check_program([_se(FREE, [A])], [], [], V), "", "sem sensores liberados")
+	assert_ne(ProgramSim.check_program([INC], [], S, []), "", "sem variáveis")
+	assert_ne(ProgramSim.check_program([_se(FREE, [A])], ["andar"], S, V), "", "se fora da paleta")
+
+
+func test_conta_blocos_com_ramos() -> void:
+	assert_eq(ProgramSim.count_blocks([_se(FREE, [A], [D, A])]), 4)
+	assert_eq(ProgramSim.count_blocks([_enq(FREE, [A, _se(COIN, [INC])])]), 4)

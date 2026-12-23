@@ -1,37 +1,70 @@
 class_name ProgramWidget
 extends ChallengeWidget
-## Montar o programa (Módulo 8a, RF-25): o aluno monta um programa de blocos,
-## aperta Rodar e vê o herói executar na grade. Vale qualquer programa que
-## cumpra o objetivo em todos os cenários (ProgramValidator).
-## - Tocar num bloco da paleta insere depois da linha escolhida (ou no fim);
-##   com o "repita" escolhido, entra no começo do corpo; com o "fim", depois do repita.
+## Montar o programa (Módulos 8a e 8b, RF-25): o aluno monta um programa de
+## blocos, aperta Rodar e vê o herói executar na grade. Vale qualquer programa
+## que cumpra o objetivo em todos os cenários (ProgramValidator).
+## - Tocar num bloco da paleta insere depois da linha escolhida (ou no fim). Com a
+##   linha de um "repita", "se" ou "enquanto" escolhida, entra no começo do corpo;
+##   com "senão", no começo do senão; com "fim", depois do bloco.
 ## - Arrastar um bloco da paleta até uma linha insere como se ela estivesse escolhida;
 ##   solto fora das linhas, vai para o fim.
-## - O número do repita é um botão: cada toque soma 1 (de 2 a 9, depois volta a 2).
-## - Rodar anima os passos e acende a linha que está rodando; durante a animação
-##   vira Pular. No fim, a resposta vai para a tela validar (answered).
+## - Botões na própria linha: número do repita (2..9), "Condição" (abre o painel
+##   de condição), "senão" (liga e desliga o senão) e o valor da atribuição.
+## - Rodar anima os passos e acende a linha que está rodando; num teste de
+##   condição, a linha fica verde (sim) ou vermelha (não). Durante a animação,
+##   Rodar vira Pular. No fim, a resposta vai para a tela validar (answered).
 
 const GRID := preload("res://scenes/challenges/widgets/program/program_grid.gd")
-const LINE_COLOR := Color("e8c170")
 const INDENT := "    "
 ## Linhas do programa sempre à vista (a lista rola além disso).
 const VISIBLE_LINES := 3
+## Mais botões que isto (com Apagar e Rodar): a paleta passa a ter 2 linhas.
+const ONE_ROW_MAX := 7
+## Valores do botão da atribuição: 0..9, depois +1 e -1.
+const ASSIGN_CHOICES := 12
+## Paleta em 2 linhas (compacta): botões mais baixos, grade menor e 2 linhas do
+## programa à vista, para tudo caber na tela sem rolar.
+## 37 px × 1,30 (pior escala medida, Safari com barras: M5A-04) ≈ 48 pt.
+const COMPACT_BUTTON := 37
+const COMPACT_GRID_H := 96.0
+## Com condição ou variável, a linha de estado ("moedas = 2", "sim") fica embaixo da
+## grade: a grade encolhe mais.
+const COMPACT_GRID_H_VARS := 66.0
+## Altura da linha de estado embaixo da grade (texto + separação).
+const STATUS_H := 26.0  # rótulo 16 + separação 2 + folga das bordas do quadro 8
+## Altura lógica mínima da tela (paisagem 16:9 ou mais larga).
+const MIN_VIEW_H := 270.0
+const COMPACT_LINES := 2
 
 ## Programa em montagem (mesmo formato da "solution").
 var program: Array = []
 ## Linhas mostradas: {"list": Array (lista que contém o bloco), "block": Dictionary,
-## "end": bool (linha "fim" do repita)}.
+## "kind": "block" | "else" | "end", "depth": int}.
 var lines: Array = []
 ## Linha escolhida (-1 = nenhuma: insere no fim).
 var selected := -1
-## Linha acesa durante a animação (-1 = nenhuma).
+## Linha acesa durante a animação (-1 = nenhuma) e o resultado do teste nela.
 var running := -1
+var running_test := ""
+## Cenário mostrado na grade (vários cenários: botão Mapa).
+var shown := 0
+## Linha cujo "se"/"enquanto" está com o painel de condição aberto (-1 = fechado).
+var editing := -1
 
 var grid: ProgramGrid
 var scenarios: Array = []
+var sensors: Array = []
+var variables: Array = []
 var count_label: Label
+var status_label: Label
+var map_button: Button
 var run_button: Button
 var delete_button: Button
+## Ações na linha escolhida (8b): abrir o painel de condição e ligar o senão.
+var cond_button: Button
+var else_button: Button
+var cond_panel: VBoxContainer
+var _top: HBoxContainer
 var _list: VBoxContainer
 ## Rolagem própria do programa, ao lado da grade: a grade fica sempre à vista.
 var _scroll: ScrollContainer
@@ -43,93 +76,213 @@ var _pending_answer: Dictionary = {}
 ## Bloco arrastado da paleta e o botão de onde saiu (M8A-02).
 var _drag_from: Dictionary = {}
 var _drag_button: Control = null
+## Painel de condição: as 2 partes ({"neg": bool, "atom": Dictionary}) e a ligação.
+var _parts: Array = []
+var _comb := ""
+var _cond_label: Label
+## Condição antes de abrir o painel (Voltar desfaz).
+var _cond_before: Dictionary = {}
+## Paleta em 2 linhas (muitos botões).
+var compact := false
 
 
 func _build() -> void:
 	program = []
 	selected = -1
 	running = -1
+	running_test = ""
+	shown = 0
+	editing = -1
 	_last_result = {}
 	scenarios = challenge["scenarios"]
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 6)
-	add_child(top)
+	sensors = challenge.get("sensors", [])
+	variables = challenge.get("variables", [])
+	compact = _palette_blocks().size() + _action_count() > ONE_ROW_MAX
+	_top = HBoxContainer.new()
+	_top.name = "Top"
+	_top.add_theme_constant_override("separation", 6)
+	add_child(_top)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 2)
+	left.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_top.add_child(left)
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", code_box())
-	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	top.add_child(frame)
+	left.add_child(frame)
 	grid = GRID.new()
 	grid.name = "Grid"
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grid.setup(ProgramSim.parse_scenario(scenarios[0]))
+	# Os limites valem para 270 de altura (o mínimo, no celular). Numa tela mais
+	# alta (tablet 16:10: 300), a sobra vai para a grade.
+	var extra := 0.0
+	if is_inside_tree():
+		extra = maxf(0.0, get_viewport().get_visible_rect().size.y - MIN_VIEW_H)
+	if compact:
+		grid.max_h = (COMPACT_GRID_H_VARS if _has_status() else COMPACT_GRID_H) + extra
+		grid.min_scale = 0.75
+	elif _has_status():
+		grid.max_h = ProgramGrid.MAX_H - STATUS_H + extra  # a linha de estado embaixo da grade
+	grid.setup(_scenario(0))
 	grid.step_started.connect(_on_step)
 	grid.finished.connect(_on_finished)
 	frame.add_child(grid)
+	# Embaixo da grade: as variáveis e o sim/não do teste que está rodando.
+	status_label = _small_label("Status")
+	left.add_child(status_label)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 2)
-	top.add_child(right)
-	count_label = Label.new()
-	count_label.name = "Count"
-	count_label.add_theme_font_size_override("font_size", CODE_FONT_SIZE)
-	count_label.add_theme_color_override("font_color", SyntaxTheme.DEFAULT)
+	_top.add_child(right)
+	count_label = _small_label("Count")
 	right.add_child(count_label)
 	_scroll = ScrollContainer.new()
 	_scroll.name = "ProgramScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# Pelo menos 3 linhas à vista, mesmo ao lado de uma grade baixa (corredor).
-	_scroll.custom_minimum_size.y = VISIBLE_LINES * BUTTON_HEIGHT + (VISIBLE_LINES - 1) * 2
+	# Pelo menos 3 linhas à vista (2 no compacto), mesmo ao lado de uma grade baixa.
+	var n := COMPACT_LINES if compact else VISIBLE_LINES
+	_scroll.custom_minimum_size.y = n * BUTTON_HEIGHT + (n - 1) * 2
 	right.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.name = "Program"
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 2)
 	_scroll.add_child(_list)
+	cond_panel = VBoxContainer.new()
+	cond_panel.name = "CondPanel"
+	cond_panel.add_theme_constant_override("separation", 2)
+	cond_panel.visible = false
+	add_child(cond_panel)
 	_build_dock()
 	_rebuild()
+	_show_vars({})
+
+
+func _small_label(n: String) -> Label:
+	var l := Label.new()
+	l.name = n
+	l.add_theme_font_size_override("font_size", CODE_FONT_SIZE)
+	l.add_theme_color_override("font_color", SyntaxTheme.DEFAULT)
+	return l
+
+
+func _scenario(i: int) -> Dictionary:
+	return ProgramSim.parse_scenario(scenarios[i])
+
+
+## Blocos da paleta: [bloco modelo, nome do botão].
+func _palette_blocks() -> Array:
+	var made := []
+	for kind: String in ProgramSim.BLOCKS:
+		if not kind in challenge["blocks"]:
+			continue
+		match kind:
+			"virar":
+				made.append([{"do": "virar", "to": PseudoLang.LEFT}, "Block_virar_esquerda"])
+				made.append([{"do": "virar", "to": PseudoLang.RIGHT}, "Block_virar_direita"])
+			"repita":
+				made.append([{"do": "repita", "times": 2, "body": []}, "Block_repita"])
+			"se":
+				made.append([{"do": "se", "cond": _default_atom(), "then": []}, "Block_se"])
+			"enquanto":
+				made.append([{"do": "enquanto", "cond": _default_atom(), "body": []}, "Block_enquanto"])
+			"atribuir":
+				if not variables.is_empty():
+					made.append([{"do": "atribuir", "var": variables[0], "value": 0}, "Block_atribuir"])
+			_:
+				made.append([{"do": kind}, "Block_" + kind])
+	return made
+
+
+func _has_cond() -> bool:
+	return "se" in challenge["blocks"] or "enquanto" in challenge["blocks"]
+
+
+## Botões de ação: Mapa (vários cenários), Condição e senão (agem na linha
+## escolhida), Apagar e Rodar.
+func _action_count() -> int:
+	return 2 + int(_has_cond()) + int("se" in challenge["blocks"]) + int(challenge["scenarios"].size() > 1)
 
 
 func _build_dock() -> void:
 	_dock = VBoxContainer.new()
 	_dock.name = "ProgramDock"
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 3)
-	_dock.add_child(row)
+	_dock.add_theme_constant_override("separation", 3)
+	var made := _palette_blocks()
+	var has_cond := _has_cond()
+	var has_else: bool = "se" in challenge["blocks"]
+	# Muitos botões: os blocos numa linha e as ações em outra.
+	var two_rows := compact
+	var rows: Array[HBoxContainer] = []
+	for r in (2 if two_rows else 1):
+		var h := HBoxContainer.new()
+		h.name = "DockRow_%d" % r
+		h.add_theme_constant_override("separation", 3)
+		_dock.add_child(h)
+		rows.append(h)
 	_palette.clear()
-	for kind: String in ProgramSim.BLOCKS:
-		if not kind in challenge["blocks"]:
-			continue
-		var made := [{"do": kind}]
-		if kind == "virar":
-			made = [{"do": "virar", "to": PseudoLang.LEFT}, {"do": "virar", "to": PseudoLang.RIGHT}]
-		elif kind == "repita":
-			made = [{"do": "repita", "times": 2, "body": []}]
-		for b: Dictionary in made:
-			var btn := make_button(_palette_text(b), mono)
-			btn.name = "Block_%s%s" % [kind, "_" + b["to"] if b.has("to") else ""]
-			btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn.pressed.connect(_on_palette.bind(b))
-			btn.set_drag_forwarding(_drag_block.bind(b, btn), Callable(), Callable())
-			row.add_child(btn)
-			_palette.append(btn)
-	delete_button = make_button(ContentDB.text("prog_delete"))
-	delete_button.name = "Delete"
-	delete_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	delete_button.pressed.connect(_on_delete)
-	row.add_child(delete_button)
-	run_button = make_button(ContentDB.text("prog_run"))
-	run_button.name = "Run"
-	run_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	run_button.pressed.connect(run)
-	row.add_child(run_button)
+	for m in made:
+		var b: Dictionary = m[0]
+		var btn := make_button(_palette_text(b), mono)
+		btn.name = m[1]
+		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.pressed.connect(_on_palette.bind(b))
+		if compact:
+			btn.custom_minimum_size.y = COMPACT_BUTTON
+		btn.set_drag_forwarding(_drag_block.bind(b, btn), Callable(), Callable())
+		rows[0].add_child(btn)
+		_palette.append(btn)
+	cond_button = null
+	else_button = null
+	map_button = _action_button("Map", "", _on_map, rows[-1], two_rows)
+	map_button.visible = scenarios.size() > 1
+	if has_cond:
+		cond_button = _action_button("Condition", ContentDB.text("prog_condition"), _on_cond, rows[-1], two_rows)
+	if has_else:
+		else_button = _action_button("Else", PseudoLang.else_text(), _on_else, rows[-1], two_rows)
+	delete_button = _action_button("Delete", ContentDB.text("prog_delete"), _on_delete, rows[-1], two_rows)
+	run_button = _action_button("Run", ContentDB.text("prog_run"), run, rows[-1], two_rows)
 
 
+func _action_button(n: String, text: String, action: Callable, row: HBoxContainer, fill: bool) -> Button:
+	var b := make_button(text)
+	b.name = n
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if fill:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if compact:
+		b.custom_minimum_size.y = COMPACT_BUTTON
+	b.pressed.connect(action)
+	row.add_child(b)
+	return b
+
+
+# texto técnico: início (rótulos da paleta são pseudocódigo)
 func _palette_text(b: Dictionary) -> String:
-	if b["do"] == "virar":
-		return "virar ←" if b["to"] == PseudoLang.LEFT else "virar →"  # texto técnico
+	match b["do"]:
+		"virar":
+			return "virar ←" if b["to"] == PseudoLang.LEFT else "virar →"
+		"atribuir":
+			return "%s ←" % [b["var"]]
 	return str(b["do"])
+# texto técnico: fim
+
+
+## Condição inicial de um "se"/"enquanto" novo: o 1º sensor, ou a 1ª variável.
+func _default_atom() -> Dictionary:
+	var options := _atom_options()
+	return options[0].duplicate() if not options.is_empty() else {"sense": "frente_livre"}
+
+
+## Escolhas de cada parte da condição: os sensores e uma comparação por variável.
+func _atom_options() -> Array:
+	var out := []
+	for s in sensors:
+		out.append({"sense": s})
+	for v in variables:
+		out.append({"var": v, "op": "=", "value": 0})
+	return out
 
 
 func dock() -> Control:
@@ -144,10 +297,17 @@ func scroll_area() -> ScrollContainer:
 
 func _flatten(list: Array, depth: int) -> void:
 	for b: Dictionary in list:
-		lines.append({"list": list, "block": b, "end": false, "depth": depth})
-		if b["do"] == "repita":
-			_flatten(b["body"], depth + 1)
-			lines.append({"list": list, "block": b, "end": true, "depth": depth})
+		lines.append({"list": list, "block": b, "kind": "block", "depth": depth})
+		match b["do"]:
+			"repita", "enquanto":
+				_flatten(b["body"], depth + 1)
+				lines.append({"list": list, "block": b, "kind": "end", "depth": depth})
+			"se":
+				_flatten(b["then"], depth + 1)
+				if b.has("else"):
+					lines.append({"list": list, "block": b, "kind": "else", "depth": depth})
+					_flatten(b["else"], depth + 1)
+				lines.append({"list": list, "block": b, "kind": "end", "depth": depth})
 
 
 ## Onde entra um bloco novo com a linha [param at] escolhida: [lista, índice].
@@ -156,8 +316,15 @@ func _slot(at: int) -> Array:
 		return [program, program.size()]
 	var line: Dictionary = lines[at]
 	var b: Dictionary = line["block"]
-	if b["do"] == "repita" and not line["end"]:
-		return [b["body"], 0]
+	match line["kind"]:
+		"else":
+			return [b["else"], 0]
+		"block":
+			match b["do"]:
+				"repita", "enquanto":
+					return [b["body"], 0]
+				"se":
+					return [b["then"], 0]
 	return [line["list"], _index_in(line["list"], b) + 1]
 
 
@@ -169,6 +336,7 @@ static func _index_in(list: Array, b: Dictionary) -> int:
 
 
 ## Insere uma cópia de [param b] com a linha [param at] escolhida (público para testes).
+## Um "se"/"enquanto" novo já abre o painel de condição.
 func insert(b: Dictionary, at: int = selected) -> void:
 	if not _editable():
 		return
@@ -179,6 +347,8 @@ func insert(b: Dictionary, at: int = selected) -> void:
 	selected = _line_of(block)
 	_changed()
 	_show_selected()
+	if block["do"] in ["se", "enquanto"]:
+		open_condition(selected)
 
 
 ## Escolhe a linha [param index]; tocar de novo desfaz (público para testes).
@@ -189,13 +359,17 @@ func select(index: int) -> void:
 	_refresh()
 
 
-## Apaga a linha escolhida (o repita sai com o corpo; "fim" apaga o repita).
+## Apaga a linha escolhida: o bloco sai com o que guarda ("fim" apaga o bloco);
+## "senão" tira só o senão.
 func delete_selected() -> void:
 	if not _editable() or selected < 0 or selected >= lines.size():
 		return
 	var line: Dictionary = lines[selected]
-	var list: Array = line["list"]
-	list.remove_at(_index_in(list, line["block"]))
+	if line["kind"] == "else":
+		line["block"].erase("else")
+	else:
+		var list: Array = line["list"]
+		list.remove_at(_index_in(list, line["block"]))
 	var keep := selected - 1
 	_rebuild()
 	selected = clampi(keep, -1, lines.size() - 1)
@@ -204,19 +378,92 @@ func delete_selected() -> void:
 
 ## Troca o número do repita da linha [param index]: 2 → 3 → … → 9 → 2.
 func cycle_times(index: int) -> void:
-	if not _editable() or index < 0 or index >= lines.size():
-		return
-	var b: Dictionary = lines[index]["block"]
-	if b["do"] != "repita":
+	var b := _block_of_line(index, "repita")
+	if b.is_empty():
 		return
 	b["times"] = ProgramSim.MIN_TIMES + (int(b["times"]) - ProgramSim.MIN_TIMES + 1) % (ProgramSim.MAX_TIMES - ProgramSim.MIN_TIMES + 1)
 	_rebuild()
 	_changed()
 
 
+## Liga e desliga o senão do "se" da linha [param index].
+## Na linha do se ou na linha senão (que então desliga o senão).
+func toggle_else(index: int) -> void:
+	var b := _if_of_line(index)
+	if b.is_empty():
+		return
+	if b.has("else"):
+		b.erase("else")
+	else:
+		b["else"] = []
+	_rebuild()
+	if b.has("else"):
+		# Ligou: a linha "senão" fica escolhida e à vista (o próximo bloco entra nela).
+		for i in lines.size():
+			if is_same(lines[i]["block"], b) and lines[i]["kind"] == "else":
+				selected = i
+		_show_selected()
+	_changed()
+
+
+## Valor da atribuição da linha [param index]: 0 → 1 → … → 9 → +1 → -1 → 0.
+func cycle_assign(index: int) -> void:
+	var b := _block_of_line(index, "atribuir")
+	if b.is_empty():
+		return
+	var k := _assign_choice(b)
+	k = (k + 1) % ASSIGN_CHOICES
+	b.erase("value")
+	b.erase("add")
+	if k <= ProgramSim.MAX_VALUE:
+		b["value"] = k
+	else:
+		b["add"] = 1 if k == ProgramSim.MAX_VALUE + 1 else -1
+	_rebuild()
+	_changed()
+
+
+## Troca a variável da atribuição da linha [param index] (desafio com 2 variáveis).
+func cycle_assign_var(index: int) -> void:
+	var b := _block_of_line(index, "atribuir")
+	if b.is_empty() or variables.size() < 2:
+		return
+	b["var"] = variables[(variables.find(b["var"]) + 1) % variables.size()]
+	_rebuild()
+	_changed()
+
+
+static func _assign_choice(b: Dictionary) -> int:
+	if b.has("add"):
+		return ProgramSim.MAX_VALUE + (1 if int(b["add"]) > 0 else 2)
+	return int(b.get("value", 0))
+
+
+func _block_of_line(index: int, kind: String) -> Dictionary:
+	if not _editable() or index < 0 or index >= lines.size() or lines[index]["kind"] != "block":
+		return {}
+	var b: Dictionary = lines[index]["block"]
+	return b if b["do"] == kind else {}
+
+
+## O se da linha [param index], se ela for a linha do se ou a linha senão.
+func _if_of_line(index: int) -> Dictionary:
+	if not _editable() or index < 0 or index >= lines.size() or lines[index]["kind"] == "end":
+		return {}
+	var b: Dictionary = lines[index]["block"]
+	return b if b["do"] == "se" else {}
+
+
+## Bloco da linha escolhida, se ela for a primeira linha dele (não "senão" nem "fim").
+func _selected_block() -> Dictionary:
+	if selected < 0 or selected >= lines.size() or lines[selected]["kind"] != "block":
+		return {}
+	return lines[selected]["block"]
+
+
 func _line_of(block: Dictionary) -> int:
 	for i in lines.size():
-		if is_same(lines[i]["block"], block) and not lines[i]["end"]:
+		if is_same(lines[i]["block"], block) and lines[i]["kind"] == "block":
 			return i
 	return -1
 
@@ -226,9 +473,11 @@ func _editable() -> bool:
 
 
 func _changed() -> void:
-	grid.setup(ProgramSim.parse_scenario(scenarios[0]))  # editou: o herói volta ao começo
+	grid.setup(_scenario(shown))  # editou: o herói volta ao começo
 	running = -1
+	running_test = ""
 	_refresh()
+	_show_vars({})  # editou: as variáveis voltam a 0
 	changed.emit()
 
 
@@ -247,15 +496,214 @@ func _on_times(index: int) -> void:
 		cycle_times(index)
 
 
+func _on_else() -> void:
+	if tap_allowed():
+		toggle_else(selected)
+
+
+func _on_assign(index: int) -> void:
+	if tap_allowed():
+		cycle_assign(index)
+
+
+func _on_assign_var(index: int) -> void:
+	if tap_allowed():
+		cycle_assign_var(index)
+
+
+func _on_cond() -> void:
+	if tap_allowed():
+		open_condition(selected)
+
+
 func _on_delete() -> void:
 	if tap_allowed():
 		delete_selected()
 
 
+## Mostra o próximo cenário na grade (desafio com vários).
+func next_map() -> void:
+	if not _editable() or scenarios.size() < 2:
+		return
+	shown = (shown + 1) % scenarios.size()
+	_changed()
+
+
+func _on_map() -> void:
+	if tap_allowed():
+		next_map()
+
+
+# --- painel de condição ------------------------------------------------------------
+
+## Abre o painel de condição do "se"/"enquanto" da linha [param index].
+func open_condition(index: int) -> void:
+	if not _editable() or index < 0 or index >= lines.size():
+		return
+	var b: Dictionary = lines[index]["block"]
+	if lines[index]["kind"] != "block" or not b["do"] in ["se", "enquanto"]:
+		return
+	editing = index
+	var c: Dictionary = b["cond"]
+	_cond_before = c.duplicate(true)
+	_comb = ""
+	var terms := [c]
+	for k in ["and", "or"]:
+		if c.has(k):
+			_comb = k
+			terms = c[k]
+	_parts = []
+	for t: Dictionary in terms:
+		_parts.append({"neg": t.has("not"), "atom": (t["not"] if t.has("not") else t).duplicate()})
+	if _parts.size() < 2:
+		_parts.append({"neg": false, "atom": _default_atom()})
+	_build_cond_panel()
+	_top.visible = false
+	cond_panel.visible = true
+	_show_palette(false)
+	_refresh()
+
+
+## Fecha o painel e desfaz o que mudou nele (Voltar).
+func cancel_condition() -> void:
+	if editing < 0:
+		return
+	lines[editing]["block"]["cond"] = _cond_before.duplicate(true)
+	close_condition()
+
+
+## Fecha o painel e guarda a condição (Pronto).
+func close_condition() -> void:
+	if editing < 0:
+		return
+	editing = -1
+	cond_panel.visible = false
+	_top.visible = true
+	_show_palette(true)
+	_rebuild()
+	_changed()
+
+
+func is_editing() -> bool:
+	return editing >= 0
+
+
+## Durante o painel, a paleta (parada) some: o painel ganha a altura de uma linha.
+func _show_palette(on: bool) -> void:
+	for b in _palette:
+		b.visible = on
+
+
+## A condição montada no painel.
+func _panel_cond() -> Dictionary:
+	var terms := []
+	for p: Dictionary in _parts:
+		terms.append({"not": p["atom"].duplicate()} if p["neg"] else p["atom"].duplicate())
+	return terms[0] if _comb.is_empty() else {_comb: [terms[0], terms[1]]}
+
+
+func _apply_panel() -> void:
+	if editing < 0:
+		return
+	lines[editing]["block"]["cond"] = _panel_cond()
+	_build_cond_panel()
+
+
+func _build_cond_panel() -> void:
+	for c in cond_panel.get_children():
+		cond_panel.remove_child(c)
+		c.queue_free()
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 3)
+	cond_panel.add_child(head)
+	_cond_label = Label.new()
+	_cond_label.name = "CondText"
+	var text: String = PseudoLang.cond_text(_panel_cond())
+	_cond_label.text = text
+	_cond_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cond_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cond_label.add_theme_font_override("font", mono)
+	_cond_label.add_theme_font_size_override("font_size", CODE_FONT_SIZE)
+	head.add_child(_cond_label)
+	colorize(_cond_label, syntax_tokens(text))
+	head.add_child(_cond_button("Back", ContentDB.text("prog_back"), cancel_condition))
+	var done := _cond_button("Done", ContentDB.text("prog_done"), close_condition)
+	head.add_child(done)
+	for i in 2:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 3)
+		cond_panel.add_child(row)
+		if i == 1:
+			# texto técnico: início (e, ou e o traço são do pseudocódigo)
+			var comb_text: String = {"": "—", "and": "e", "or": "ou"}[_comb]
+			# texto técnico: fim
+			row.add_child(_cond_button("Comb", comb_text, _cycle_comb))
+			if _comb.is_empty():
+				continue
+		var p: Dictionary = _parts[i]
+		var neg := _cond_button("Not_%d" % i, "não", _toggle_not.bind(i))
+		if p["neg"]:
+			mark(neg, "selected")
+		row.add_child(neg)
+		var a: Dictionary = p["atom"]
+		var atom_text: String = PseudoLang.SENSOR_TEXT.get(a.get("sense", ""), str(a.get("var", "")))
+		var atom := _cond_button("Atom_%d" % i, atom_text, _cycle_atom.bind(i))
+		atom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(atom)
+		if a.has("var"):
+			row.add_child(_cond_button("Op_%d" % i, str(a["op"]), _cycle_op.bind(i)))
+			row.add_child(_cond_button("Value_%d" % i, str(int(a["value"])), _cycle_value.bind(i)))
+
+
+func _cond_button(n: String, text: String, action: Callable) -> Button:
+	var b := make_button(text, mono)
+	b.name = n
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.pressed.connect(func() -> void:
+		if tap_allowed():
+			action.call())
+	return b
+
+
+## Ligação entre as partes: nenhuma → e → ou → nenhuma (público para testes).
+func _cycle_comb() -> void:
+	_comb = {"": "and", "and": "or", "or": ""}[_comb]
+	_apply_panel()
+
+
+func _toggle_not(i: int) -> void:
+	_parts[i]["neg"] = not _parts[i]["neg"]
+	_apply_panel()
+
+
+func _cycle_atom(i: int) -> void:
+	var options := _atom_options()
+	var a: Dictionary = _parts[i]["atom"]
+	var at := 0
+	for k in options.size():
+		var o: Dictionary = options[k]
+		if o.get("sense", "") == a.get("sense", "-") or o.get("var", "") == a.get("var", "-"):
+			at = k
+	_parts[i]["atom"] = options[(at + 1) % options.size()].duplicate()
+	_apply_panel()
+
+
+func _cycle_op(i: int) -> void:
+	var a: Dictionary = _parts[i]["atom"]
+	a["op"] = ProgramSim.OPS[(ProgramSim.OPS.find(a["op"]) + 1) % ProgramSim.OPS.size()]
+	_apply_panel()
+
+
+func _cycle_value(i: int) -> void:
+	var a: Dictionary = _parts[i]["atom"]
+	a["value"] = (int(a["value"]) + 1) % (ProgramSim.MAX_VALUE + 1)
+	_apply_panel()
+
+
 # --- arrastar da paleta ----------------------------------------------------------
 
 func _drag_block(_at: Vector2, b: Dictionary, button: Control = null) -> Variant:
-	if not _editable() or _multi_touch:
+	if not _editable() or _multi_touch or is_editing():
 		return null
 	_drag_from = b
 	_drag_button = button
@@ -269,7 +717,7 @@ func _drag_block(_at: Vector2, b: Dictionary, button: Control = null) -> Variant
 
 
 func _can_drop(_at: Vector2, data: Variant) -> bool:
-	return _editable() and data is Dictionary and data.get("block") is Dictionary
+	return _editable() and not is_editing() and data is Dictionary and data.get("block") is Dictionary
 
 
 ## Solto numa linha: entra como se ela estivesse escolhida.
@@ -295,8 +743,9 @@ func current_answer() -> Dictionary:
 
 
 ## Rodar: anima e, no fim, entrega a resposta; durante a animação, pula para o fim.
+## Anima o cenário que falhou; se todos passaram, o que está na grade.
 func run() -> void:
-	if locked or not tap_allowed():
+	if locked or not tap_allowed() or is_editing():
 		return
 	if grid.is_playing():
 		grid.skip()
@@ -306,56 +755,84 @@ func run() -> void:
 	selected = -1
 	_pending_answer = current_answer()
 	_last_result = ProgramValidator.result(challenge, _pending_answer)
-	var steps: Array = _last_result.get("steps", [])
-	if steps.is_empty():
+	if not _last_result.has("scenario"):
 		answered.emit(_pending_answer)  # nada para animar (ex.: blocos demais)
 		return
-	grid.setup(ProgramSim.parse_scenario(scenarios[int(_last_result.get("scenario", 0))]))
+	if _last_result["reason"] == ProgramSim.OK and int(_last_result["scenario"]) != shown:
+		var mine := ProgramSim.run(_pending_answer["program"], _scenario(shown), variables)
+		mine["scenario"] = shown
+		_last_result = mine
+	shown = int(_last_result["scenario"])
+	grid.setup(_scenario(shown))
 	var scroll := scroll_parent()
 	if scroll:
 		scroll.scroll_vertical = 0  # a grade à vista
-	grid.play(steps)
+	if _last_result["steps"].is_empty():
+		_on_finished()
+		return
+	grid.play(_last_result["steps"])
 	_refresh()
 
 
 func _on_step(i: int) -> void:
-	var path: Array = _last_result["steps"][i]["path"]
-	running = _line_of(_block_at(path))
+	var step: Dictionary = _last_result["steps"][i]
+	running = _line_of(_block_at(step["path"]))
+	running_test = ("yes" if step["result"] else "no") if step["test"] else ""
 	_refresh()
+	_show_vars(step["vars"])
 	if running >= 0:
 		_scroll.ensure_control_visible(_rows[running])  # a linha que roda à vista
 
 
+## Bloco do caminho de um passo: índices intercalados com o ramo ("body",
+## "then" ou "else") do bloco anterior.
 func _block_at(path: Array) -> Dictionary:
 	var list := program
 	var b: Dictionary = {}
 	for k in path:
-		b = list[k]
-		list = b.get("body", [])
+		if k is String:
+			list = b[k]
+		else:
+			b = list[k]
 	return b
 
 
 func _on_finished() -> void:
+	running_test = ""
 	_refresh()
+	if not _last_result.is_empty():
+		_show_vars(_last_result.get("vars", {}))
 	if not _pending_answer.is_empty():
 		var a := _pending_answer
 		_pending_answer = {}
 		answered.emit(a)
 
 
-## Motivo do erro em português (a tela mostra no lugar do "tente outra").
+## Motivo do erro em português (a tela mostra no lugar do "tente outra"). Com
+## vários cenários, diz em qual mapa falhou.
 func wrong_text(answer: Dictionary) -> String:
 	var r := ProgramValidator.result(challenge, answer)
+	var text := ""
 	match r["reason"]:
+		ProgramSim.OK:
+			return ""
 		"too_many_blocks":
 			return ContentDB.text("prog_too_many_blocks") % [int(challenge.get("max_blocks", 0))]
 		ProgramSim.KEYS_LEFT:
-			return ContentDB.text("prog_keys_left") % [int(r["keys_left"])]
+			text = ContentDB.text("prog_keys_left") % [int(r["keys_left"])]
 		ProgramSim.TOO_MANY:
-			return ContentDB.text("prog_too_many") % [ProgramSim.MAX_STEPS]
-		ProgramSim.OK:
-			return ""
-	return ContentDB.text("prog_" + str(r["reason"]))
+			text = ContentDB.text("prog_too_many") % [ProgramSim.MAX_STEPS]
+		ProgramSim.WRONG_VALUE:
+			var expect: Dictionary = _scenario(int(r["scenario"]))["expect"]
+			for k in expect:
+				if int(r["vars"].get(k, 0)) != int(expect[k]):
+					text = ContentDB.text("prog_wrong_value") % [k, int(r["vars"].get(k, 0)), int(expect[k])]
+					break
+		_:
+			text = ContentDB.text("prog_" + str(r["reason"]))
+	if scenarios.size() > 1 and r.has("scenario"):
+		text = ContentDB.text("prog_on_map") % [int(r["scenario"]) + 1, text]
+	return text
 
 
 func show_wrong(_answer: Dictionary) -> void:
@@ -374,9 +851,6 @@ func show_right(answer: Dictionary) -> void:
 func _rebuild() -> void:
 	lines.clear()
 	_flatten(program, 0)
-	for r in _rows:
-		r.get_parent().remove_child(r)
-		r.queue_free()
 	_rows.clear()
 	for c in _list.get_children():
 		_list.remove_child(c)
@@ -384,25 +858,42 @@ func _rebuild() -> void:
 	for i in lines.size():
 		var line: Dictionary = lines[i]
 		var b: Dictionary = line["block"]
-		var text: String = INDENT.repeat(line["depth"]) + (PseudoLang.end_text() if line["end"] else PseudoLang.block_text(b))
+		var body: String
+		match line["kind"]:
+			"end":
+				body = PseudoLang.end_text()
+			"else":
+				body = PseudoLang.else_text()
+			_:
+				body = PseudoLang.block_text(b)
+		var text: String = INDENT.repeat(line["depth"]) + body
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 2)
 		_list.add_child(h)
 		var btn := make_button(text, mono)
 		btn.name = "Line_%d" % i
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+		btn.clip_contents = true  # o texto colorido não passa por cima dos botões ao lado
 		btn.add_theme_font_size_override("font_size", CODE_FONT_SIZE)
 		btn.pressed.connect(_on_line.bind(i))
 		btn.set_drag_forwarding(Callable(), _can_drop, _drop_on_line.bind(i))
 		colorize(btn, syntax_tokens(text))
 		h.add_child(btn)
 		_rows.append(btn)
-		if b["do"] == "repita" and not line["end"]:
-			var t := make_button(str(int(b["times"])), mono)
-			t.name = "Times_%d" % i
-			t.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			t.pressed.connect(_on_times.bind(i))
-			h.add_child(t)
+		if line["kind"] != "block":
+			continue
+		match b["do"]:
+			"repita":
+				h.add_child(_line_button("Times_%d" % i, str(int(b["times"])), _on_times.bind(i)))
+			"atribuir":
+				if variables.size() > 1:
+					h.add_child(_line_button("Var_%d" % i, str(b["var"]), _on_assign_var.bind(i)))
+				var k := _assign_choice(b)
+				# texto técnico: início (+1 e -1 são do pseudocódigo)
+				var label := str(k) if k <= ProgramSim.MAX_VALUE else ("+1" if b["add"] > 0 else "-1")
+				# texto técnico: fim
+				h.add_child(_line_button("Assign_%d" % i, label, _on_assign.bind(i)))
 	if lines.is_empty():
 		var hint := Label.new()
 		hint.text = ContentDB.text("prog_hint")
@@ -412,29 +903,67 @@ func _rebuild() -> void:
 	_refresh()
 
 
+func _line_button(n: String, text: String, action: Callable) -> Button:
+	var t := make_button(text, mono)
+	t.name = n
+	t.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.pressed.connect(action)
+	return t
+
+
+## Variáveis e seus valores ("moedas = 2"), na linha de estado.
+func _has_status() -> bool:
+	return not variables.is_empty() or _has_cond()
+
+
+func _show_vars(vars: Dictionary) -> void:
+	var parts := []
+	for v in variables:
+		parts.append("%s = %d" % [v, int(vars.get(v, 0))])  # texto técnico
+	var test := ""
+	if not running_test.is_empty():
+		test = ContentDB.text("prog_" + running_test)
+	status_label.text = "  ·  ".join(PackedStringArray(parts + ([test] if not test.is_empty() else [])))
+	# Desafio com condição ou variável: a linha fica sempre (vazia = espaço), para
+	# a tela não pular quando o sim/não aparece.
+	status_label.visible = _has_status()
+	if status_label.text.is_empty():
+		status_label.text = " "
+
+
 func _refresh() -> void:
 	var limit := int(challenge.get("max_blocks", 0))
 	var used := ProgramSim.count_blocks(program)
 	count_label.visible = limit > 0
 	count_label.text = ContentDB.text("prog_count") % [used, limit]
 	count_label.add_theme_color_override("font_color", WRONG_COLOR.lightened(0.3) if used > limit and limit > 0 else SyntaxTheme.DEFAULT)
+	map_button.text = ContentDB.text("prog_map") % [shown + 1, scenarios.size()]
 	for i in _rows.size():
 		var state := ""
 		if i == running:
-			state = "right"
+			state = "wrong" if running_test == "no" else "right"
 		elif i == selected:
 			state = "selected"
-		if _rows[i].get_meta("state", "") != state:
+		if _rows[i].get_meta("state", "") != state or i == running:
 			mark(_rows[i], state)
 			if i == running:
-				_rows[i].icon = null  # aceso, sem o ✓ (o certo é só no fim)
+				_rows[i].icon = null  # aceso, sem ✓ nem ✗ (o resultado é só no fim)
 				_place_syntax(_rows[i])
 	var playing := grid.is_playing()
+	var busy := locked or playing or is_editing()
 	run_button.text = ContentDB.text("prog_skip") if playing else ContentDB.text("prog_run")
-	run_button.disabled = locked or (program.is_empty() and not playing)
-	delete_button.disabled = locked or playing or selected < 0
+	run_button.disabled = locked or is_editing() or (program.is_empty() and not playing)
+	delete_button.disabled = busy or selected < 0
+	map_button.disabled = busy
+	var sel := _selected_block()
+	if cond_button:
+		cond_button.disabled = busy or not sel.get("do", "") in ["se", "enquanto"]
+	if else_button:
+		var if_block := _if_of_line(selected) if not busy else {}
+		else_button.disabled = if_block.is_empty()
+		mark(else_button, "selected" if if_block.has("else") else "")
 	for b in _palette:
-		b.disabled = locked or playing
+		b.disabled = busy
 
 
 ## Rola a lista até a linha escolhida (o bloco novo pode cair fora da vista).

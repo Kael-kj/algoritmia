@@ -162,7 +162,7 @@ Regra: lógica pura não depende de nós/cenas.
 | `fill_blanks` | `{"blanks": ["t_for", "t_in", "t_range"]}` |
 | `order_lines` | `{"order": ["l3","l1","l2"], "alternatives": [[...]]}` |
 | `find_bug` | `{"line": "l2", "fix": "b"}` (`fix` opcional, junto com a lista `fixes`) |
-| `build_program` | validado por simulação (`ProgramSim`, Módulo 8a): certo = cumpre o objetivo em todos os cenários |
+| `build_program` | validado por simulação (`ProgramSim`, Módulos 8a e 8b: sensores, `se`, `enquanto`, variáveis e `expect`): certo = cumpre o objetivo em todos os cenários |
 
 **Fixtures de C# e Kotlin** (em `game/tests/fixtures/content/`, não distribuídas) validam chaves, `;`, `val/var` e indentação no linter e no tokenizador.
 

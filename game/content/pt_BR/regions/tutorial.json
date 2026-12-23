@@ -151,6 +151,79 @@
       ],
       "explanation": "O repita executa os blocos de dentro várias vezes. Assim, um programa curto faz um trabalho longo.",
       "hints": ["O que se repete? Andar e pegar, andar e pegar...", "Ponha andar e pegar dentro de um repita 3 vezes."]
+    },
+    {
+      "id": "lg.tutorial.desvio.001",
+      "rev": 1,
+      "language": "logica",
+      "type": "build_program",
+      "difficulty": 2,
+      "points": 20,
+      "ranked": false,
+      "concepts": ["condicao", "repeticao"],
+      "prompt": "Um só programa precisa levar o herói à bandeira nos 2 mapas. A curva muda de lugar!",
+      "blocks": ["andar", "virar", "repita", "se"],
+      "sensors": ["frente_livre"],
+      "scenarios": [
+        {"rows": ["######", "#H.###", "##.###", "##.###", "##G###"], "facing": "right"},
+        {"rows": ["######", "#H...#", "####G#", "######", "######"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "repita", "times": 5, "body": [
+          {"do": "se", "cond": {"sense": "frente_livre"}, "then": [{"do": "andar"}], "else": [{"do": "virar", "to": "direita"}]}
+        ]}
+      ],
+      "explanation": "O se escolhe o que fazer olhando o mapa na hora. Por isso o mesmo programa serve para os 2 caminhos.",
+      "hints": ["Nos 2 mapas, o herói faz 5 coisas: anda ou vira.", "Repita 5 vezes: se a frente estiver livre, ande; senão, vire à direita."]
+    },
+    {
+      "id": "lg.tutorial.ate_chegar.001",
+      "rev": 1,
+      "language": "logica",
+      "type": "build_program",
+      "difficulty": 2,
+      "points": 20,
+      "ranked": false,
+      "concepts": ["repeticao", "condicao"],
+      "prompt": "Os 3 corredores têm tamanhos diferentes. Faça o herói andar até a bandeira em todos.",
+      "blocks": ["andar", "enquanto"],
+      "sensors": ["na_bandeira"],
+      "scenarios": [
+        {"rows": ["#####", "#H.G#", "#####"], "facing": "right"},
+        {"rows": ["########", "#H....G#", "########"], "facing": "right"},
+        {"rows": ["######", "#H..G#", "######"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "enquanto", "cond": {"not": {"sense": "na_bandeira"}}, "body": [{"do": "andar"}]}
+      ],
+      "explanation": "O enquanto repete até a condição ficar falsa. Ele serve quando não dá para saber quantas vezes repetir.",
+      "hints": ["Um repita com número fixo não serve para os 3 corredores.", "Enquanto não estiver na bandeira, ande. Toque em não no painel da condição."]
+    },
+    {
+      "id": "lg.tutorial.moedas.001",
+      "rev": 1,
+      "language": "logica",
+      "type": "build_program",
+      "difficulty": 3,
+      "points": 30,
+      "ranked": false,
+      "concepts": ["variavel", "condicao", "repeticao"],
+      "prompt": "Ande até a bandeira e conte as moedas do caminho. No fim, a variável moedas deve ter o total.",
+      "blocks": ["andar", "se", "enquanto", "atribuir"],
+      "sensors": ["ha_moeda", "na_bandeira"],
+      "variables": ["moedas"],
+      "scenarios": [
+        {"rows": ["########", "#HM.M.G#", "########"], "facing": "right", "expect": {"moedas": 2}},
+        {"rows": ["########", "#H.MMMG#", "########"], "facing": "right", "expect": {"moedas": 3}}
+      ],
+      "solution": [
+        {"do": "enquanto", "cond": {"not": {"sense": "na_bandeira"}}, "body": [
+          {"do": "andar"},
+          {"do": "se", "cond": {"sense": "ha_moeda"}, "then": [{"do": "atribuir", "var": "moedas", "add": 1}]}
+        ]}
+      ],
+      "explanation": "A variável guarda um número que muda enquanto o programa roda. moedas ← moedas + 1 soma 1 ao que já estava lá.",
+      "hints": ["As moedas não somem: o herói só conta quantas viu.", "Depois de cada andar, se houver moeda aqui, faça moedas ← moedas + 1."]
     }
   ]
 }

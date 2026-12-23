@@ -9,6 +9,7 @@ const TILE := TileCatalog.TILE_SIZE
 const TOWN := "res://assets/art/kenney_tiny_town/tilemap_packed.png"
 const KEY_ATLAS := Vector2i(9, 9)
 const GOAL_ATLAS := Vector2i(11, 7)
+const COIN_ATLAS := Vector2i(9, 7)
 const MAX_W := 200.0
 const MAX_H := 132.0
 
@@ -17,6 +18,8 @@ const STEP_TIME := GridMover.STEP_TIME
 const TURN_TIME := 0.15
 const PICK_TIME := 0.2
 const BUMP_TIME := 0.3
+## Teste de condição (8b): tempo de ver o "sim" ou o "não" na linha.
+const TEST_TIME := 0.3
 
 ## Um passo da animação terminou: índice do passo.
 signal step_started(index: int)
@@ -38,6 +41,10 @@ var _from := Vector2.ZERO
 var _walk_frame := 0
 ## Animando (não dá para usar is_processing: o Godot liga o _process ao entrar na árvore).
 var _playing := false
+## Altura máxima da grade (o montar o programa compacto usa menos).
+var max_h := MAX_H
+## Escala mínima (o compacto aceita 0,75: no tablet, 3 pixels de tela por pixel da arte).
+var min_scale := 1.0
 
 
 func setup(parsed: Dictionary) -> void:
@@ -48,8 +55,8 @@ func setup(parsed: Dictionary) -> void:
 			CharacterFrames.frame(sheet, 0, row), CharacterFrames.frame(sheet, 1, row), CharacterFrames.frame(sheet, 2, row)]
 	scenario = parsed
 	var size: Vector2i = parsed["size"]
-	var fit := minf(MAX_W / (size.x * TILE), MAX_H / (size.y * TILE))
-	scale_factor = clampf(floorf(fit * 4.0) / 4.0, 1.0, 3.0)
+	var fit := minf(MAX_W / (size.x * TILE), max_h / (size.y * TILE))
+	scale_factor = clampf(floorf(fit * 4.0) / 4.0, min_scale, 3.0)
 	custom_minimum_size = Vector2(size) * TILE * scale_factor
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	reset()
@@ -103,6 +110,8 @@ func _start(i: int) -> void:
 
 
 func _duration(s: Dictionary) -> float:
+	if s.get("test", false):
+		return TEST_TIME
 	match s["do"]:
 		"andar":
 			return BUMP_TIME if s["bump"] else STEP_TIME
@@ -161,6 +170,8 @@ func _draw() -> void:
 				_tile(at, TileCatalog.atlas_of("tree"))
 	if scenario["goal"] != Vector2i(-1, -1):
 		_tile(Rect2(Vector2(scenario["goal"]) * t, Vector2(t, t)), GOAL_ATLAS)
+	for m: Vector2i in scenario.get("coins", []):
+		_tile(Rect2(Vector2(m) * t, Vector2(t, t)), COIN_ATLAS)
 	for k: Vector2i in keys:
 		_tile(Rect2(Vector2(k) * t, Vector2(t, t)), KEY_ATLAS)
 	var frames: Array = _hero_frames.get(hero_facing, _hero_frames["down"])

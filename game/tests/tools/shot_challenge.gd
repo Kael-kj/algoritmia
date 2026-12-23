@@ -8,7 +8,8 @@ extends Node
 
 const WORLD := preload("res://scenes/world/world.tscn")
 const IDS := ["lg.tutorial.sequencia.001", "py.tutorial.print.001", "py.tutorial.variavel.001",
-	"lg.tutorial.ordem.001", "py.tutorial.bug.001", "lg.tutorial.caminho.001", "lg.tutorial.chaves.001"]
+	"lg.tutorial.ordem.001", "py.tutorial.bug.001", "lg.tutorial.caminho.001", "lg.tutorial.chaves.001",
+	"lg.tutorial.desvio.001", "lg.tutorial.ate_chegar.001", "lg.tutorial.moedas.001"]
 
 var screen: ChallengeScreen
 var out := ""
@@ -41,6 +42,15 @@ func _ready() -> void:
 			var w: ProgramWidget = screen.widget
 			w.program = c["solution"].duplicate(true)
 			w._rebuild()
+			for i in w.lines.size():  # Módulo 8b: o painel de condição
+				if w.lines[i]["kind"] == "block" and w.lines[i]["block"]["do"] in ["se", "enquanto"]:
+					w.open_condition(i)
+					await _frames(3)
+					_shot(id, "2c_condicao")
+					w.close_condition()
+					await _frames(2)
+					break
+			_shot(id, "2b_programa")
 			w.run()
 			await get_tree().create_timer(0.9).timeout
 			_shot(id, "2a_rodando")

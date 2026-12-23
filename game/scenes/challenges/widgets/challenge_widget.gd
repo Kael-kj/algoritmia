@@ -142,6 +142,11 @@ func _notification(what: int) -> void:
 			_dragging = false
 			_drag_end_msec = Time.get_ticks_msec()
 			_on_drag_end()
+		# App em segundo plano ou janela sem foco: um dedo pode nunca ser solto e a
+		# contagem ficaria presa (M8A-R2, como o D-pad no M6-05). O próximo toque
+		# começa do zero; o gesto que estava marcado continua marcado até lá.
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+			_touches.clear()
 
 
 func _on_drag_end() -> void:
@@ -189,13 +194,22 @@ func make_button(text: String, font: Font = null) -> Button:
 
 ## Estado visual de [param b]: "right" (✓ verde), "wrong" (✗ vermelho),
 ## "selected" (borda dourada) ou "" (normal). Ícone E cor (RNF-12).
+## Cores que a marca troca por branco.
+const MARK_COLORS := ["font_color", "font_disabled_color", "font_hover_color", "font_pressed_color",
+	"icon_normal_color", "icon_disabled_color", "icon_hover_color", "icon_pressed_color"]
+
+
 static func mark(b: Button, state: String) -> void:
 	b.set_meta("state", state)
 	if state.is_empty():
 		b.icon = null
 		for s in ["normal", "hover", "pressed", "disabled"]:
 			b.remove_theme_stylebox_override(s)
+		# As cores que a marca pôs saem junto (o botão desativado volta a parecer desativado).
+		for c in MARK_COLORS:
+			b.remove_theme_color_override(c)
 		if b.has_node(SYNTAX):
+			_hide_text(b)
 			_place_syntax(b)
 		return
 	var color: Color = {"right": RIGHT_COLOR, "wrong": WRONG_COLOR, "selected": SELECT_COLOR}[state]
@@ -209,8 +223,7 @@ static func mark(b: Button, state: String) -> void:
 		box.content_margin_left = 6
 		box.content_margin_right = 6
 		b.add_theme_stylebox_override(s, box)
-	for c in ["font_color", "font_disabled_color", "font_hover_color", "font_pressed_color",
-			"icon_normal_color", "icon_disabled_color", "icon_hover_color", "icon_pressed_color"]:
+	for c in MARK_COLORS:
 		b.add_theme_color_override(c, Color.WHITE)  # o botão desativado não apaga o ícone
 	if b.has_node(SYNTAX):
 		_hide_text(b)  # o texto colorido fica por cima (Módulo 5c)

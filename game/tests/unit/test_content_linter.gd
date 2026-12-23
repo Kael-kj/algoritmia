@@ -422,3 +422,59 @@ func test_erros_antigos_continuam_pegos() -> void:
 	assert_eq(_check(_predict("python", "x = \"\"\"abc\\\nxyz\"\"\"")), [], "no texto de várias linhas a \\ pode ficar no fim")
 	assert_eq(_check(_predict("logica", "mostrar('oi')")), ["bad_code"], "M5C-03: aspa simples no pseudocódigo")
 	assert_eq(_check(_predict("logica", "mostrar(\"d'água\")")), [], "apóstrofo dentro do texto vale")
+
+
+## Montar o programa com as peças do 8b: conta as moedas em 2 cenários.
+func _program_8b() -> Dictionary:
+	return {"id": "lg.fx.moedas.001", "rev": 1, "language": "logica", "type": "build_program",
+		"difficulty": 2, "points": 20, "ranked": false, "concepts": ["variavel"], "prompt": "Conte.",
+		"blocks": ["andar", "se", "enquanto", "atribuir"], "sensors": ["ha_moeda", "na_bandeira"],
+		"variables": ["moedas"],
+		"scenarios": [{"rows": ["HM.M.G"], "facing": "right", "expect": {"moedas": 2}},
+			{"rows": ["H.MMMG"], "facing": "right", "expect": {"moedas": 3}}],
+		"solution": [{"do": "enquanto", "cond": {"not": {"sense": "na_bandeira"}}, "body": [
+			{"do": "andar"}, {"do": "se", "cond": {"sense": "ha_moeda"}, "then": [
+				{"do": "atribuir", "var": "moedas", "add": 1}]}]}],
+		"explanation": "Contou.", "hints": ["Conte."]}
+
+
+func test_montar_o_programa_8b() -> void:
+	assert_eq(_check(_program_8b()), [], "válido")
+	var c := _program_8b()
+	c["sensors"] = ["na_bandeira"]
+	assert_eq(_check(c), ["bad_program"], "a solução usa um sensor não liberado")
+	c = _program_8b()
+	c["sensors"] = ["voar"]
+	assert_eq(_check(c), ["bad_type"], "sensor desconhecido")
+	c = _program_8b()
+	c["sensors"] = ["ha_moeda", "ha_moeda"]
+	assert_eq(_check(c), ["bad_type"], "sensor repetido")
+	c = _program_8b()
+	c["variables"] = []
+	assert_eq(_check(c), ["bad_type"], "atribuir sem variáveis")
+	for name in ["Moedas", "se", "andar", "1x", "moedas moedas", "abcdefghijklm", 3]:
+		c = _program_8b()
+		c["variables"] = [name]
+		assert_eq(_check(c), ["bad_type"], "nome de variável inválido: %s" % [name])
+	c = _program_8b()
+	c["variables"] = ["moedas", "ouro", "prata"]
+	assert_eq(_check(c), ["bad_type"], "no máximo 2 variáveis")
+	c = _program_8b()
+	c["scenarios"][1]["expect"] = {"moedas": 3, "ouro": 0}  # 0: a solução até "acertaria"
+	assert_eq(_check(c), ["bad_program"], "expect de variável não declarada")
+	c = _program_8b()
+	c["scenarios"][1]["expect"]["moedas"] = 4
+	assert_eq(_check(c), ["bad_program"], "a solução erra a contagem num cenário")
+	c = _program_8b()
+	c["scenarios"][0]["extra"] = 1
+	assert_eq(_check(c), ["unknown_field"])
+	c = _program_8b()
+	c["blocks"] = ["andar", "enquanto"]
+	c["variables"] = []
+	c["sensors"] = []
+	c["scenarios"] = [{"rows": ["H.G"], "facing": "right"}]
+	c["solution"] = [{"do": "andar"}, {"do": "andar"}]
+	assert_eq(_check(c), ["bad_type"], "enquanto sem nada para testar")
+	c = _program_8b()
+	c["solution"] = [{"do": "atribuir", "var": "moedas", "value": 2}, {"do": "enquanto", "cond": {"not": {"sense": "na_bandeira"}}, "body": [{"do": "andar"}]}]
+	assert_eq(_check(c), ["bad_program"], "solução decorada falha no 2º cenário")

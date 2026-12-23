@@ -156,7 +156,7 @@ O jogo embaralha as linhas, nunca começando numa ordem certa; não é preciso e
 }
 ```
 
-### 4.6 `build_program`: montar o programa (Módulo 8a)
+### 4.6 `build_program`: montar o programa (Módulos 8a e 8b)
 O aluno monta um programa com blocos, aperta **Rodar** e vê o herói executar numa grade pequena. Vale **qualquer** programa que cumpra o objetivo em todos os cenários. Só em `logica`.
 
 ```json
@@ -179,7 +179,47 @@ O aluno monta um programa com blocos, aperta **Rodar** e vê o herói executar n
 - **`max_blocks`** (opcional): limite de blocos; o `repita` conta 1 + o corpo. Serve para pedir o `repita`.
 - **`solution`**: obrigatória. O verificador **roda** a solução em todos os cenários e reprova (`bad_program`) se ela não cumprir o objetivo, usar bloco fora da paleta ou passar de `max_blocks`. Não existe `answer`: a resposta do aluno é o programa dele.
 - **Blocos**: `{"do": "andar"}`, `{"do": "virar", "to": "esquerda"|"direita"}`, `{"do": "pegar"}`, `{"do": "repita", "times": 2..9, "body": [...]}` (até 4 níveis).
-- **Regras do simulador**: bater numa árvore ou na borda, ou pegar onde não há chave, para o programa. Mais de 200 passos também para (laço que não acaba).
+- **Regras do simulador**: bater numa árvore ou na borda, ou pegar onde não há chave, para o programa. Mais de 500 passos também para (laço que não acaba).
+
+#### Peças do Módulo 8b: condição, enquanto e variáveis
+```json
+{
+  "blocks": ["andar", "se", "enquanto", "atribuir"],
+  "sensors": ["ha_moeda", "na_bandeira"],
+  "variables": ["moedas"],
+  "scenarios": [
+    {"rows": ["########", "#HM.M.G#", "########"], "facing": "right", "expect": {"moedas": 2}},
+    {"rows": ["########", "#H.MMMG#", "########"], "facing": "right", "expect": {"moedas": 3}}
+  ],
+  "solution": [{"do": "enquanto", "cond": {"not": {"sense": "na_bandeira"}}, "body": [
+    {"do": "andar"},
+    {"do": "se", "cond": {"sense": "ha_moeda"}, "then": [{"do": "atribuir", "var": "moedas", "add": 1}]}]}]
+}
+```
+- **Blocos novos** em `blocks`: `se`, `enquanto` e `atribuir`.
+  - `{"do": "se", "cond": C, "then": [...], "else": [...]}`: o `else` é opcional.
+  - `{"do": "enquanto", "cond": C, "body": [...]}`.
+  - `{"do": "atribuir", "var": nome, "value": 0..9}` ou `{"do": "atribuir", "var": nome, "add": 1 | -1}`.
+- **`sensors`** (obrigatório com `se` ou `enquanto` quando não há `variables`): quais sensores aparecem no painel de condição, sem repetir. São eles:
+  - `frente_livre`: o tile à frente não é árvore nem borda;
+  - `ha_chave`: há chave no tile do herói;
+  - `ha_moeda`: há moeda no tile do herói;
+  - `na_bandeira`: o herói está na bandeira.
+- **`variables`** (obrigatório com `atribuir`): até 2 nomes, em minúsculas e sem acento, com até 12 letras, números ou `_`. Não pode ser palavra da linguagem. Cada variável começa em 0.
+- **Condição `C`**: no máximo **2 partes**, cada uma com `não` opcional:
+  - `{"sense": s}` ou `{"var": nome, "op": "="|"<"|">", "value": 0..9}`;
+  - `{"not": parte}`;
+  - `{"and": [parte, parte]}` ou `{"or": [parte, parte]}`.
+- **Letra nova na grade:** `M` (moeda). A moeda não é recolhida: serve para contar.
+- **`expect`** no cenário (opcional): o valor final de cada variável, de 0 a 99. Também conta como objetivo, então uma grade só com `expect` (sem `G` nem `K`) é válida. Use **cenários com valores diferentes**, para que `moedas ← 3` direto não funcione.
+- **Contagem de passos:** cada bloco executado conta 1, **inclusive cada teste de condição**. O limite é **500**, e assim até um `enquanto` vazio que nunca termina é encerrado.
+- O verificador também reprova (`bad_program`) a solução que usa sensor ou variável que o desafio não libera, ou um `expect` com variável não declarada. Nomes inválidos ou repetidos em `sensors` e `variables` dão `bad_type`.
+- **Enunciado curto:** num desafio com a paleta em 2 linhas (muitos blocos) e grade de 5 ou 6 linhas, escreva o enunciado em **uma linha** (até uns 60 caracteres). Com 2 linhas, em celulares de 270 de altura, a tela rola um pouco (a grade e os botões continuam à vista).
+- **Na tela:**
+  - um `se` ou `enquanto` novo já abre o painel de condição;
+  - os botões **Condição** e **senão** agem na linha escolhida;
+  - com vários cenários, o botão **Mapa** troca a grade mostrada;
+  - com muitos botões, a paleta passa a ter 2 linhas: os blocos em cima e as ações embaixo.
 
 ## 5. Diálogos
 
@@ -237,4 +277,4 @@ Em `game/tests/fixtures/content/` (fora do jogo exportado):
 - `valid/`: exemplos que **têm** de passar, em lógica, Python, C# e Kotlin, e um conjunto completo (manifesto, diálogo, mapas e script);
 - `invalid/<codigo>.json`: um exemplo por código de erro, que deve gerar **só** aquele código. Criou uma regra? Crie a fixture: o teste `test_todo_codigo_tem_fixture` falha sem ela.
 
-A conferência com o `seed.sql` do servidor chega no Módulo 8b.
+A conferência com o `seed.sql` do servidor está suspensa na 1.0 (ADR-018: sem servidor).

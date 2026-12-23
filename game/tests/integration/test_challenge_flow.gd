@@ -120,9 +120,11 @@ func test_pedra_segue_a_sequencia() -> void:
 	await wait_process_frames(2)
 	# Módulo 5b: depois dos 2 de escolha vêm lacunas, ordenar e achar o bug;
 	# Módulo 8a: depois, os 2 de montar o programa.
+	# Módulo 8b: e os 3 com se, enquanto e variável.
 	GameState.mark_done(SECOND)
 	for id in ["py.tutorial.variavel.001", "lg.tutorial.ordem.001", "py.tutorial.bug.001",
-			"lg.tutorial.caminho.001", "lg.tutorial.chaves.001"]:
+			"lg.tutorial.caminho.001", "lg.tutorial.chaves.001", "lg.tutorial.desvio.001",
+			"lg.tutorial.ate_chegar.001", "lg.tutorial.moedas.001"]:
 		await _examine()
 		assert_eq(screen.challenge_id, id, "a pedra segue para " + id)
 		screen.exit_button.pressed.emit()

@@ -34,5 +34,13 @@
   "prog_keys_left": "Faltou pegar %d chave(s).",
   "prog_too_many_blocks": "Use no máximo %d blocos. Um repita ajuda!",
   "prog_invalid": "Esse programa não dá para rodar.",
+  "prog_wrong_value": "No fim, %s ficou %d, mas devia ser %d.",
+  "prog_on_map": "Mapa %d: %s",
+  "prog_map": "Mapa %d/%d",
+  "prog_condition": "Condição",
+  "prog_done": "Pronto",
+  "prog_back": "Voltar",
+  "prog_yes": "sim",
+  "prog_no": "não",
   "mentor": {"name": "Conselheiro Gabriel", "sprite": "mentor"}
 }

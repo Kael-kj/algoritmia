@@ -119,4 +119,4 @@ func test_todo_desafio_do_conteudo_real() -> void:
 			"find_bug":
 				assert_false(AnswerValidator.is_correct(c, {"line": c["answer"]["line"]}), id + " sem o conserto")
 		n += 1
-	assert_eq(n, 7)
+	assert_eq(n, 10, "7 dos Módulos 5 a 8a + 3 do 8b")

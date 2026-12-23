@@ -24,6 +24,8 @@ const TYPES := ["multiple_choice", "predict_output", "fill_blanks", "order_lines
 const CHALLENGE_ID_PATTERN := "^(lg|py|cs|kt)\\.[a-z0-9_]{1,24}\\.[a-z0-9_]{1,24}\\.[0-9]{3}$"
 const OPTION_IDS := ["a", "b", "c", "d"]
 const BLANK := "[__]"
+## Nome de variável do montar o programa (8b): minúsculas sem acento, até 12.
+var VARIABLE_NAME := RegEx.create_from_string("^[a-z][a-z0-9_]{0,11}$")
 
 ## Limites de tamanho (revistos no Módulo 5a, com a tela de desafio).
 const MAX_PROMPT := 240
@@ -45,7 +47,7 @@ const TYPE_FIELDS := {
 	"fill_blanks": {"required": ["code", "tokens", "answer"], "optional": []},
 	"order_lines": {"required": ["lines", "answer"], "optional": []},
 	"find_bug": {"required": ["lines", "answer"], "optional": ["fixes"]},
-	"build_program": {"required": ["blocks", "scenarios", "solution"], "optional": ["max_blocks"]},
+	"build_program": {"required": ["blocks", "scenarios", "solution"], "optional": ["max_blocks", "sensors", "variables"]},
 }
 ## Tipos que já têm tela (start_challenge só para eles; auditoria M5A-02).
 const _SERVICE := preload("res://scripts/autoload/challenge_service.gd")
@@ -56,7 +58,8 @@ const UI_KEYS := ["hint", "continue", "exit", "right", "wrong", "no_more_hints",
 	"new_game", "confirm_new_game", "yes_new_game", "no", "save_summary", "warn_save_restored",
 	"warn_save_lost", "warn_save_too_new", "save_read_only",
 	"prog_run", "prog_skip", "prog_delete", "prog_count", "prog_hint", "prog_bump", "prog_nothing",
-	"prog_too_many", "prog_not_at_goal", "prog_keys_left", "prog_too_many_blocks", "prog_invalid"]
+	"prog_too_many", "prog_not_at_goal", "prog_keys_left", "prog_too_many_blocks", "prog_invalid",
+	"prog_wrong_value", "prog_on_map", "prog_map", "prog_condition", "prog_done", "prog_back", "prog_yes", "prog_no"]
 const MAX_UI_TEXT := 80
 const MANIFEST_FIELDS := ["schema_version", "content_version", "regions", "dialogues"]
 
@@ -421,6 +424,17 @@ func _check_program(c: Dictionary, language: String, where: String) -> void:
 			_err("bad_type", where, "'max_blocks' deve ser inteiro de 1 a %d" % [ProgramSim.MAX_NODES])
 			return
 		limit = int(c["max_blocks"])
+	# 8b: sensores e variáveis que o desafio libera.
+	var sensors := _names(c.get("sensors", []), ProgramSim.SENSORS, ProgramSim.SENSORS.size(), "sensors", where)
+	var variables := _names(c.get("variables", []), [], ProgramSim.MAX_VARIABLES, "variables", where)
+	if sensors.has(null) or variables.has(null):
+		return
+	if ("se" in blocks or "enquanto" in blocks) and sensors.is_empty() and variables.is_empty():
+		_err("bad_type", where, "'se' e 'enquanto' precisam de 'sensors' ou 'variables'")
+		return
+	if "atribuir" in blocks and variables.is_empty():
+		_err("bad_type", where, "'atribuir' precisa de 'variables'")
+		return
 	var scenarios = c["scenarios"]
 	if not scenarios is Array or scenarios.is_empty() or scenarios.size() > 4:
 		_err("bad_type", where, "'scenarios' deve ter de 1 a 4 cenários")
@@ -428,20 +442,24 @@ func _check_program(c: Dictionary, language: String, where: String) -> void:
 	for i in scenarios.size():
 		var s = scenarios[i]
 		if s is Dictionary:
-			_unknown_fields(s, ["rows", "facing"], "%s cenário %d" % [where, i + 1])
+			_unknown_fields(s, ["rows", "facing", "expect"], "%s cenário %d" % [where, i + 1])
 		var parsed := ProgramSim.parse_scenario(s)
 		if parsed.has("error"):
 			_err("bad_program", where, "cenário %d: %s" % [i + 1, parsed["error"]])
 			return
+		for k in parsed["expect"]:
+			if not k in variables:
+				_err("bad_program", where, "cenário %d: 'expect' com variável não declarada: %s" % [i + 1, k])
+				return
 	var solution = c["solution"]
-	var why := ProgramSim.check_program(solution, blocks)
+	var why := ProgramSim.check_program(solution, blocks, sensors, variables)
 	if not why.is_empty():
 		_err("bad_program", where, "'solution' inválida: %s" % [why])
 		return
 	if limit > 0 and ProgramSim.count_blocks(solution) > limit:
 		_err("bad_program", where, "a solução usa %d blocos (máximo %d)" % [ProgramSim.count_blocks(solution), limit])
 		return
-	var r := ProgramSim.run_all(solution, scenarios)
+	var r := ProgramSim.run_all(solution, scenarios, variables)
 	if r["reason"] != ProgramSim.OK:
 		_err("bad_program", where, "a solução não cumpre o objetivo no cenário %d (%s)" % [int(r["scenario"]) + 1, r["reason"]])
 
@@ -855,3 +873,23 @@ static func _collect_sources(dir: String, out: Dictionary) -> void:
 		if f.ends_with(".gd") or f.ends_with(".tscn"):
 			var path := dir.path_join(f)
 			out[path] = FileAccess.get_file_as_string(path)
+
+
+## Lista de nomes sem repetir (sensores ou variáveis). Devolve a lista, ou [null]
+## com o erro já registrado. [param known] vazio = nome de variável livre.
+func _names(list: Variant, known: Array, max_n: int, field: String, where: String) -> Array:
+	if not list is Array or list.size() > max_n:
+		_err("bad_type", where, "'%s' deve ser uma lista com até %d nomes" % [field, max_n])
+		return [null]
+	var out := []
+	for n in list:
+		var ok: bool = n is String and not n in out
+		if ok and not known.is_empty():
+			ok = n in known
+		elif ok:
+			ok = VARIABLE_NAME.search(n) != null and not n in PseudoLang.KEYWORDS and not n in PseudoLang.COMMANDS
+		if not ok:
+			_err("bad_type", where, "nome inválido ou repetido em '%s': %s" % [field, n])
+			return [null]
+		out.append(n)
+	return out

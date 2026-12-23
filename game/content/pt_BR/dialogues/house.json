@@ -42,6 +42,21 @@
           "actions": [{"start_challenge": "lg.tutorial.chaves.001"}]
         },
         {
+          "if": {"not_done": "lg.tutorial.desvio.001"},
+          "lines": [{"text": "Dois mapas aparecem lado a lado. A pedra quer um programa que sirva para os dois."}],
+          "actions": [{"start_challenge": "lg.tutorial.desvio.001"}]
+        },
+        {
+          "if": {"not_done": "lg.tutorial.ate_chegar.001"},
+          "lines": [{"text": "Corredores de tamanhos diferentes surgem na pedra. Até onde o herói deve andar?"}],
+          "actions": [{"start_challenge": "lg.tutorial.ate_chegar.001"}]
+        },
+        {
+          "if": {"not_done": "lg.tutorial.moedas.001"},
+          "lines": [{"text": "Moedas brilham no caminho. A pedra quer saber quantas são."}],
+          "actions": [{"start_challenge": "lg.tutorial.moedas.001"}]
+        },
+        {
           "lines": [{"text": "A pedra está em silêncio. Por enquanto, ela não tem mais perguntas."}]
         }
       ]
