@@ -1,0 +1,32 @@
+{
+  "about": "Pseudocódigo pt-BR: múltipla escolha sem código e ordenar linhas com alternativa.",
+  "regions": {
+    "fx_lg": {
+      "schema_version": 1, "region": "fx_lg", "name": "Fixture lógica",
+      "challenges": [
+        {
+          "id": "lg.fx_lg.condicao.001", "rev": 2, "language": "logica", "type": "multiple_choice",
+          "difficulty": 2, "points": 20, "ranked": true, "concepts": ["condicao"],
+          "prompt": "Se está chovendo, o herói leva o escudo. Hoje não chove. O que ele faz?",
+          "options": [{"id": "a", "text": "Leva o escudo"}, {"id": "b", "text": "Não leva o escudo"}],
+          "answer": {"option": "b"},
+          "explanation": "A condição é falsa, então o bloco do se não é executado.",
+          "hints": ["Verifique se a condição é verdadeira.", "Hoje não chove."]
+        },
+        {
+          "id": "lg.fx_lg.sequencia.001", "rev": 1, "language": "logica", "type": "order_lines",
+          "difficulty": 1, "points": 10, "ranked": true, "concepts": ["sequencia"],
+          "prompt": "Ordene a preparação para a viagem.",
+          "lines": [
+            {"id": "l1", "text": "pegar(mapa)"},
+            {"id": "l2", "text": "pegar(cantil)"},
+            {"id": "l3", "text": "sair(casa)"}
+          ],
+          "answer": {"order": ["l1", "l2", "l3"], "alternatives": [["l2", "l1", "l3"]]},
+          "explanation": "A ordem de pegar os itens não importa, mas os dois vêm antes de sair.",
+          "hints": ["Duas ordens funcionam."]
+        }
+      ]
+    }
+  }
+}

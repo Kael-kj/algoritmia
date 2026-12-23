@@ -1,0 +1,6 @@
+{
+  "about": "1 lacuna no código e 2 respostas",
+  "regions": {"fx": {"schema_version": 1, "region": "fx", "challenges": [
+    {"id": "py.fx.lacuna.001", "rev": 1, "language": "python", "type": "fill_blanks", "difficulty": 1, "points": 10, "ranked": true, "concepts": ["for"], "prompt": "Complete.", "code": "[__] i in range(3):\n    print(i)", "tokens": [{"id": "t_for", "text": "for"}, {"id": "t_in", "text": "in"}, {"id": "t_if", "text": "if"}], "answer": {"blanks": ["t_for", "t_in"]}, "explanation": "for.", "hints": ["for."]}
+  ]}}
+}

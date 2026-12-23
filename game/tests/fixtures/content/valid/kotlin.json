@@ -1,0 +1,45 @@
+{
+  "about": "Kotlin: val/var, chaves aninhadas e indentação (só fixture; fora do MVP).",
+  "regions": {
+    "fx_kt": {
+      "schema_version": 1, "region": "fx_kt",
+      "challenges": [
+        {
+          "id": "kt.fx_kt.variavel.001", "rev": 1, "language": "kotlin", "type": "fill_blanks",
+          "difficulty": 2, "points": 20, "ranked": false, "concepts": ["val_var"],
+          "prompt": "Complete: os pontos mudam durante a partida.",
+          "code": "[__] pontos = 0\npontos = pontos + 10\nprintln(\"Pontos: $pontos\")",
+          "tokens": [{"id": "t_var", "text": "var"}, {"id": "t_val", "text": "val"}, {"id": "t_def", "text": "def"}],
+          "answer": {"blanks": ["t_var"]},
+          "explanation": "val não pode receber outro valor; var pode.",
+          "hints": ["O valor de pontos muda na segunda linha."]
+        },
+        {
+          "id": "kt.fx_kt.laco_for.001", "rev": 1, "language": "kotlin", "type": "order_lines",
+          "difficulty": 2, "points": 20, "ranked": false, "concepts": ["laco_for", "funcao"],
+          "prompt": "Monte o programa.",
+          "lines": [
+            {"id": "l1", "text": "fun main() {"},
+            {"id": "l2", "text": "    for (i in 1..3) {"},
+            {"id": "l3", "text": "        println(i)"},
+            {"id": "l4", "text": "    }"},
+            {"id": "l5", "text": "}"}
+          ],
+          "answer": {"order": ["l1", "l2", "l3", "l4", "l5"]},
+          "explanation": "Cada bloco aberto com { é fechado com }.",
+          "hints": ["Feche primeiro o bloco de dentro."]
+        },
+        {
+          "id": "kt.fx_kt.val.001", "rev": 1, "language": "kotlin", "type": "predict_output",
+          "difficulty": 1, "points": 10, "ranked": false, "concepts": ["val_var", "template"],
+          "prompt": "O que aparece?",
+          "code": "val nome = \"Ada\"\nvar vidas = 3\nvidas = vidas - 1\nprintln(\"$nome: ${vidas}\")",
+          "options": [{"id": "a", "text": "Ada: 2"}, {"id": "b", "text": "nome: vidas"}],
+          "answer": {"option": "a"},
+          "explanation": "$nome e ${vidas} são trocados pelos valores.",
+          "hints": ["$ dentro do texto mostra o valor."]
+        }
+      ]
+    }
+  }
+}

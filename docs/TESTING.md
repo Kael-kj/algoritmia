@@ -49,7 +49,8 @@ Casos que o linter deve rejeitar:
 
 Além disso:
 - **Fixtures de C# e Kotlin** (chaves, `;`, `val`/`var`, indentação) devem passar no linter e no tokenizador.
-- Correspondência 1:1 entre o conteúdo e o `seed.sql` gerado.
+- Correspondência 1:1 entre o conteúdo e o `seed.sql` gerado. (**Módulo 8b**, quando o seed existir.)
+- Implementação (Módulo 4): uma fixture por código de erro em `tests/fixtures/content/invalid/<codigo>.json`, que deve gerar só aquele código; as válidas ficam em `valid/`. Regras e códigos: `docs/CONTENT_GUIDE.md` §7.
 
 ## 4. Manuais em dispositivo
 

@@ -1,0 +1,6 @@
+{
+  "about": "diálogo com start_challenge para desafio inexistente",
+  "dialogues": {
+    "fx": {"dialogues": {"d": {"variants": [{"lines": [{"text": "Vamos?"}], "actions": [{"start_challenge": "py.fx.nada.001"}]}]}}}
+  }
+}

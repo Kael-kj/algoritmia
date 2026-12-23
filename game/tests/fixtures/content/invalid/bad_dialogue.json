@@ -1,0 +1,6 @@
+{
+  "about": "fala de falante não cadastrado",
+  "dialogues": {
+    "fx": {"dialogues": {"d": {"variants": [{"lines": [{"who": "ninguem", "text": "Oi."}]}]}}}
+  }
+}

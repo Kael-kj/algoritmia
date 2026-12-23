@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "region": "tutorial",
+  "name": "Tutorial",
+  "challenges": [
+    {
+      "id": "lg.tutorial.sequencia.001",
+      "rev": 1,
+      "language": "logica",
+      "type": "multiple_choice",
+      "difficulty": 1,
+      "points": 10,
+      "ranked": true,
+      "concepts": ["sequencia", "algoritmo"],
+      "prompt": "O portão do selo só obedece a ordens dadas na sequência certa. Qual é o primeiro passo para atravessar uma porta trancada?",
+      "options": [
+        {"id": "a", "text": "Destrancar a porta"},
+        {"id": "b", "text": "Atravessar a porta"},
+        {"id": "c", "text": "Abrir a porta"},
+        {"id": "d", "text": "Fechar a porta"}
+      ],
+      "answer": {"option": "a"},
+      "explanation": "Um algoritmo é uma sequência de passos. Antes de abrir e atravessar, a porta precisa ser destrancada.",
+      "hints": ["Lembre do que aconteceu com a porta da casa, lá na vila."]
+    },
+    {
+      "id": "py.tutorial.print.001",
+      "rev": 1,
+      "language": "python",
+      "type": "predict_output",
+      "difficulty": 1,
+      "points": 10,
+      "ranked": true,
+      "concepts": ["print", "variavel", "concatenacao"],
+      "prompt": "O guardião do selo pergunta: o que este feitiço revela?",
+      "code": "nome = \"Ada\"\nprint(\"Olá, \" + nome)",
+      "options": [
+        {"id": "a", "text": "Olá, Ada"},
+        {"id": "b", "text": "Olá, nome"},
+        {"id": "c", "text": "\"Olá, \" + nome"},
+        {"id": "d", "text": "Erro"}
+      ],
+      "answer": {"option": "a"},
+      "explanation": "O + junta (concatena) textos. A variável nome é trocada pelo valor guardado nela, Ada.",
+      "hints": ["Variáveis são trocadas pelo seu valor quando o código roda."]
+    },
+    {
+      "id": "py.tutorial.variavel.001",
+      "rev": 1,
+      "language": "python",
+      "type": "fill_blanks",
+      "difficulty": 1,
+      "points": 10,
+      "ranked": true,
+      "concepts": ["variavel", "operador"],
+      "prompt": "Complete o feitiço: o herói começa com 3 vidas, perde uma, e o pergaminho deve mostrar 2.",
+      "code": "vidas = [__]\nvidas = vidas [__] 1\nprint(vidas)",
+      "tokens": [
+        {"id": "t3", "text": "3"},
+        {"id": "t2", "text": "2"},
+        {"id": "t_menos", "text": "-"},
+        {"id": "t_mais", "text": "+"}
+      ],
+      "answer": {"blanks": ["t3", "t_menos"]},
+      "explanation": "A variável guarda 3; depois recebe o próprio valor menos 1, e passa a valer 2.",
+      "hints": ["Uma variável pode receber um novo valor calculado a partir dela mesma."]
+    },
+    {
+      "id": "lg.tutorial.ordem.001",
+      "rev": 1,
+      "language": "logica",
+      "type": "order_lines",
+      "difficulty": 1,
+      "points": 10,
+      "ranked": true,
+      "concepts": ["sequencia", "algoritmo"],
+      "prompt": "Ordene os comandos para o herói sair da casa trancada.",
+      "lines": [
+        {"id": "l1", "text": "pegar(chave)"},
+        {"id": "l2", "text": "destrancar(porta)"},
+        {"id": "l3", "text": "abrir(porta)"},
+        {"id": "l4", "text": "atravessar(porta)"}
+      ],
+      "answer": {"order": ["l1", "l2", "l3", "l4"]},
+      "explanation": "Cada passo depende do anterior: sem a chave não dá para destrancar, e trancada a porta não abre.",
+      "hints": ["Pergunte a cada comando: o que precisa ter acontecido antes dele?"]
+    },
+    {
+      "id": "py.tutorial.bug.001",
+      "rev": 1,
+      "language": "python",
+      "type": "find_bug",
+      "difficulty": 1,
+      "points": 10,
+      "ranked": true,
+      "concepts": ["laco_for", "indentacao"],
+      "prompt": "Este feitiço deveria mostrar a palavra Passo três vezes, mas falha. Qual linha tem o erro?",
+      "lines": [
+        {"id": "l1", "text": "for i in range(3):"},
+        {"id": "l2", "text": "print(\"Passo\", i)"}
+      ],
+      "fixes": [
+        {"id": "a", "text": "    print(\"Passo\", i)"},
+        {"id": "b", "text": "print(\"Passo\" i)"},
+        {"id": "c", "text": "for i in range(3)"}
+      ],
+      "answer": {"line": "l2", "fix": "a"},
+      "explanation": "Em Python, o que fica dentro do for precisa de recuo: 4 espaços no começo da linha.",
+      "hints": ["Em Python, os espaços no começo da linha têm significado."]
+    }
+  ]
+}

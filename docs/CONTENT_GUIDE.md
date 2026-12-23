@@ -1,0 +1,199 @@
+# Guia de conteúdo
+
+Como escrever desafios, diálogos e mapas do Algoritmia. Todo texto que o jogador lê fica em `game/content/pt_BR/` (ou nos JSON de mapa), **nunca** em `.gd`.
+
+O **verificador de conteúdo** (`scripts/logic/content_linter.gd`) confere tudo isto. Ele roda:
+- no build local: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-game.ps1`;
+- só ele, mais rápido: `godot --headless --path game res://tests/tools/lint_content.tscn`;
+- no CI, a cada push (passo "Verificador de conteúdo"). Conteúdo inválido reprova o CI e o deploy.
+
+Cada erro sai assim: `[codigo] onde: o que está errado`. A lista de códigos está na seção 7.
+
+## 1. Arquivos
+
+| Arquivo | O que tem |
+|---|---|
+| `content/pt_BR/manifest.json` | Versões e a lista de regiões e de arquivos de diálogo. Todo arquivo das pastas precisa estar listado (e vice-versa). |
+| `content/pt_BR/regions/<regiao>.json` | Os desafios de uma região. O nome do arquivo é o id da região. |
+| `content/pt_BR/dialogues/<arquivo>.json` | Falas dos NPCs (formato no `DialogueRunner`). |
+| `scenes/world/<mapa>/<mapa>.json` | Mapas (formato no `MapData`). |
+
+```json
+{
+  "schema_version": 1,
+  "content_version": 1,
+  "regions": ["tutorial"],
+  "dialogues": ["village"]
+}
+```
+
+- `schema_version`: versão do formato. Só muda quando o formato muda (com migração).
+- `content_version`: **aumente a cada publicação que mude desafios**. O save do jogador guarda esse número (Módulo 7).
+
+## 2. Região
+
+```json
+{
+  "schema_version": 1,
+  "region": "tutorial",
+  "name": "Tutorial",
+  "challenges": [ ... ]
+}
+```
+
+`region` usa só `a-z`, `0-9` e `_` e é igual ao nome do arquivo. `name` é opcional (até 40 caracteres).
+
+## 3. Campos comuns a todo desafio
+
+| Campo | Regra |
+|---|---|
+| `id` | `<lingua>.<regiao>.<conceito>.<nnn>`, ex.: `py.tutorial.print.001`. Prefixos: `lg` (lógica), `py`, `cs`, `kt`. A 2ª parte é a região. **Imutável** depois de publicado: o progresso e o ranking dos jogadores apontam para ele. |
+| `rev` | Inteiro ≥ 1. Corrigiu o texto de um desafio publicado? Aumente o `rev` e mantenha o `id`. |
+| `language` | `logica`, `python`, `csharp` ou `kotlin` (C# e Kotlin ficam fora do MVP; hoje só nas fixtures de teste). |
+| `type` | Um dos tipos da seção 4. |
+| `difficulty` / `points` | Tabela fixa (ADR-016): 1 → 10, 2 → 20, 3 → 30. |
+| `ranked` | `true` conta para o ranking. `command_sequence` é sempre `false` no MVP. |
+| `concepts` | Lista de ids sem repetição (`print`, `variavel`, `laco_for`...). |
+| `prompt` | Enunciado, até 240 caracteres. No tom épico do jogo. |
+| `explanation` | Mostrada depois da resposta, até 300 caracteres. Explica o **porquê**. |
+| `hints` | 1 a 3 dicas, até 180 caracteres cada (cabem na caixa de diálogo). Quem fala é o Conselheiro Gabriel: acolher o erro e dar um próximo passo (ADR-015). Da mais leve para a mais direta. |
+
+Qualquer campo fora da lista é erro (`unknown_field`): pega erro de digitação.
+
+**Código** (`code` e as linhas de `lines`), nas quatro linguagens:
+- 4 espaços por nível de indentação, sem tabulação, sem `\r`, sem espaço no fim da linha;
+- até 12 linhas de até 60 caracteres (cabe na tela do celular);
+- parênteses, colchetes e chaves balanceados (o que estiver dentro de strings e de comentários `#` / `//` não conta). Não vale para `find_bug`, em que o erro pode ser justamente um parêntese faltando.
+
+## 4. Tipos
+
+### 4.1 `multiple_choice`: múltipla escolha
+2 a 4 opções com ids `a` a `d`; `code` é opcional.
+```json
+{
+  "id": "lg.tutorial.sequencia.001", "rev": 1, "language": "logica",
+  "type": "multiple_choice", "difficulty": 1, "points": 10, "ranked": true,
+  "concepts": ["sequencia"],
+  "prompt": "Qual é o primeiro passo para atravessar uma porta trancada?",
+  "options": [
+    {"id": "a", "text": "Destrancar a porta"},
+    {"id": "b", "text": "Atravessar a porta"}
+  ],
+  "answer": {"option": "a"},
+  "explanation": "Antes de abrir e atravessar, a porta precisa ser destrancada.",
+  "hints": ["Lembre do que aconteceu com a porta da casa, lá na vila."]
+}
+```
+
+### 4.2 `predict_output`: prever a saída
+Igual à múltipla escolha, com `code` obrigatório.
+```json
+{
+  "type": "predict_output",
+  "code": "nome = \"Ada\"\nprint(\"Olá, \" + nome)",
+  "options": [{"id": "a", "text": "Olá, Ada"}, {"id": "b", "text": "Olá, nome"}],
+  "answer": {"option": "a"}
+}
+```
+
+### 4.3 `fill_blanks`: completar lacunas
+Cada lacuna é `[__]` no código. `answer.blanks` traz, na ordem, o id do token de cada lacuna. Sobra pelo menos um token como distrator.
+```json
+{
+  "type": "fill_blanks",
+  "code": "vidas = [__]\nvidas = vidas [__] 1\nprint(vidas)",
+  "tokens": [
+    {"id": "t3", "text": "3"}, {"id": "t2", "text": "2"},
+    {"id": "t_menos", "text": "-"}, {"id": "t_mais", "text": "+"}
+  ],
+  "answer": {"blanks": ["t3", "t_menos"]}
+}
+```
+Confira que só uma combinação de tokens dá o resultado pedido: o validador aceita apenas a de `answer`.
+
+### 4.4 `order_lines`: ordenar linhas
+2 a 12 linhas. `answer.order` usa cada linha uma vez. `alternatives` (opcional) lista outras ordens também corretas. A indentação faz parte do texto da linha.
+```json
+{
+  "type": "order_lines",
+  "lines": [
+    {"id": "l1", "text": "pegar(mapa)"},
+    {"id": "l2", "text": "pegar(cantil)"},
+    {"id": "l3", "text": "sair(casa)"}
+  ],
+  "answer": {"order": ["l1", "l2", "l3"], "alternatives": [["l2", "l1", "l3"]]}
+}
+```
+O jogo embaralha as linhas; não é preciso escrevê-las fora de ordem.
+
+### 4.5 `find_bug`: achar o bug
+`answer.line` é a linha com o erro. Opcional: `fixes` (2 a 4 opções `a`–`d`) e `answer.fix`, para o jogador também escolher o conserto. Um vem sempre com o outro.
+```json
+{
+  "type": "find_bug",
+  "lines": [
+    {"id": "l1", "text": "for i in range(3):"},
+    {"id": "l2", "text": "print(\"Passo\", i)"}
+  ],
+  "fixes": [
+    {"id": "a", "text": "    print(\"Passo\", i)"},
+    {"id": "b", "text": "print(\"Passo\" i)"}
+  ],
+  "answer": {"line": "l2", "fix": "a"}
+}
+```
+
+### 4.6 `command_sequence`: sequência de comandos
+O jogador monta comandos para mover o herói numa grade. Os campos da grade e as regras chegam no **Módulo 6** (com o `CommandSim`). Até lá, o verificador só confere os campos comuns e exige `"ranked": false`.
+
+## 5. Diálogos
+
+Formato completo no topo de `scripts/logic/dialogue_runner.gd`. Regras:
+- fala de até 180 caracteres (3 linhas da caixa); fala sem `who` é do narrador;
+- a última variante não tem condição (é a padrão);
+- ações: `set_flag`, `clear_flag`, `open_door`. `start_challenge` é liberada no Módulo 5a, mas o verificador já confere se o desafio existe;
+- falantes com `sprite` precisam ter a folha em `assets/art/characters/<sprite>.png`.
+
+Tom: épico e acolhedor. O Conselheiro Gabriel nunca ridiculariza um erro e termina com um próximo passo (ADR-015).
+
+## 6. Mapas
+
+Formato no topo de `scripts/logic/map_data.gd`. Além das regras do `MapData`, o verificador confere entre arquivos:
+- a porta leva a um mapa que existe, e o `spawn` existe nesse mapa;
+- o arquivo de `dialogues` do mapa existe; os diálogos de NPCs e de portas trancadas existem nele;
+- o sprite de cada NPC existe.
+
+## 7. Códigos de erro
+
+| Código | Significa |
+|---|---|
+| `bad_json` | Arquivo que não abre como JSON (ou não é um objeto). |
+| `bad_manifest` | Manifesto lista arquivo inexistente, esquece um arquivo existente ou tem `content_version` inválido. |
+| `schema_version` | Ausente ou não suportado. |
+| `bad_id` | Id fora do padrão, prefixo que não combina com a linguagem, região diferente ou id de opção/linha/token inválido ou repetido. |
+| `duplicate_id` | Mesmo id de desafio duas vezes (em qualquer região). |
+| `unknown_type` | Tipo de desafio desconhecido. |
+| `unknown_field` | Campo que não existe no formato. |
+| `missing_field` | Campo obrigatório ausente. |
+| `bad_type` | Valor do tipo errado ou fora do permitido (ex.: `ranked: "sim"`, `difficulty: 4`). |
+| `bad_answer` | Resposta que não existe entre opções/tokens/linhas, ordem incompleta, alternativa repetida ou falta de distrator. |
+| `blank_count` | Número de `[__]` diferente do número de respostas. |
+| `bad_points` | Pontos fora da tabela de dificuldade. |
+| `empty_text` | Texto vazio ou só com espaços. |
+| `text_too_long` | Texto ou código acima do limite. |
+| `bad_code` | Tabulação, `\r`, espaço no fim, indentação fora de 4 em 4 ou parênteses/chaves desbalanceados. |
+| `missing_challenge` | `start_challenge` aponta para desafio inexistente. |
+| `bad_dialogue` | Arquivo de diálogos inválido ou sprite de falante inexistente. |
+| `bad_map` | Mapa inválido ou com referência quebrada (seção 6). |
+| `text_in_code` | Frase (3+ palavras) numa string de `.gd`. Texto do jogo vai para `content/`. |
+
+### Mensagens técnicas em `.gd`
+O `text_in_code` ignora strings em linhas com `push_error`, `push_warning`, `print`, `printerr`, `print_debug`, `assert`, `_log`, `_fail`, `_err` e `invalid` (mensagens para quem desenvolve, não para o jogador), além de comentários. Para outra string técnica, ponha `# texto técnico` no fim da linha; para várias linhas (ex.: JavaScript), envolva com `# texto técnico: início` e `# texto técnico: fim`.
+
+## 8. Testes do próprio verificador
+
+Em `game/tests/fixtures/content/` (fora do jogo exportado):
+- `valid/`: exemplos que **têm** de passar, em lógica, Python, C# e Kotlin, e um conjunto completo (manifesto, diálogo, mapas e script);
+- `invalid/<codigo>.json`: um exemplo por código de erro, que deve gerar **só** aquele código. Criou uma regra? Crie a fixture: o teste `test_todo_codigo_tem_fixture` falha sem ela.
+
+A conferência com o `seed.sql` do servidor chega no Módulo 8b.

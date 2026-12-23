@@ -1,0 +1,84 @@
+extends Node
+## Desafios do jogo (Módulo 4), lidos de content/pt_BR/: manifest.json lista as
+## regiões; cada desafio passa pelo ContentLinter e só os válidos são indexados
+## (o CI já reprova conteúdo inválido; aqui é a segunda barreira).
+
+const ROOT := "res://content/pt_BR/"
+
+var content_version: int = 0
+
+var _challenges: Dictionary = {}  # id → desafio
+var _by_region: Dictionary = {}   # região → Array de ids, na ordem do arquivo
+
+
+func _ready() -> void:
+	load_from(ROOT)
+
+
+## (Re)carrega o conteúdo de [param root]; devolve o número de desafios válidos.
+func load_from(root: String) -> int:
+	_challenges = {}
+	_by_region = {}
+	content_version = 0
+	var manifest = _read(root + "manifest.json")
+	if not manifest is Dictionary or not ContentLinter.is_int(manifest.get("schema_version")) \
+			or int(manifest["schema_version"]) != ContentLinter.SCHEMA_VERSION:
+		push_error("ContentDB: manifesto ausente ou com schema_version não suportado em %s" % root)
+		return 0
+	content_version = int(manifest.get("content_version", 0))
+	var regions = manifest.get("regions", [])
+	if not regions is Array:
+		push_error("ContentDB: 'regions' do manifesto não é uma lista")
+		return 0
+	var linter := ContentLinter.new()
+	for name in regions:
+		if not name is String or not MapData.is_valid_id(name):
+			push_error("ContentDB: nome de região inválido no manifesto: %s" % name)
+			continue
+		var where := "regions/%s.json" % name
+		var region = _read(root + where)
+		if not region is Dictionary:
+			push_error("ContentDB: %s ausente ou com JSON inválido" % where)
+			continue
+		linter.errors = []
+		var valid := linter.check_region(region, where, name)
+		for e in linter.errors:
+			push_error("ContentDB: " + ContentLinter.format(e))
+		for c in valid:
+			var id := str(c["id"])
+			if _challenges.has(id):
+				push_error("ContentDB: id repetido '%s' em %s; mantido o primeiro" % [id, where])
+				continue
+			_challenges[id] = c
+			if not _by_region.has(name):
+				_by_region[name] = []
+			_by_region[name].append(id)
+	if OS.is_debug_build():
+		print("[content] ContentDB: %d desafios (conteúdo v%d)" % [_challenges.size(), content_version])
+	return _challenges.size()
+
+
+func has_challenge(id: String) -> bool:
+	return _challenges.has(id)
+
+
+## Cópia do desafio (quem usa não altera o banco); {} se não existir.
+func get_challenge(id: String) -> Dictionary:
+	if not _challenges.has(id):
+		return {}
+	return (_challenges[id] as Dictionary).duplicate(true)
+
+
+## Ids dos desafios de uma região, na ordem do arquivo.
+func challenges_in_region(region: String) -> Array:
+	return (_by_region.get(region, []) as Array).duplicate()
+
+
+func count() -> int:
+	return _challenges.size()
+
+
+static func _read(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	return JSON.parse_string(FileAccess.get_file_as_string(path))

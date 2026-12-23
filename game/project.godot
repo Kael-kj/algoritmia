@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Algoritmia"
 config/description="RPG 2D para aprender lógica de programação e Python."
-config/version="0.3.0"
+config/version="0.4.0"
 run/main_scene="res://scenes/boot/boot.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -17,6 +17,7 @@ config/icon="res://icon.svg"
 EventBus="*res://scripts/autoload/event_bus.gd"
 GameInput="*res://scripts/autoload/game_input.gd"
 GameState="*res://scripts/autoload/game_state.gd"
+ContentDB="*res://scripts/autoload/content_db.gd"
 
 [display]
 

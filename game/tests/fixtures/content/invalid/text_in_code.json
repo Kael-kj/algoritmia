@@ -1,0 +1,4 @@
+{
+  "about": "frase do jogo escrita num .gd",
+  "sources": {"res://fx/fala.gd": "extends Node\nfunc f():\n\tvar fala := \"Olá, herói da vila!\"\n"}
+}

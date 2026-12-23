@@ -1,0 +1,50 @@
+{
+  "about": "Manifesto + região + diálogo + dois mapas com porta e NPC + script com mensagens técnicas permitidas.",
+  "manifest": {"schema_version": 1, "content_version": 3, "regions": ["fx_ok"], "dialogues": ["fx_vila"]},
+  "regions": {
+    "fx_ok": {
+      "schema_version": 1, "region": "fx_ok",
+      "challenges": [
+        {
+          "id": "py.fx_ok.print.001", "rev": 1, "language": "python", "type": "multiple_choice",
+          "difficulty": 1, "points": 10, "ranked": true, "concepts": ["print"],
+          "prompt": "Qual comando mostra um texto na tela?",
+          "code": "print(\"oi\")",
+          "options": [{"id": "a", "text": "print"}, {"id": "b", "text": "input"}],
+          "answer": {"option": "a"},
+          "explanation": "print escreve na tela.",
+          "hints": ["Pense em imprimir."]
+        }
+      ]
+    }
+  },
+  "dialogues": {
+    "fx_vila": {
+      "speakers": {"gabriel": {"name": "Conselheiro Gabriel", "sprite": "mentor"}},
+      "dialogues": {
+        "oi": {"variants": [{"lines": [{"who": "gabriel", "text": "Olá!"}]}]},
+        "trancada": {"variants": [{"lines": [{"text": "Trancada."}]}]}
+      }
+    }
+  },
+  "maps": {
+    "fx_a": {
+      "id": "fx_a", "dialogues": "fx_vila",
+      "legend": {".": {"ground": "grass"}},
+      "rows": ["....", "....", "...."],
+      "spawns": {"start": [0, 1], "back": [2, 2]},
+      "doors": [{"cell": [3, 1], "to": "fx_b", "spawn": "entry", "id": "porta", "locked": {"dialogue": "trancada"}}],
+      "npcs": [{"id": "gabriel", "sprite": "mentor", "cell": [1, 2], "facing": "up", "dialogue": "oi"}]
+    },
+    "fx_b": {
+      "id": "fx_b",
+      "legend": {".": {"ground": "grass"}},
+      "rows": ["...", "..."],
+      "spawns": {"entry": [1, 1]},
+      "doors": [{"cell": [0, 0], "to": "fx_a", "spawn": "back"}]
+    }
+  },
+  "sources": {
+    "res://fx/ok.gd": "extends Node\n# Comentário com várias palavras não conta.\nconst ID := \"a_b\"\nfunc f(x):\n\tpush_error(\"isto é uma mensagem técnica: %s\" % x)\n\tvar s := \"%s, variante %d\" % [x, 1]\n\tvar t := \"três palavras aqui\"  # texto técnico\n\tvar u := 'abc'\n# texto técnico: início\n\tvar js := \"var a = 1; var b = 2;\"\n# texto técnico: fim\n"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "about": "Python: prever saída, lacunas, achar o bug sem conserto, ordenar com indentação e comandos (não ranqueado).",
+  "regions": {
+    "fx_py": {
+      "schema_version": 1, "region": "fx_py",
+      "challenges": [
+        {
+          "id": "py.fx_py.laco_for.001", "rev": 1, "language": "python", "type": "predict_output",
+          "difficulty": 2, "points": 20.0, "ranked": true, "concepts": ["laco_for", "range"],
+          "prompt": "Quantas linhas este feitiço escreve?",
+          "code": "# conta (ignora o parêntese deste comentário: )\nfor i in range(2):\n    print(\"{oi}\", i)",
+          "options": [{"id": "a", "text": "1"}, {"id": "b", "text": "2"}, {"id": "c", "text": "3"}],
+          "answer": {"option": "b"},
+          "explanation": "range(2) gera 0 e 1: duas voltas.",
+          "hints": ["range(n) começa em 0."]
+        },
+        {
+          "id": "py.fx_py.laco_for.002", "rev": 1, "language": "python", "type": "fill_blanks",
+          "difficulty": 1, "points": 10, "ranked": true, "concepts": ["laco_for"],
+          "prompt": "Complete o laço.",
+          "code": "[__] i [__] range(3):\n    print(i)",
+          "tokens": [{"id": "t_for", "text": "for"}, {"id": "t_in", "text": "in"}, {"id": "t_if", "text": "if"}],
+          "answer": {"blanks": ["t_for", "t_in"]},
+          "explanation": "O laço for percorre os valores com in.",
+          "hints": ["for ... in ..."]
+        },
+        {
+          "id": "py.fx_py.if.001", "rev": 1, "language": "python", "type": "find_bug",
+          "difficulty": 3, "points": 30, "ranked": true, "concepts": ["condicao"],
+          "prompt": "Qual linha tem o erro?",
+          "lines": [{"id": "l1", "text": "x = 5"}, {"id": "l2", "text": "if x > 3"}, {"id": "l3", "text": "    print(x)"}],
+          "answer": {"line": "l2"},
+          "explanation": "Falta o dois-pontos no fim do if.",
+          "hints": ["Olhe o fim das linhas."]
+        },
+        {
+          "id": "py.fx_py.funcao.001", "rev": 1, "language": "python", "type": "order_lines",
+          "difficulty": 1, "points": 10, "ranked": false, "concepts": ["funcao"],
+          "prompt": "Monte a função.",
+          "lines": [{"id": "l1", "text": "def ola():"}, {"id": "l2", "text": "    print(\"olá\")"}, {"id": "l3", "text": "ola()"}],
+          "answer": {"order": ["l1", "l2", "l3"]},
+          "explanation": "Primeiro define, depois chama.",
+          "hints": ["Defina antes de usar."]
+        },
+        {
+          "id": "py.fx_py.comando.001", "rev": 1, "language": "python", "type": "command_sequence",
+          "difficulty": 1, "points": 10, "ranked": false, "concepts": ["sequencia"],
+          "prompt": "Leve o herói até a saída.",
+          "explanation": "Campos da grade são definidos no Módulo 6.",
+          "hints": ["Conte os passos."],
+          "grid": ["S..E"]
+        }
+      ]
+    }
+  }
+}

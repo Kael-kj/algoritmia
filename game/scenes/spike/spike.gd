@@ -212,6 +212,7 @@ func _label(parent: Control, pos: Vector2, font_size: int) -> Label:
 	return l
 
 
+# texto técnico: início (JavaScript para o JavaScriptBridge)
 ## Fallback do teclado virtual no navegador: usa o prompt() nativo do
 ## navegador, que sempre abre o teclado do sistema (inclusive no iOS).
 func _web_prompt() -> void:
@@ -235,6 +236,7 @@ func _web_beep() -> void:
 		+ "var o=c.createOscillator();var g=c.createGain();g.gain.value=0.2;" \
 		+ "o.frequency.value=660;o.connect(g);g.connect(c.destination);" \
 		+ "o.start();o.stop(c.currentTime+0.25);})()", true)
+# texto técnico: fim
 
 
 func _platform_info() -> String:

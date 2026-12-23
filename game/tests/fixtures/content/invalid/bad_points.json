@@ -1,0 +1,6 @@
+{
+  "about": "dificuldade 2 valendo 10",
+  "regions": {"fx": {"schema_version": 1, "region": "fx", "challenges": [
+    {"id": "py.fx.print.001", "rev": 1, "language": "python", "type": "multiple_choice", "difficulty": 2, "points": 10, "ranked": true, "concepts": ["print"], "prompt": "Qual comando mostra texto?", "options": [{"id": "a", "text": "print"}, {"id": "b", "text": "input"}], "answer": {"option": "a"}, "explanation": "print escreve na tela.", "hints": ["Imprimir."]}
+  ]}}
+}

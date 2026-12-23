@@ -1,0 +1,44 @@
+{
+  "about": "C#: chaves, ponto e vírgula e indentação (só fixture; fora do MVP).",
+  "regions": {
+    "fx_cs": {
+      "schema_version": 1, "region": "fx_cs",
+      "challenges": [
+        {
+          "id": "cs.fx_cs.variavel.001", "rev": 1, "language": "csharp", "type": "predict_output",
+          "difficulty": 1, "points": 10, "ranked": false, "concepts": ["variavel"],
+          "prompt": "O que aparece no console?",
+          "code": "int vidas = 3;\nvidas = vidas - 1;\nConsole.WriteLine(vidas); // mostra ) no comentário",
+          "options": [{"id": "a", "text": "2"}, {"id": "b", "text": "3"}, {"id": "c", "text": "vidas"}, {"id": "d", "text": "Erro"}],
+          "answer": {"option": "a"},
+          "explanation": "vidas recebe 3 e depois 3 - 1.",
+          "hints": ["Cada linha termina com ;"]
+        },
+        {
+          "id": "cs.fx_cs.laco_for.001", "rev": 1, "language": "csharp", "type": "order_lines",
+          "difficulty": 2, "points": 20, "ranked": false, "concepts": ["laco_for", "bloco"],
+          "prompt": "Monte o laço.",
+          "lines": [
+            {"id": "l1", "text": "for (int i = 0; i < 3; i++)"},
+            {"id": "l2", "text": "{"},
+            {"id": "l3", "text": "    Console.WriteLine(\"{\" + i);"},
+            {"id": "l4", "text": "}"}
+          ],
+          "answer": {"order": ["l1", "l2", "l3", "l4"]},
+          "explanation": "O corpo do for fica entre chaves.",
+          "hints": ["Abra a chave antes do corpo."]
+        },
+        {
+          "id": "cs.fx_cs.sintaxe.001", "rev": 1, "language": "csharp", "type": "find_bug",
+          "difficulty": 1, "points": 10, "ranked": false, "concepts": ["sintaxe"],
+          "prompt": "Onde está o erro?",
+          "lines": [{"id": "l1", "text": "int x = 5"}, {"id": "l2", "text": "Console.WriteLine(x);"}],
+          "fixes": [{"id": "a", "text": "int x = 5;"}, {"id": "b", "text": "int x == 5"}],
+          "answer": {"line": "l1", "fix": "a"},
+          "explanation": "Em C#, toda instrução termina com ponto e vírgula.",
+          "hints": ["Compare o fim das duas linhas."]
+        }
+      ]
+    }
+  }
+}

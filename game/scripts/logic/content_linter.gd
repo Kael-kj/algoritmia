@@ -1,0 +1,667 @@
+class_name ContentLinter
+extends RefCounted
+## Verificador de conteúdo (Módulo 4). Lógica pura: recebe dados e devolve erros
+## {"code", "where", "message"}. Regras e formato: docs/CONTENT_GUIDE.md.
+##
+## Entrada principal: lint_bundle(bundle), em que bundle é um dicionário com
+## qualquer uma destas chaves (as ausentes não são verificadas):
+##   "manifest":  conteúdo de manifest.json
+##   "regions":   nome do arquivo → região (null = JSON inválido)
+##   "dialogues": nome do arquivo → arquivo de diálogos
+##   "maps":      id → mapa
+##   "sources":   caminho → código GDScript (regra text_in_code)
+## load_project() monta o bundle a partir dos arquivos reais do jogo.
+
+const SCHEMA_VERSION := 1
+const CONTENT_ROOT := "res://content/pt_BR/"
+const MAPS_ROOT := "res://scenes/world/"
+
+## Tabela fixa de pontos por dificuldade (ADR-016).
+const POINTS := {1: 10, 2: 20, 3: 30}
+## Prefixo do id por linguagem.
+const LANGUAGES := {"logica": "lg", "python": "py", "csharp": "cs", "kotlin": "kt"}
+const TYPES := ["multiple_choice", "predict_output", "fill_blanks", "order_lines", "find_bug", "command_sequence"]
+const CHALLENGE_ID_PATTERN := "^(lg|py|cs|kt)\\.[a-z0-9_]{1,24}\\.[a-z0-9_]{1,24}\\.[0-9]{3}$"
+const OPTION_IDS := ["a", "b", "c", "d"]
+const BLANK := "[__]"
+
+## Limites de tamanho (revistos no Módulo 5a, com a tela de desafio).
+const MAX_PROMPT := 240
+const MAX_EXPLANATION := 300
+const MAX_HINT := DialogueRunner.MAX_TEXT  # dica é falada pelo Gabriel
+const MAX_OPTION := 80
+const MAX_CODE_LINE := 60
+const MAX_CODE_LINES := 12
+const MAX_LINES := 12
+
+const COMMON_FIELDS := ["id", "rev", "language", "type", "difficulty", "points", "ranked",
+	"concepts", "prompt", "explanation", "hints"]
+## Campos próprios de cada tipo: obrigatórios e opcionais.
+const TYPE_FIELDS := {
+	"multiple_choice": {"required": ["options", "answer"], "optional": ["code"]},
+	"predict_output": {"required": ["code", "options", "answer"], "optional": []},
+	"fill_blanks": {"required": ["code", "tokens", "answer"], "optional": []},
+	"order_lines": {"required": ["lines", "answer"], "optional": []},
+	"find_bug": {"required": ["lines", "answer"], "optional": ["fixes"]},
+}
+const REGION_FIELDS := ["schema_version", "region", "name", "challenges"]
+const MANIFEST_FIELDS := ["schema_version", "content_version", "regions", "dialogues"]
+
+## Regra text_in_code: chamadas cujas strings são mensagens técnicas, não texto do jogo.
+const TECH_CALLS := ["push_error(", "push_warning(", "print(", "printerr(", "print_debug(",
+	"_log(", "_fail(", "_err(", "invalid(", "assert("]
+const TECH_MARKER := "# texto técnico"
+## Bloco inteiro (ex.: JavaScript em várias linhas): entre estas duas linhas de comentário.
+const TECH_BLOCK_START := "# texto técnico: início"
+const TECH_BLOCK_END := "# texto técnico: fim"
+const TEXT_MIN_WORDS := 3
+
+## Todos os códigos de erro (cada um tem uma fixture em tests/fixtures/content/invalid/).
+const CODES := ["bad_json", "bad_manifest", "schema_version", "bad_id", "duplicate_id",
+	"unknown_type", "unknown_field", "missing_field", "bad_type", "bad_answer", "blank_count",
+	"bad_points", "empty_text", "text_too_long", "bad_code", "missing_challenge",
+	"bad_dialogue", "bad_map", "text_in_code"]
+
+var errors: Array = []
+
+var _id_regex := RegEx.create_from_string(CHALLENGE_ID_PATTERN)
+
+
+# ---------------------------------------------------------------- conjunto
+
+## Verifica tudo o que vier no bundle. [param sprite_exists] recebe o id de um
+## sprite e devolve bool (padrão: existe a folha em assets/art/characters/).
+func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Array:
+	errors = []
+	if not sprite_exists.is_valid():
+		sprite_exists = func(id: String) -> bool: return ResourceLoader.exists(CharacterFrames.sheet_path(id))
+	var regions: Dictionary = bundle.get("regions", {})
+	var dialogues: Dictionary = bundle.get("dialogues", {})
+	var maps: Dictionary = bundle.get("maps", {})
+
+	if bundle.has("manifest"):
+		_check_manifest(bundle["manifest"], regions, dialogues)
+
+	var seen := {}  # id do desafio → onde apareceu
+	for name in regions:
+		var where := "regions/%s.json" % name
+		var region = regions[name]
+		if not region is Dictionary:
+			_err("bad_json", where, "JSON inválido ou não é um objeto")
+			continue
+		for c in check_region(region, where, str(name)):
+			var cid := str(c.get("id", ""))
+			if seen.has(cid):
+				_err("duplicate_id", where, "id '%s' repetido (já existe em %s)" % [cid, seen[cid]])
+			else:
+				seen[cid] = where
+
+	var runners := {}  # arquivo de diálogo → DialogueRunner válido
+	for name in dialogues:
+		var where := "dialogues/%s.json" % name
+		var d = dialogues[name]
+		if not d is Dictionary:
+			_err("bad_json", where, "JSON inválido ou não é um objeto")
+			continue
+		var r := _check_dialogue_file(d, where, seen, sprite_exists)
+		if r != null:
+			runners[str(name)] = r
+
+	for id in maps:
+		var m = maps[id]
+		var where := "maps/%s.json" % id
+		if not m is Dictionary:
+			_err("bad_json", where, "JSON inválido ou não é um objeto")
+			continue
+		_check_map(m, where, maps, runners, bundle.has("dialogues"), sprite_exists)
+
+	var sources: Dictionary = bundle.get("sources", {})
+	for path in sources:
+		check_source(str(sources[path]), str(path))
+	return errors
+
+
+## Monta o bundle com os arquivos reais do jogo (manifesto, regiões, diálogos,
+## mapas e scripts). Usado pela ferramenta de CI e pelo teste de conteúdo real.
+static func load_project() -> Dictionary:
+	var bundle := {
+		"manifest": _read_json(CONTENT_ROOT + "manifest.json"),
+		"regions": _read_dir(CONTENT_ROOT + "regions/"),
+		"dialogues": _read_dir(CONTENT_ROOT + "dialogues/"),
+		"maps": {},
+		"sources": {},
+	}
+	for sub in DirAccess.get_directories_at(MAPS_ROOT):
+		var path := MAPS_ROOT.path_join(sub).path_join(sub + ".json")
+		if FileAccess.file_exists(path):
+			bundle["maps"][sub] = _read_json(path)
+	_collect_sources("res://", bundle["sources"])
+	return bundle
+
+
+## Texto legível de um erro.
+static func format(e: Dictionary) -> String:
+	return "[%s] %s: %s" % [e["code"], e["where"], e["message"]]
+
+
+# ---------------------------------------------------------------- regiões
+
+## Verifica uma região; devolve os desafios válidos (ContentDB indexa só esses).
+func check_region(region: Dictionary, where: String, file_name: String = "") -> Array:
+	var valid := []
+	if not region.has("schema_version"):
+		_err("schema_version", where, "'schema_version' ausente")
+		return valid
+	if not is_int(region["schema_version"]) or int(region["schema_version"]) != SCHEMA_VERSION:
+		_err("schema_version", where, "'schema_version' %s não suportado (esperado %d)" % [region["schema_version"], SCHEMA_VERSION])
+		return valid
+	_unknown_fields(region, REGION_FIELDS, where)
+	var rid := str(region.get("region", ""))
+	if not MapData.is_valid_id(rid):
+		_err("bad_id", where, "'region' inválido: '%s'" % rid)
+		return valid
+	if not file_name.is_empty() and rid != file_name:
+		_err("bad_id", where, "'region' '%s' diferente do nome do arquivo '%s'" % [rid, file_name])
+	if region.has("name"):
+		_text(region["name"], 40, where, "name")
+	var list = region.get("challenges")
+	if not list is Array or list.is_empty():
+		_err("missing_field", where, "'challenges' ausente ou vazio")
+		return valid
+	for i in list.size():
+		var c = list[i]
+		var cwhere := "%s #%d" % [where, i]
+		if not c is Dictionary:
+			_err("bad_type", cwhere, "desafio deve ser um objeto")
+			continue
+		if check_challenge(c, rid, cwhere):
+			valid.append(c)
+	return valid
+
+
+## Verifica um desafio; devolve true se não houve erro.
+func check_challenge(c: Dictionary, region_id: String, where: String) -> bool:
+	var before := errors.size()
+	var cid := str(c.get("id", ""))
+	if not cid.is_empty():
+		where = "%s (%s)" % [where, cid]
+
+	for f in COMMON_FIELDS:
+		if not c.has(f):
+			_err("missing_field", where, "campo obrigatório '%s' ausente" % f)
+	if errors.size() > before:
+		return false
+
+	var type := str(c["type"])
+	if not type in TYPES:
+		_err("unknown_type", where, "tipo desconhecido '%s'" % type)
+		return false
+
+	# id e linguagem
+	var language := str(c["language"])
+	if not LANGUAGES.has(language):
+		_err("bad_type", where, "'language' desconhecida '%s'" % language)
+	if _id_regex.search(cid) == null:
+		_err("bad_id", where, "id fora do padrão <lingua>.<regiao>.<conceito>.<nnn>: '%s'" % cid)
+	else:
+		var parts := cid.split(".")
+		if LANGUAGES.has(language) and parts[0] != LANGUAGES[language]:
+			_err("bad_id", where, "prefixo '%s' não combina com a linguagem '%s' (esperado '%s')" % [parts[0], language, LANGUAGES[language]])
+		if not region_id.is_empty() and parts[1] != region_id:
+			_err("bad_id", where, "o id deve começar com '<lingua>.%s.'" % region_id)
+
+	# números e booleanos
+	if not is_int(c["rev"]) or int(c["rev"]) < 1:
+		_err("bad_type", where, "'rev' deve ser inteiro ≥ 1")
+	if not is_int(c["difficulty"]) or not POINTS.has(int(c["difficulty"])):
+		_err("bad_type", where, "'difficulty' deve ser 1, 2 ou 3")
+	elif not is_int(c["points"]) or int(c["points"]) != POINTS[int(c["difficulty"])]:
+		_err("bad_points", where, "dificuldade %d vale %d pontos (veio %s)" % [int(c["difficulty"]), POINTS[int(c["difficulty"])], str(int(c["points"])) if is_int(c["points"]) else str(c["points"])])
+	if not c["ranked"] is bool:
+		_err("bad_type", where, "'ranked' deve ser true ou false")
+	elif type == "command_sequence" and c["ranked"]:
+		_err("bad_type", where, "'command_sequence' não é ranqueado no MVP (ranked: false)")
+
+	# textos
+	var concepts = c["concepts"]
+	if not concepts is Array or concepts.is_empty():
+		_err("bad_type", where, "'concepts' deve ser uma lista não vazia")
+	else:
+		var seen := {}
+		for k in concepts:
+			if not k is String or not MapData.is_valid_id(k) or seen.has(k):
+				_err("bad_type", where, "conceito inválido ou repetido: '%s'" % k)
+			seen[str(k)] = true
+	_text(c["prompt"], MAX_PROMPT, where, "prompt")
+	_text(c["explanation"], MAX_EXPLANATION, where, "explanation")
+	var hints = c["hints"]
+	if not hints is Array or hints.size() < 1 or hints.size() > 3:
+		_err("bad_type", where, "'hints' deve ter de 1 a 3 dicas")
+	else:
+		for h in hints:
+			_text(h, MAX_HINT, where, "hints")
+
+	# campos do tipo (command_sequence: definidos no Módulo 6)
+	if type == "command_sequence":
+		return errors.size() == before
+	var spec: Dictionary = TYPE_FIELDS[type]
+	_unknown_fields(c, COMMON_FIELDS + spec["required"] + spec["optional"], where)
+	var missing := false
+	for f in spec["required"]:
+		if not c.has(f):
+			_err("missing_field", where, "'%s' exige o campo '%s'" % [type, f])
+			missing = true
+	if missing:
+		return false
+	if not c["answer"] is Dictionary:
+		_err("bad_type", where, "'answer' deve ser um objeto")
+		return false
+	match type:
+		"multiple_choice", "predict_output":
+			_check_choice(c, language, where)
+		"fill_blanks":
+			_check_fill_blanks(c, language, where)
+		"order_lines":
+			_check_order_lines(c, language, where)
+		"find_bug":
+			_check_find_bug(c, language, where)
+	return errors.size() == before
+
+
+func _check_choice(c: Dictionary, language: String, where: String) -> void:
+	var answer: Dictionary = c["answer"]
+	_unknown_fields(answer, ["option"], where + " answer")
+	var ids := _items(c["options"], "options", 2, OPTION_IDS.size(), MAX_OPTION, where, true)
+	if c.has("code"):
+		_code(c["code"], language, where, true)
+	if ids.is_empty():
+		return
+	if not answer.has("option"):
+		_err("missing_field", where, "'answer.option' ausente")
+	elif not str(answer["option"]) in ids:
+		_err("bad_answer", where, "resposta '%s' não está entre as opções" % answer["option"])
+
+
+func _check_fill_blanks(c: Dictionary, language: String, where: String) -> void:
+	var answer: Dictionary = c["answer"]
+	_unknown_fields(answer, ["blanks"], where + " answer")
+	var code = c["code"]
+	_code(code, language, where, true)
+	var tokens := _items(c["tokens"], "tokens", 2, 12, MAX_OPTION, where, false)
+	var blanks = answer.get("blanks")
+	if not blanks is Array or blanks.is_empty():
+		_err("missing_field", where, "'answer.blanks' deve ser uma lista não vazia")
+		return
+	var holes := str(code).count(BLANK)
+	if holes != blanks.size():
+		_err("blank_count", where, "%d lacuna(s) %s no código e %d resposta(s)" % [holes, BLANK, blanks.size()])
+	if tokens.is_empty():
+		return
+	var used := {}
+	for b in blanks:
+		if not str(b) in tokens:
+			_err("bad_answer", where, "resposta '%s' não está entre os tokens" % b)
+		used[str(b)] = true
+	if tokens.size() <= used.size():
+		_err("bad_answer", where, "falta pelo menos um token a mais (distrator)")
+
+
+func _check_order_lines(c: Dictionary, language: String, where: String) -> void:
+	var answer: Dictionary = c["answer"]
+	_unknown_fields(answer, ["order", "alternatives"], where + " answer")
+	var ids := _code_lines(c["lines"], language, where)
+	if ids.is_empty():
+		return
+	var order = answer.get("order")
+	if not _is_permutation(order, ids):
+		_err("bad_answer", where, "'answer.order' deve usar cada linha uma única vez")
+		return
+	var lines_by_id := {}
+	for l in c["lines"]:
+		lines_by_id[str(l["id"])] = str(l["text"])
+	var program := PackedStringArray()
+	for id in order:
+		program.append(lines_by_id[str(id)])
+	_balanced("\n".join(program), language, where)
+	if answer.has("alternatives") and not answer["alternatives"] is Array:
+		_err("bad_type", where, "'answer.alternatives' deve ser uma lista")
+		return
+	var seen := [order]
+	for alt in answer.get("alternatives", []):
+		if not _is_permutation(alt, ids):
+			_err("bad_answer", where, "alternativa deve usar cada linha uma única vez")
+		elif alt in seen:
+			_err("bad_answer", where, "alternativa repetida")
+		else:
+			seen.append(alt)
+
+
+func _check_find_bug(c: Dictionary, language: String, where: String) -> void:
+	var answer: Dictionary = c["answer"]
+	_unknown_fields(answer, ["line", "fix"], where + " answer")
+	var ids := _code_lines(c["lines"], language, where)
+	if ids.is_empty():
+		return
+	if not answer.has("line"):
+		_err("missing_field", where, "'answer.line' ausente")
+	elif not str(answer["line"]) in ids:
+		_err("bad_answer", where, "linha '%s' não existe" % answer["line"])
+	if c.has("fixes"):
+		var fixes := _items(c["fixes"], "fixes", 2, OPTION_IDS.size(), MAX_OPTION, where, true)
+		if not answer.has("fix"):
+			_err("missing_field", where, "com 'fixes', 'answer.fix' é obrigatório")
+		elif not fixes.is_empty() and not str(answer["fix"]) in fixes:
+			_err("bad_answer", where, "conserto '%s' não está entre os 'fixes'" % answer["fix"])
+	elif answer.has("fix"):
+		_err("bad_answer", where, "'answer.fix' sem a lista 'fixes'")
+
+
+# ---------------------------------------------------------------- partes
+
+## Lista de {id, text}; devolve os ids (vazio se a lista for inválida).
+func _items(list, field: String, min_n: int, max_n: int, max_len: int, where: String, letters: bool) -> Array:
+	var ids := []
+	if not list is Array or list.size() < min_n or list.size() > max_n:
+		_err("bad_type", where, "'%s' deve ter de %d a %d itens" % [field, min_n, max_n])
+		return []
+	for item in list:
+		if not item is Dictionary:
+			_err("bad_type", where, "item de '%s' deve ser um objeto {id, text}" % field)
+			return []
+		_unknown_fields(item, ["id", "text"], "%s %s" % [where, field])
+		var id := str(item.get("id", ""))
+		var ok := id in OPTION_IDS if letters else MapData.is_valid_id(id)
+		if not ok or id in ids:
+			_err("bad_id", where, "id '%s' inválido ou repetido em '%s'" % [id, field])
+			return []
+		ids.append(id)
+		_text(item.get("text"), max_len, where, field)
+	return ids
+
+
+## Linhas de código {id, text} (order_lines, find_bug); devolve os ids.
+func _code_lines(list, language: String, where: String) -> Array:
+	var ids := []
+	if not list is Array or list.size() < 2 or list.size() > MAX_LINES:
+		_err("bad_type", where, "'lines' deve ter de 2 a %d linhas" % MAX_LINES)
+		return []
+	for item in list:
+		if not item is Dictionary:
+			_err("bad_type", where, "linha deve ser um objeto {id, text}")
+			return []
+		_unknown_fields(item, ["id", "text"], where + " lines")
+		var id := str(item.get("id", ""))
+		if not MapData.is_valid_id(id) or id in ids:
+			_err("bad_id", where, "id de linha '%s' inválido ou repetido" % id)
+			return []
+		ids.append(id)
+		var text = item.get("text")
+		if not text is String or text.strip_edges().is_empty():
+			_err("empty_text", where, "linha '%s' vazia" % id)
+		else:
+			_code(text, language, where, false)
+	return ids
+
+
+## Regras de código: sem tabulação, \r nem espaço no fim; indentação de 4 em 4;
+## linhas curtas; com [param balance], parênteses/colchetes/chaves balanceados.
+func _code(code, language: String, where: String, balance: bool) -> void:
+	if not code is String or code.strip_edges().is_empty():
+		_err("empty_text", where, "'code' vazio")
+		return
+	if "\t" in code:
+		_err("bad_code", where, "código com tabulação (use 4 espaços)")
+	if "\r" in code:
+		_err("bad_code", where, "código com \\r (use só \\n)")
+	var lines: PackedStringArray = code.split("\n")
+	if lines.size() > MAX_CODE_LINES:
+		_err("text_too_long", where, "código com mais de %d linhas" % MAX_CODE_LINES)
+	for line in lines:
+		if line.length() > MAX_CODE_LINE:
+			_err("text_too_long", where, "linha de código com mais de %d caracteres: '%s'" % [MAX_CODE_LINE, line.substr(0, 20)])
+		if line != line.rstrip(" "):
+			_err("bad_code", where, "espaço no fim da linha: '%s'" % line.strip_edges())
+		var indent := line.length() - line.lstrip(" ").length()
+		if indent % 4 != 0:
+			_err("bad_code", where, "indentação de %d espaços (use múltiplos de 4): '%s'" % [indent, line.strip_edges()])
+	if balance:
+		_balanced(code.replace(BLANK, "_"), language, where)
+
+
+func _balanced(code: String, language: String, where: String) -> void:
+	var pairs := {")": "(", "]": "[", "}": "{"}
+	var comment := "#" if language == "python" else "//"
+	var stack := []
+	for line in code.split("\n"):
+		var quote := ""
+		var i := 0
+		while i < line.length():
+			var ch := line[i]
+			if not quote.is_empty():
+				if ch == "\\":
+					i += 1
+				elif ch == quote:
+					quote = ""
+			elif ch == "\"" or ch == "'":
+				quote = ch
+			elif line.substr(i).begins_with(comment):
+				break
+			elif ch in ["(", "[", "{"]:
+				stack.append(ch)
+			elif pairs.has(ch):
+				if stack.is_empty() or stack.pop_back() != pairs[ch]:
+					_err("bad_code", where, "'%s' sem par" % ch)
+					return
+			i += 1
+	if not stack.is_empty():
+		_err("bad_code", where, "'%s' aberto e não fechado" % stack.back())
+
+
+func _text(value, max_len: int, where: String, field: String) -> void:
+	if not value is String or value.strip_edges().is_empty():
+		_err("empty_text", where, "'%s' vazio" % field)
+	elif value.length() > max_len:
+		_err("text_too_long", where, "'%s' com %d caracteres (máximo %d)" % [field, value.length(), max_len])
+
+
+func _unknown_fields(d: Dictionary, allowed: Array, where: String) -> void:
+	for k in d:
+		if not k in allowed:
+			_err("unknown_field", where, "campo desconhecido '%s'" % k)
+
+
+# ---------------------------------------------------------------- manifesto
+
+func _check_manifest(m, regions: Dictionary, dialogues: Dictionary) -> void:
+	var where := "manifest.json"
+	if not m is Dictionary:
+		_err("bad_json", where, "JSON inválido ou não é um objeto")
+		return
+	if not m.has("schema_version"):
+		_err("schema_version", where, "'schema_version' ausente")
+	elif not is_int(m["schema_version"]) or int(m["schema_version"]) != SCHEMA_VERSION:
+		_err("schema_version", where, "'schema_version' %s não suportado" % m["schema_version"])
+	_unknown_fields(m, MANIFEST_FIELDS, where)
+	if not is_int(m.get("content_version")) or int(m["content_version"]) < 1:
+		_err("bad_manifest", where, "'content_version' deve ser inteiro ≥ 1")
+	for key in ["regions", "dialogues"]:
+		var listed = m.get(key)
+		var present: Dictionary = regions if key == "regions" else dialogues
+		if not listed is Array:
+			_err("bad_manifest", where, "'%s' deve ser uma lista" % key)
+			continue
+		for name in listed:
+			if not present.has(str(name)):
+				_err("bad_manifest", where, "'%s' lista '%s', que não existe" % [key, name])
+		for name in present:
+			if not name in listed:
+				_err("bad_manifest", where, "%s/%s.json existe mas não está no manifesto" % [key, name])
+
+
+# ---------------------------------------------------------------- diálogos
+
+func _check_dialogue_file(d: Dictionary, where: String, challenges: Dictionary, sprite_exists: Callable) -> DialogueRunner:
+	# start_challenge: o id precisa existir (a ação é liberada no Módulo 5a).
+	var entries = d.get("dialogues")
+	for entry in (entries.values() if entries is Dictionary else []):
+		if not entry is Dictionary or not entry.get("variants") is Array:
+			continue
+		for v in entry["variants"]:
+			if not v is Dictionary or not v.get("actions") is Array:
+				continue
+			for a in v["actions"]:
+				if a is Dictionary and a.has("start_challenge") and not challenges.has(str(a["start_challenge"])):
+					_err("missing_challenge", where, "start_challenge aponta para '%s', que não existe" % a["start_challenge"])
+	var r := DialogueRunner.parse(d)
+	if not r.error.is_empty():
+		_err("bad_dialogue", where, r.error)
+		return null
+	for id in r.speakers:
+		var sprite: String = r.speakers[id]["sprite"]
+		if not sprite.is_empty() and not sprite_exists.call(sprite):
+			_err("bad_dialogue", where, "falante '%s' usa o sprite '%s', que não existe" % [id, sprite])
+	return r
+
+
+# ---------------------------------------------------------------- mapas
+
+func _check_map(d: Dictionary, where: String, maps: Dictionary, runners: Dictionary, check_refs: bool, sprite_exists: Callable) -> void:
+	var m := MapData.parse(d)
+	if not m.error.is_empty():
+		_err("bad_map", where, m.error)
+		return
+	for door in m.doors:
+		if maps.has(door["to"]):
+			var target = maps[door["to"]]
+			var spawns = target.get("spawns") if target is Dictionary else null
+			if spawns is Dictionary and not spawns.has(door["spawn"]):
+				_err("bad_map", where, "porta para '%s' usa o spawn '%s', que não existe lá" % [door["to"], door["spawn"]])
+		else:
+			_err("bad_map", where, "porta para o mapa '%s', que não existe" % door["to"])
+	for npc in m.npcs:
+		if not sprite_exists.call(npc["sprite"]):
+			_err("bad_map", where, "NPC '%s' usa o sprite '%s', que não existe" % [npc["id"], npc["sprite"]])
+	if m.dialogue_file.is_empty() or not check_refs:
+		return
+	if not runners.has(m.dialogue_file):
+		_err("bad_map", where, "arquivo de diálogos '%s' inexistente ou inválido" % m.dialogue_file)
+		return
+	var r: DialogueRunner = runners[m.dialogue_file]
+	for npc in m.npcs:
+		if not r.has_dialogue(npc["dialogue"]):
+			_err("bad_map", where, "NPC '%s' usa o diálogo '%s', que não existe" % [npc["id"], npc["dialogue"]])
+	for door in m.doors:
+		if not door["locked_dialogue"].is_empty() and not r.has_dialogue(door["locked_dialogue"]):
+			_err("bad_map", where, "porta '%s' usa o diálogo '%s', que não existe" % [door["id"], door["locked_dialogue"]])
+
+
+# ---------------------------------------------------------------- código
+
+## Regra text_in_code (M3-02): frase em string literal de um .gd. Texto do jogo
+## mora em content/; mensagens técnicas (TECH_CALLS) e linhas com TECH_MARKER passam.
+func check_source(code: String, where: String) -> void:
+	var n := 0
+	var in_block := false
+	for line in code.split("\n"):
+		n += 1
+		var stripped := line.strip_edges()
+		if stripped.begins_with(TECH_BLOCK_START):
+			in_block = true
+		elif stripped.begins_with(TECH_BLOCK_END):
+			in_block = false
+		if in_block:
+			continue
+		if stripped.begins_with("#") or TECH_MARKER in line:
+			continue
+		if TECH_CALLS.any(func(fn: String) -> bool: return fn in line):
+			continue
+		for s in _string_literals(line):
+			if _word_count(s) >= TEXT_MIN_WORDS:
+				_err("text_in_code", "%s:%d" % [where, n], "frase no código (mova para content/): \"%s\"" % s.substr(0, 40))
+
+
+## Strings entre aspas de uma linha de GDScript (para no primeiro # fora de string).
+static func _string_literals(line: String) -> Array:
+	var out := []
+	var quote := ""
+	var current := ""
+	var i := 0
+	while i < line.length():
+		var ch := line[i]
+		if quote.is_empty():
+			if ch == "#":
+				break
+			if ch == "\"" or ch == "'":
+				quote = ch
+				current = ""
+		elif ch == "\\" and i + 1 < line.length():
+			current += line[i + 1]
+			i += 1
+		elif ch == quote:
+			out.append(current)
+			quote = ""
+		else:
+			current += ch
+		i += 1
+	return out
+
+
+## Palavras com pelo menos 2 letras ("%s" e "%d" não contam).
+static func _word_count(s: String) -> int:
+	var n := 0
+	var letters := RegEx.create_from_string("\\p{L}")
+	for w in s.split(" ", false):
+		if letters.search_all(w).size() >= 2:
+			n += 1
+	return n
+
+
+# ---------------------------------------------------------------- auxiliares
+
+func _err(code: String, where: String, message: String) -> void:
+	assert(code in CODES, "código de erro sem cadastro: " + code)
+	errors.append({"code": code, "where": where, "message": message})
+
+
+static func is_int(v) -> bool:
+	if v is int:
+		return true
+	return v is float and is_finite(v) and v == floorf(v)
+
+
+static func _is_permutation(list, ids: Array) -> bool:
+	if not list is Array or list.size() != ids.size():
+		return false
+	var seen := {}
+	for x in list:
+		var s := str(x)
+		if not s in ids or seen.has(s):
+			return false
+		seen[s] = true
+	return true
+
+
+static func _read_json(path: String) -> Variant:
+	var text := FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		return null
+	return JSON.parse_string(text)
+
+
+static func _read_dir(dir: String) -> Dictionary:
+	var out := {}
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".json"):
+			out[f.get_basename()] = _read_json(dir + f)
+	return out
+
+
+static func _collect_sources(dir: String, out: Dictionary) -> void:
+	for sub in DirAccess.get_directories_at(dir):
+		if sub in ["addons", "tests", "build"] or sub.begins_with("."):
+			continue
+		_collect_sources(dir.path_join(sub), out)
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			var path := dir.path_join(f)
+			out[path] = FileAccess.get_file_as_string(path)

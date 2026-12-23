@@ -1,0 +1,6 @@
+{
+  "about": "enunciado com 241 caracteres",
+  "regions": {"fx": {"schema_version": 1, "region": "fx", "challenges": [
+    {"id": "py.fx.print.001", "rev": 1, "language": "python", "type": "multiple_choice", "difficulty": 1, "points": 10, "ranked": true, "concepts": ["print"], "prompt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "options": [{"id": "a", "text": "print"}, {"id": "b", "text": "input"}], "answer": {"option": "a"}, "explanation": "print escreve na tela.", "hints": ["Imprimir."]}
+  ]}}
+}

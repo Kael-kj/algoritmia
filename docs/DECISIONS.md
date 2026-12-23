@@ -107,3 +107,9 @@
 - **Correção após a auditoria do Módulo 2 (M2-03), 2026-12-22:**
   - a caracterização do personagem (sprite, preset, nome, falas) fica **fora da CC BY 4.0 e da MIT** (todos os direitos reservados, uso só no jogo), registrado em `LICENSE-CONTENT.md`;
   - **limite da remoção:** se a pessoa pedir, o personagem sai das versões futuras e do site publicado, mas o repositório é público: **commits antigos e forks já feitos não podem ser apagados**. **Confirmado pelo usuário em 2026-12-22:** a pessoa autorizou sabendo que o repositório é público e que o histórico permanece.
+
+## ADR-016 — Pontos fixos por dificuldade
+- **Status:** **Aceita** — 2026-12-22 (aprovada pelo usuário com o plano do Módulo 4)
+- **Decisão:** `points` não é livre: dificuldade 1 = 10, 2 = 20, 3 = 30. O verificador de conteúdo (`bad_points`) reprova qualquer outro valor.
+- **Motivo:** o ranking soma pontos (ADR sobre `submit_answers`); com tabela fixa, ninguém infla o ranking escrevendo um desafio fácil que vale muito, e o teto de pontos fica previsível.
+- **Consequência:** mudar a tabela exige nova ADR e recálculo no servidor (Módulo 8b).

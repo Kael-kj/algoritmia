@@ -1,0 +1,10 @@
+{
+  "about": "porta para um mapa que não existe",
+  "maps": {
+    "fx": {
+      "id": "fx", "legend": {".": {"ground": "grass"}}, "rows": ["...", "..."],
+      "spawns": {"start": [0, 0]},
+      "doors": [{"cell": [2, 1], "to": "nada", "spawn": "start"}]
+    }
+  }
+}

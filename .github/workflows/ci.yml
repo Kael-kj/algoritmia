@@ -41,5 +41,8 @@ jobs:
       - name: Sintaxe de todos os scripts
         run: bash tools/ci-check-scripts.sh "$GODOT"
 
+      - name: Verificador de conteúdo
+        run: bash tools/ci-lint-content.sh "$GODOT"
+
       - name: Testes GUT
         run: bash tools/ci-gut.sh "$GODOT"

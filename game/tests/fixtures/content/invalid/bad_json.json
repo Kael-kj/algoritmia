@@ -1,0 +1,4 @@
+{
+  "about": "arquivo de região ilegível (o carregador põe null quando o JSON não abre)",
+  "regions": {"quebrada": null}
+}

@@ -122,12 +122,12 @@ Regra: lógica pura não depende de nós/cenas.
 | Áudio | `AudioManager`; desbloqueio no 1º toque (Safari) |
 
 ### 4.3 Formato de conteúdo
-`game/content/pt_BR/regions/*.json` e `dialogues/*.json`. IDs `<lingua>.<regiao>.<conceito>.<nnn>` **imutáveis**.
+`game/content/pt_BR/manifest.json` (versões e lista de arquivos), `regions/*.json` e `dialogues/*.json`. IDs `<lingua>.<regiao>.<conceito>.<nnn>` **imutáveis** (`lg`, `py`, `cs`, `kt`; a 2ª parte é a região). Regras completas e exemplos de cada tipo: `docs/CONTENT_GUIDE.md`; pontos fixos por dificuldade (ADR-016).
 
 ```json
 {
   "schema_version": 1,
-  "region": "py_intro",
+  "region": "intro",
   "challenges": [
     {
       "id": "py.intro.print.001",
