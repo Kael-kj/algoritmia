@@ -2,7 +2,7 @@
 
 > Atualizado ao fim de cada sessão de trabalho.
 
-## Sessão de 2026-12-22
+## Sessão de 2026-12-22 e 23
 
 ### Concluído
 - **Módulo 0 (ambiente):** APROVADO COM RESSALVAS (`docs/AUDIT_MODULE_0.md`). Critério 7 (Docker/Supabase local) adiado pelo ADR-013.
@@ -18,27 +18,35 @@
   - ContentDB carrega o manifesto e a região `tutorial` (5 desafios de exemplo, lógica e Python); exemplos de C# e Kotlin só nos testes;
   - `docs/CONTENT_GUIDE.md`; pontos fixos 10/20/30 (ADR-016);
   - correções da auditoria: M4-01 (ALTO, linter quebrava com lista no lugar de texto), M4-02 (MÉDIO, brechas do `text_in_code`), M4-R1 e BAIXOS.
+- **Módulo 5a (tela de desafio, múltipla escolha e prever saída): APROVADO COM RESSALVAS** na segunda re-auditoria (`docs/AUDIT_MODULE_5A.md`, `docs/RESULTS_MODULE_5A.md`). Tag **`m-5a`**; CI 51227744686 e deploy 51227899858 verdes; site v0.5.0 publicado.
+  - Pedra do Selo na casa ("Examinar"): desafio de lógica e depois de Python; erro com ✗ + cor, Dica do Conselheiro Gabriel, acerto com ✓, explicação e Continuar;
+  - ChoiceValidator + vetores de paridade (`tests/vectors/answers.json`), ChallengeService, `start_challenge` e condições `done`/`not_done` (fecha M4-B7), textos da interface em `content/pt_BR/ui.json`, fonte JetBrains Mono (OFL);
+  - correções da auditoria: M5A-01 (ALTO, botões fora da tela com texto longo → rolagem + barra fixa que cresce), M5A-02/03, R1–R5, S1 (CI exige o resumo do GUT), S2;
+  - tablet e iPhone: 60 FPS com o desafio aberto, botões ≥ 48 pt/dp, leitura sem zoom.
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Nada. Próximo: planejar o Módulo 5a.
+Nada. Próximo: planejar o Módulo 5b.
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013); rever antes do Módulo 8a. O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
 - PWA no iPhone guarda a versão antiga até apagar os dados do site ou reinstalar o ícone → botão "Atualizar" no Módulo 13.
 - adb: o servidor reinicia entre comandos → usar `adb wait-for-device`.
-- Flags só em memória (save no módulo do SaveManager).
-- Pendentes do Auditor: M4-B4 e M4-R4 (comentários `/* */` e strings de várias linhas no verificador → Módulo 5c), M4-B7 (`start_challenge` → Módulo 5a), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
+- Flags e desafios concluídos só em memória (save no Módulo 7); Voltar no mundo/diálogo sai do app (M5A-S3; "Sair do jogo?" no Módulo 13).
+- Pendentes do Auditor: M4-B4 e M4-R4 (comentários `/* */` e strings de várias linhas no verificador → Módulo 5c), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
 
 ### Próxima tarefa
-1. Planejar o **Módulo 5a (tela de desafio, múltipla escolha e prever saída)**, liberando o `start_challenge` (M4-B7), e pedir aprovação ao usuário.
+1. Planejar o **Módulo 5b (lacunas, ordenar linhas e achar o bug)** e pedir aprovação ao usuário.
 2. Informar a versão do iOS para liberar a tag `m-1`.
 
 ### Testes executados nesta sessão
+- GUT 107/107 local e no CI (Módulo 5a); mutações confirmam que os testes novos reprovam sem as correções; CI reprova se os testes param no meio.
+- APK no tablet (Módulo 5a): fluxo completo da Pedra do Selo, Voltar fecha só o desafio, arrastar não marca, 60 FPS.
+- iPhone (site v0.5.0): tudo funcionando, 60 FPS (relato do usuário).
 - GUT 82/82 local e no CI (Módulo 4); falhas propositais (pontos errados, frase num `.gd`) reprovam o build e o script do CI.
 - APK no tablet: conversa com o Gabriel, porta destrancada, entrada na casa, um toque = um avanço, 60 FPS.
 - Navegador do PC: Gabriel, botão Falar, caixa de diálogo, 2ª fala.
 - iPhone (site v0.3.0): roteiro completo sem erros, FPS mantido (relato do usuário).
 
 ### Último commit
-Ver `git log -1` (esta página entra no commit "docs: fecha o Módulo 4").
+Ver `git log -1` (esta página entra no commit "docs: fecha o Módulo 5a").
