@@ -1,5 +1,7 @@
 # Segurança, Anti-trapaça, LGPD e ECA Digital
 
+> **Revisão 3 (2026-12-23):** a 1.0 não tem backend, contas nem ranking (ADR-018). As seções sobre Supabase, RLS, RPCs, anti-trapaça, autenticação, apelido, sincronização e LGPD de conta ficam **suspensas**, como referência para o futuro. Na 1.0 nenhum dado sai do aparelho. Partes novas (grade, duelos, eventos de história, Montar o programa) são detalhadas no plano de cada módulo.
+
 > Revisão 2 — 2026-12-21. **O repositório é PÚBLICO**: tudo o que é commitado, e todo artifact ou log do GitHub Actions, deve ser tratado como publicado.
 
 ## 1. Chaves e segredos

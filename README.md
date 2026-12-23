@@ -1,11 +1,11 @@
 # Algoritmia
 
-RPG 2D épico, com mapa explorável, para ensinar **lógica de programação** e o básico de **Python** (MVP), e depois de **C#** e **Kotlin**, a estudantes de TI (pt-BR, 13+).
-O jogador explora uma vila e regiões, conversa com NPCs e resolve desafios de código (sem executar código real) para abrir portas, vencer inimigos e consertar máquinas. O progresso fica salvo na nuvem e há um ranking opcional (opt-in).
+RPG 2D de história, no estilo dos jogos de Game Boy (andar em grade nas 4 direções), para ensinar **lógica de programação** do zero a estudantes (pt-BR, 13+). Python, C# e Kotlin vêm depois.
+O jogador viaja por 8 cidades, cada uma com um conceito, vence **duelos de lógica** contra rivais e guardiões, ganha Selos e termina montando os próprios programas. Mundo, personagens, arte e música são originais. Tudo fica salvo no próprio aparelho: sem conta e sem ranking na 1.0.
 
 - **Canal principal:** **Web/PWA** em todas as plataformas (Chrome no Android, Safari no iPhone), hospedado no GitHub Pages.
 - **APK Android:** secundário, só para testes do desenvolvedor via ADB.
-- **Motor:** Godot 4.8 (GDScript) · **Backend:** Supabase Free.
+- **Motor:** Godot 4.8 (GDScript) · **Backend:** nenhum na 1.0 (ADR-018).
 - **Orçamento:** R$ 0. Sem cartão de crédito, sem lojas de apps, sem serviços pagos por uso.
 - **Repositório público:** nunca commitar segredos, keystores, `.env`, dumps ou backups do banco (ver `docs/SECURITY.md`).
 - **Status:** 🟡 **PLANEJAMENTO (revisão 2, pós-auditoria)**. Ainda não há código de aplicação.

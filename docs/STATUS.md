@@ -23,25 +23,25 @@
   - ChoiceValidator + vetores de paridade (`tests/vectors/answers.json`), ChallengeService, `start_challenge` e condições `done`/`not_done` (fecha M4-B7), textos da interface em `content/pt_BR/ui.json`, fonte JetBrains Mono (OFL);
   - correções da auditoria: M5A-01 (ALTO, botões fora da tela com texto longo → rolagem + barra fixa que cresce), M5A-02/03, R1–R5, S1 (CI exige o resumo do GUT), S2;
   - tablet e iPhone: 60 FPS com o desafio aberto, botões ≥ 48 pt/dp, leitura sem zoom.
-- **Módulo 5b (lacunas, ordenar linhas e achar o bug): APROVADO COM RESSALVAS** na segunda re-auditoria (`docs/AUDIT_MODULE_5B.md`, `docs/RESULTS_MODULE_5B.md`). CI 51347793124 (132/132) e deploy 51348022420 verdes; site v0.5.1 publicado. Tag `m-5b` aguarda o teste no iPhone.
+- **Módulo 5b (lacunas, ordenar linhas e achar o bug): APROVADO COM RESSALVAS** na segunda re-auditoria (`docs/AUDIT_MODULE_5B.md`, `docs/RESULTS_MODULE_5B.md`). CI 51347793124 (132/132) e deploy 51348022420 verdes; site v0.5.1 publicado. Tag **`m-5b`** (iPhone: tudo funcionando, 60 FPS).
   - validadores por tipo (`AnswerValidator`), widgets com base comum (`ChallengeWidget`), 51 vetores de paridade; a Pedra do Selo passa pelos 5 desafios;
   - lacunas: tocar lacuna → ficha ou arrastar a ficha; ordenar: tocar → tocar, arrastar pela alça ou segurando; achar o bug: linha e depois o conserto;
   - correções da auditoria: M5B-01 (rolagem com dedo lento), M5B-02 (testes de gesto), M5B-03 (rolar sobre botões), R1 (barra de rolagem no sentido certo), R2 (sem rolagem dupla) e BAIXOS.
+- **Replanejamento — Revisão 3 (jogo de história): APROVADO** pelo usuário em 2026-12-23 (`docs/PLAN_REVISION_3.md`; ADR-017 a ADR-020). Jornada com Vila + 8 Selos + Torre, duelos de lógica, andar em grade, progressão do zero até criar a própria lógica, Python depois da 1.0, sem contas nem ranking. ROADMAP, REQUIREMENTS, PROJECT_OVERVIEW, README e avisos em ARCHITECTURE/SECURITY/TESTING atualizados.
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Teste do Módulo 5b no iPhone (site v0.5.1), pelo usuário.
+Planejamento do Módulo 6 (movimento em grade + D-pad).
 
 ### Problemas conhecidos
-- Docker/WSL2 adiado (ADR-013); rever antes do Módulo 8a. O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
+- Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
 - PWA no iPhone guarda a versão antiga até apagar os dados do site ou reinstalar o ícone → botão "Atualizar" no Módulo 13.
 - adb: o servidor reinicia entre comandos → usar `adb wait-for-device`.
 - Flags e desafios concluídos só em memória (save no Módulo 7); Voltar no mundo/diálogo sai do app (M5A-S3; "Sair do jogo?" no Módulo 13).
 - Pendentes do Auditor: M5B-04 (vetores de `alternatives` e achar o bug sem conserto → Módulo 8b), M5B-R3 (bloqueio de 150 ms depois de rolar: rever se perder toque), M5B-S1 (teste da barra pode provar o sentido; o usuário preferiu manter), M4-B4 e M4-R4 (comentários `/* */` e strings de várias linhas no verificador → Módulo 5c), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
 
 ### Próxima tarefa
-1. Usuário testa o 5b no iPhone (arrastar fichas e linhas sem rolar a página nem dar zoom, tocar → tocar, rolar sobre botões e a partir do enunciado, FPS); depois, tag `m-5b`.
-3. Planejar o Módulo 5c e pedir aprovação.
+1. Aprovar o plano do **Módulo 6** (movimento em grade + D-pad); depois, 5c (realce de pseudocódigo) e 7 (save e menus).
 2. Informar a versão do iOS para liberar a tag `m-1`.
 
 ### Testes executados nesta sessão
@@ -49,6 +49,7 @@ Teste do Módulo 5b no iPhone (site v0.5.1), pelo usuário.
 - APK no tablet (Módulo 5b): os 5 desafios em sequência, arrasto e toque nas fichas e linhas, achar o bug com conserto; com listas temporárias de 10 linhas: dedo lento rola, rolar sobre botões não marca, rolagem 1:1 sem dobrar; 59–60 FPS.
 - GUT 107/107 local e no CI (Módulo 5a); mutações confirmam que os testes novos reprovam sem as correções; CI reprova se os testes param no meio.
 - APK no tablet (Módulo 5a): fluxo completo da Pedra do Selo, Voltar fecha só o desafio, arrastar não marca, 60 FPS.
+- iPhone (site v0.5.1, Módulo 5b): tudo funcionando, 60 FPS (relato do usuário).
 - iPhone (site v0.5.0): tudo funcionando, 60 FPS (relato do usuário).
 - GUT 82/82 local e no CI (Módulo 4); falhas propositais (pontos errados, frase num `.gd`) reprovam o build e o script do CI.
 - APK no tablet: conversa com o Gabriel, porta destrancada, entrada na casa, um toque = um avanço, 60 FPS.
@@ -56,4 +57,4 @@ Teste do Módulo 5b no iPhone (site v0.5.1), pelo usuário.
 - iPhone (site v0.3.0): roteiro completo sem erros, FPS mantido (relato do usuário).
 
 ### Último commit
-Ver `git log -1` (esta página entra no commit "docs: status do Módulo 5b publicado").
+Ver `git log -1` (esta página entra no commit "docs: Revisão 3 — jogo de história").

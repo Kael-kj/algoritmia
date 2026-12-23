@@ -14,18 +14,21 @@
 - **Critério de reversão:** se o spike do Módulo 1 falhar no Safari iOS (tela preta, travamento ou < 20 FPS na cena de teste) sem solução em 2 sessões de trabalho → reavaliar com **Flutter + Flame**.
 
 ## ADR-002 — Backend
+- **Revisão 3 (2026-12-23):** **suspensa na 1.0** pelo ADR-018 (sem contas, nuvem nem ranking). Vale de novo se o futuro trouxer contas.
 - **Status:** **Aceita** — 2026-12-21
 - **Decisão:** **Supabase Free**. Desenvolvimento e testes com **Supabase CLI local (Docker Desktop)**; projeto na nuvem usado como **staging/produção** (`reinos-prod`; um segundo projeto de nuvem `reinos-staging` é opcional — limite Free: 2 projetos ativos).
 - **Justificativa:** pontuação derivada no servidor e ranking via SQL; Firebase Spark não tem Cloud Functions nem agregação no servidor; VPS grátis sem cartão é rara.
 - **Consequências:** pausa por inatividade no Free (ver ADR-011); dependência de fornecedor mitigada por Postgres portável.
 
 ## ADR-003 — Anti-trapaça no ranking
+- **Revisão 3 (2026-12-23):** **suspensa na 1.0** pelo ADR-018 (sem contas, nuvem nem ranking). Vale de novo se o futuro trouxer contas.
 - **Status:** **Aceita (técnica)** — 2026-12-21 (revisada após auditoria M4)
 - **Decisão:** o cliente envia *respostas*, nunca pontos. RPC **em lote** `submit_answers(items)` (até 25 itens) valida contra `private.challenge_keys` e grava `completions` uma vez por desafio. Ranking = soma no servidor. **Sem bônus de 1ª tentativa no MVP** (tentativas offline não chegam ao servidor, o bônus seria sem sentido). Heurísticas de trapaça só **marcam** (`flagged`) para revisão manual, nunca punem automaticamente, e ignoram envios em lote de fila offline.
 - **Limitação aceita:** as respostas estão no pacote do jogo (necessário offline). Teto de pontos = soma dos desafios.
 - `command_sequence` fica `ranked = false` no MVP.
 
 ## ADR-004 — Autenticação e recuperação de conta
+- **Revisão 3 (2026-12-23):** **suspensa na 1.0** pelo ADR-018 (sem contas, nuvem nem ranking). Vale de novo se o futuro trouxer contas.
 - **Status:** **Aceita** — 2026-12-21
 - **Contexto:** o SMTP embutido do Supabase só entrega para membros da equipe do projeto e tem limite de 2 e-mails/h; SMTP próprio com domínio custa dinheiro.
 - **Decisão:** convidado local + conta **e-mail + senha**, **sem SMTP no MVP** (confirmação de e-mail desativada; o e-mail é só identificador de login e não é verificado). Recuperação por **código de recuperação** exibido uma única vez no cadastro, guardado no servidor apenas como **hash** (bcrypt via `pgcrypto`), regenerável quando logado. Fluxo e limites em SECURITY.md §4.
@@ -63,14 +66,17 @@
 - **Decisão:** MVP = **Lógica + Python**. C# e Kotlin em versões futuras. Tom da história **épico**. Nome: **Algoritmia** (definido pelo usuário em 2026-12-22; substitui o provisório "Reinos do Código"). Contato público do projeto: **suportealgoritmia@gmail.com**, conta criada só para o jogo, de modo que o e-mail pessoal do usuário não aparece na política nem no repositório.
 
 ## ADR-011 — Disponibilidade e backup do Supabase Free
+- **Revisão 3 (2026-12-23):** **suspensa na 1.0** pelo ADR-018 (sem contas, nuvem nem ranking). Vale de novo se o futuro trouxer contas.
 - **Status:** **Aceita (técnica)** — 2026-12-21
 - **Decisão:** RPC `ping()` **grava** um heartbeat; workflow agendado do GitHub Actions a cada 3 dias usando só a chave publishable. Como o GitHub desativa workflows agendados após **60 dias sem atividade** no repositório público, há um checklist de "volta às aulas" (verificar painel, restaurar projeto pausado, reativar workflow). Backup: `supabase db dump` **manual mensal para a máquina do usuário**, compactado com senha, **nunca** no repositório nem em artifacts do Actions (contém dados pessoais). Restauração testada no Supabase local.
 
 ## ADR-012 — Idade mínima e ECA Digital
+- **Revisão 3 (2026-12-23):** **suspensa na 1.0** pelo ADR-018 (sem contas, nuvem nem ranking). Vale de novo se o futuro trouxer contas.
 - **Status:** **Aceita** — 2026-12-21
 - **Decisão:** público **13+**. Conta na nuvem permitida a partir de 13 anos com: faixa etária declarada (13–15, 16–17, 18+ — sem data de nascimento), **ciência/consentimento do responsável para 13–17** (mecanismo a validar no texto oficial do ECA Digital — SECURITY.md §7), ranking **opt-in desmarcado**, sem chat/mensagens, sem publicidade, sem perfilamento, sem loot boxes, apelido moderado. Convidado (sem dados no servidor) sempre disponível.
 
 ## ADR-013 — Docker/Supabase local adiado
+- **Revisão 3 (2026-12-23):** **suspensa na 1.0** pelo ADR-018 (sem contas, nuvem nem ranking). Vale de novo se o futuro trouxer contas.
 - **Status:** **Aceita** — 2026-12-22 (decisão do usuário: "Pular Docker por ora")
 - **Contexto:** Docker Desktop 4.103.0 e WSL 3.0.5 instalados; VT-x ativo na BIOS (hipervisor rodando). Porém os recursos do Windows *Plataforma de Máquina Virtual*, *WSL* e *Hyper-V*, ativados em 2026-12-21, seguem com instalação pendente: o servicing do Windows (CBS) adia a aplicação a cada reinício ("Deferring startup/shutdown processing at users request"). O Windows também registrou, em 2026-12-18, 5.074 corrupções não reparadas no armazenamento de componentes. O critério 7 do Módulo 0 fica **adiado**, e não reprovado.
 - **Decisão:** o Módulo 0 é concluído sem o critério 7. Nada até o Módulo 7 depende do Supabase.
@@ -109,7 +115,61 @@
   - **limite da remoção:** se a pessoa pedir, o personagem sai das versões futuras e do site publicado, mas o repositório é público: **commits antigos e forks já feitos não podem ser apagados**. **Confirmado pelo usuário em 2026-12-22:** a pessoa autorizou sabendo que o repositório é público e que o histórico permanece.
 
 ## ADR-016 — Pontos fixos por dificuldade
-- **Status:** **Aceita** — 2026-12-22 (aprovada pelo usuário com o plano do Módulo 4)
+- **Status:** **Substituída pelo ADR-020** em 2026-12-23 (antes: Aceita em 2026-12-22). A tabela 10/20/30 continua no verificador, agora como experiência.
 - **Decisão:** `points` não é livre: dificuldade 1 = 10, 2 = 20, 3 = 30. O verificador de conteúdo (`bad_points`) reprova qualquer outro valor.
 - **Motivo:** o ranking soma pontos (ADR sobre `submit_answers`); com tabela fixa, ninguém infla o ranking escrevendo um desafio fácil que vale muito, e o teto de pontos fica previsível.
 - **Consequência:** mudar a tabela exige nova ADR e recálculo no servidor (Módulo 8b).
+
+## ADR-017 — Jogo de história no estilo dos RPGs de Game Boy, com limite de originalidade
+- **Status:** **Aceita** — 2026-12-23 (usuário aprovou `docs/PLAN_REVISION_3.md`)
+- **Contexto:** o usuário pediu uma história "no estilo Fire Red de Game Boy": andar só em 4 direções, sequência de mapas e história, batalhas e conquistas.
+- **Decisão:** o jogo segue o **gênero e a sensação**:
+  - andar em grade em 4 direções;
+  - cidades ligadas por rotas;
+  - rivais que desafiam ao ver o herói;
+  - guardião por cidade que dá uma insígnia (aqui, o **Selo**);
+  - ponto de descanso e menu de pausa.
+- **Limite:** **não copia nenhum jogo existente**:
+  - nenhum nome, criatura, personagem, mapa, música, som, sprite ou texto da Pokémon ou de outro jogo;
+  - o mundo, o enredo, os personagens, a arte (gerada pelos nossos scripts ou CC0) e a música (CC0) são originais e ficam registrados em `LICENSES.md`.
+- **Conferência:** o Auditor verifica a originalidade em cada capítulo.
+- **Consequência:** o roteiro vira a Revisão 3, com 8 Selos e uma Torre final.
+
+## ADR-018 — Sem contas, nuvem nem ranking na 1.0
+- **Status:** **Aceita** — 2026-12-23 (pedido do usuário: "esquecer ranking e fazer um game de história por enquanto")
+- **Decisão:**
+  - a 1.0 é um jogo de história **100% local**: save só no aparelho, sem cadastro, sem servidor, sem ranking;
+  - os ADR-002, 003, 004, 011, 012 e 013 ficam **suspensos**;
+  - os Módulos 8a–11 da Revisão 2 saem do roteiro, como referência no histórico do Git.
+- **Consequências:**
+  - sem Supabase nem Docker;
+  - **nenhum dado pessoal sai do aparelho**, então a LGPD e o ECA Digital se resumem a uma política de privacidade curta dizendo isso;
+  - a idade mínima de 13+ continua como público-alvo, sem cadastro que a verifique;
+  - custo continua R$ 0.
+
+## ADR-019 — Progressão pedagógica e regras do verificador
+- **Status:** **Aceita** — 2026-12-23 (usuário: os desafios atuais são complexos; a meta é levar quem nunca viu lógica até criar a própria lógica)
+- **Decisão:**
+  - **Uma ideia nova por desafio.**
+  - **Ver → praticar → criar em cada Selo.** O "criar" é o tipo *Montar o programa*, avaliado pelo objetivo (qualquer solução que funciona vale).
+  - **Do concreto ao abstrato:** ações e setas, depois blocos com palavras, depois pseudocódigo pt-BR.
+  - **Python só depois da 1.0**, como tradução dos 8 Selos.
+  - **Ordem dos Selos:** Sequência, Repetição, Condição, Variáveis, Repetir enquanto, Lógica combinada, Procedimentos e Listas.
+- **Garantia:** o verificador de conteúdo (Módulo 11) reprova:
+  - conceito usado antes de ser apresentado;
+  - mais de um conceito novo num desafio;
+  - código maior que o limite do Selo;
+  - dificuldade que cai mais de 1 nível entre desafios seguidos.
+- **Consequência:** os 5 desafios de exemplo saem do tutorial. Os de Python ficam guardados para o capítulo de Python.
+
+## ADR-020 — Duelos de lógica e experiência
+- **Status:** **Aceita** — 2026-12-23 (escolha do usuário: "Duelos de lógica"). Substitui o ADR-016.
+- **Decisão:** batalha por turnos com energia do jogador e do rival.
+  - **Turno:**
+    - **Programar:** mini-desafio. Acertou, o golpe acerta, com dano pela dificuldade; errou, o rival acerta e a explicação aparece.
+    - **Dica:** o rival ganha a vez.
+    - **Fugir:** só contra rival opcional.
+  - **Derrota:** volta ao ponto de descanso sem perder nada.
+  - **Experiência:** os pontos 10/20/30 por dificuldade viram experiência, que sobe o nível; o nível aumenta a energia máxima.
+  - **Sem farmar:** cada rival luta uma vez; o campo de treino serve para revisão.
+- **Motivo:** batalha com a cara de RPG clássico, mas onde só se vence **aprendendo**. Errar ensina, em vez de punir.

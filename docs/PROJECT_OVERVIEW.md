@@ -1,8 +1,10 @@
 # Visão Geral do Projeto
 
-> Status: **Planejamento — revisão 2 (pós-auditoria)** · 2026-12-21 · Autor: Agente Arquiteto
+> Status: **Revisão 3 — jogo de história** · 2026-12-23 · Autor: Agente Arquiteto. Aprovada pelo usuário (`docs/PLAN_REVISION_3.md`, ADR-017 a ADR-020).
 
 ## 1. O que é
+
+> **Revisão 3:** Algoritmia é uma **jornada de história** no estilo dos RPGs de Game Boy (andar em grade nas 4 direções, cidades e rotas, rivais, guardiões e Selos), com mundo, personagens, arte e música **originais** (ADR-017). Cada uma das 8 cidades ensina um conceito de lógica, do zero até o jogador **criar a própria lógica**; as batalhas são **duelos de lógica** (ADR-020). A 1.0 é só lógica (blocos e pseudocódigo pt-BR); Python vem depois (ADR-019). **Sem contas nem ranking na 1.0** (ADR-018). O texto abaixo desta nota é da Revisão 2 e fica como histórico, exceto o que a §4 e a §5 atualizam.
 
 **Algoritmia** é um RPG 2D **épico**, visto de cima, para celular e navegador. O personagem anda por cenários, conversa com NPCs e entra em regiões/"dungeons" de cada assunto. No MVP são **Lógica** e **Python**; C# e Kotlin vêm em versões futuras. Para avançar, o jogador resolve **desafios de código sem execução real**:
 
@@ -33,16 +35,26 @@ Todos os desafios são respondidos **tocando ou arrastando**, sem teclado.
 | Tema | Decisão | Status |
 |---|---|---|
 | Motor | Godot 4.8.x (GDScript), Web single-threaded + PWA | Aceita |
-| Backend | Supabase Free. Desenvolvimento local com Supabase CLI + Docker; nuvem para staging/produção | Aceita |
-| Anti-trapaça | Respostas validadas no servidor em lote; pontos calculados no servidor | Aceita (técnica) |
-| Conta | E-mail + senha, sem SMTP. Recuperação por **código de recuperação** | Aceita |
+| Backend | Nenhum na 1.0 (ADR-018); Supabase Free fica para o futuro | Suspensa |
+| Conta e ranking | Fora da 1.0 (ADR-018) | Suspensa |
 | Web | GitHub Pages, repositório público | Aceita |
-| Idade | 13+, ranking opt-in, ciência do responsável para 13–17 | Aceita |
-| Escopo MVP | Lógica + Python | Aceita |
+| Idade | Público 13+; sem cadastro na 1.0 | Aceita |
+| Escopo 1.0 | Jornada completa: Vila + 8 Selos + Torre, só lógica; Python depois (ADR-019) | Aceita (2026-12-23) |
+| Gênero | História no estilo RPG de Game Boy, original (ADR-017); duelos de lógica (ADR-020) | Aceita (2026-12-23) |
 | Tom e nome | Épico; nome **Algoritmia** | Aceita |
 
 ## 5. Escopo
 
+### 1.0 (Revisão 3)
+1. **Vila inicial** com o Conselheiro Gabriel (instrução) e **8 cidades**, cada uma com um Selo: Sequência, Repetição, Condição, Variáveis, Repetir enquanto, Lógica combinada, Procedimentos e Listas. No fim, a **Torre**.
+2. **Duelos de lógica** com rivais nas rotas e um guardião por cidade; experiência e nível.
+3. **Montar o programa** (blocos rodados num simulador) como o "criar" de cada Selo, além dos 5 tipos de desafio já prontos.
+4. Menu de pausa (Selos, Conquistas, Diário, Salvar, Opções), tela de título e save local.
+5. Web/PWA publicado e APK de desenvolvimento.
+
+Tamanho: **~90 desafios, 9 cidades, rotas entre elas**, em 3 capítulos (o 1º vira beta para alunos).
+
+### MVP da Revisão 2 (histórico)
 ### MVP (fatia vertical jogável)
 1. **Vila Inicial** (tutorial épico): movimento, diálogo e primeiro desafio.
 2. **Região da Lógica** (~10 desafios): sequência, condição, repetição e variáveis, em pseudocódigo pt-BR e no desafio de comandos.

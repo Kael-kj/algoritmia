@@ -1,5 +1,7 @@
 # Arquitetura
 
+> **Revisão 3 (2026-12-23):** a 1.0 não tem backend, contas nem ranking (ADR-018). As seções sobre Supabase, RLS, RPCs, anti-trapaça, autenticação, apelido, sincronização e LGPD de conta ficam **suspensas**, como referência para o futuro. Na 1.0 nenhum dado sai do aparelho. Partes novas (grade, duelos, eventos de história, Montar o programa) são detalhadas no plano de cada módulo.
+
 > Revisão 2 — 2026-12-21 (pós-auditoria). Decisões em DECISIONS.md. Itens "a verificar" devem ser confirmados no módulo indicado.
 
 ## 1. Tecnologia do jogo
