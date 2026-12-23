@@ -43,7 +43,7 @@
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Nada. Próximo: planejar o Módulo 8a.
+- **Módulo 8a (montar o programa):** implementado e aprovado pelo auditor (commits 355a54d e ab5912b; `RESULTS_MODULE_8A.md`, `AUDIT_MODULE_8A.md`). Versão 0.8.0. GUT 280/280, teste no tablet a 60 FPS. Falta: autorização para publicar, CI verde e teste no iPhone (arrastar sem rolar nem dar zoom, 2 dedos, escorregão); depois, a tag `m-8a`.
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
@@ -53,7 +53,7 @@ Nada. Próximo: planejar o Módulo 8a.
 - Pendentes do Auditor: M5C-R1 (aspa simples e `\\` no fim da linha só checados com `_balanced`: levar para `_code` no 8a), M5C-04 (leitor de tela e texto grande com a cor por cima → Módulo 15), M7-09 (no navegador, fechar a aba logo depois de salvar pode perder a última gravação; não observado no iPhone), M6-R2 (parado na porta segurando não vira; sem efeito prático), M6-06 (NPC descartado vira parede; o verificador pega), M5B-04 (vetores de `alternatives` e achar o bug sem conserto → Módulo 8b), M5B-R3 (bloqueio de 150 ms depois de rolar: rever se perder toque), M5B-S1 (teste da barra pode provar o sentido; o usuário preferiu manter), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
 
 ### Próxima tarefa
-1. Planejar o **Módulo 8a** (montar o programa: simulador, `andar`/`virar`/`pegar`/`repita`, avaliação por objetivo) e pedir aprovação. Trazer o M5C-R1.
+1. Publicar o 8a (com autorização), conferir o CI e o site, e o usuário testar no iPhone. Depois, fechar o 8a e planejar o **Módulo 8b** (`se`, `enquanto`, variáveis), trazendo M8A-R1 e M8A-R2.
 2. Informar a versão do iOS para liberar a tag `m-1`.
 
 ### Testes executados nesta sessão

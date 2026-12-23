@@ -179,3 +179,73 @@ Nenhum.
 | Teste no iPhone (arrastar sem rolar/zoom, 48 pt, 60 FPS, observar M8A-01/02) | Não | **Sim** (usuário) |
 | CI verde depois do push | **Sim** | **Sim** |
 | M8A-02 a M8A-05 | Não | Não (M8A-03 P3 junto com o M8A-01) |
+
+## Re-auditoria (2026-12-23)
+
+> Escopo: `git show ab5912b`.
+>
+> Método:
+> - leitura das correções em `challenge_widget.gd` e `program_widget.gd`, do `ui.json`, do verificador e dos testes novos;
+> - GUT numa cópia no scratchpad (já apagada): **280/280**;
+> - experimentos com a janela em **1920×1200 (escala 4, como o tablet; 480×300 lógicos)**, com toques reais (`Input.parse_input_event`, mouse emulado do 1º dedo);
+> - 3 mutações próprias.
+>
+> Somente leitura; só esta seção foi acrescentada.
+
+| Achado | Situação | Evidência |
+|---|---|---|
+| M8A-01 | ✅ | Ver o detalhamento abaixo da tabela |
+| M8A-02 | ✅ | Ver o detalhamento abaixo da tabela |
+| M8A-03 | ✅ | Testes novos para P3, P7 e P12 (o coordenador reporta as 3 mutações reprovando) |
+| M8A-04 | ✅ | `assert_not_null(_gut_layer)` |
+| M8A-05 | ✅ | `prog_bump` cita árvore ou borda; `prog_too_many` usa `%d` com `ProgramSim.MAX_STEPS`; verificador exige `ranked: false` |
+
+**Detalhamento do M8A-01:**
+- **Escala 4:**
+  - dois dedos (segurar `andar` + tocar `virar ←`) → **nada** entra;
+  - um dedo sozinho volta a valer;
+  - arrastar da paleta até a linha 0 → insere ali;
+  - tocar uma linha → escolhe.
+- **Outro tipo (múltipla escolha)**, toque de um dedo → 1 `pressed`, resposta marcada. A regra pela base não quebrou os outros widgets; a bateria inteira (5a, 5b, 5c, 7) continua verde.
+- **Mutações:**
+  - "sem `_multi_touch` no `tap_allowed`" → reprova `test_segundo_dedo_nao_insere`;
+  - **Q3, "a paleta arrasta com 2 dedos"** (sem a guarda em `_drag_block`) → **sobrevive** (observação M8A-R1).
+
+**Detalhamento do M8A-02:**
+- **Escala 4:** um toque que escorrega 16 px lógicos vira arrasto e, solto no próprio botão, insere **um** bloco (sem duplicar pelo `pressed`).
+- **`_pointer`:**
+  - ficou em `(331.5, 225.5)` para um centro de `(315.5, 225.5)` + 16 px, ou seja, **nas coordenadas da tela do jogo**, não nas da janela;
+  - isso confirma que o `event.position` em `_input` já chega transformado pelo stretch (o mesmo que o Módulo 6 mostrou com 2×);
+  - `get_global_rect()` do botão está no mesmo espaço, porque a `ChallengeScreen` é um `CanvasLayer` sem deslocamento nem escala.
+- **Mutação:** "sem inserir no fim do arrasto" → reprova `test_toque_que_escorrega_vale_como_toque`.
+
+### Observações (BAIXO, sem bloquear)
+- **M8A-R1 — Q3 sem teste.**
+  - Com dois dedos, o `_drag_block` já recusa começar o arrasto, mas nenhum teste prova.
+  - Se a guarda sumir, um 2º dedo poderia arrastar e soltar um bloco numa linha.
+  - Sugestão: no `test_segundo_dedo_nao_insere`, o dedo 1 escorrega a partir da paleta até uma linha e nada entra.
+- **M8A-R2 — Um toque perdido trava os toques do widget.**
+  - `_touches` só esvazia com o soltar de cada dedo.
+  - Se o soltar de um dedo nunca chegar ao widget, todo toque seguinte conta como 2º dedo, e nenhum botão daquele desafio responde até ele ser reaberto.
+  - Isso aconteceria se algum `_input` acima o consumisse, ou numa plataforma que não manda o cancelamento.
+  - Hoje nenhum nó visível durante o desafio consome `InputEventScreenTouch`, e Android, iOS e Web mandam o cancelamento ao perder o foco. Não reproduzi.
+  - Proteção barata: limpar `_touches` em `NOTIFICATION_APPLICATION_FOCUS_OUT`/`WM_WINDOW_FOCUS_OUT` (como no D-pad, M6-05), ou ignorar índices "velhos" quando chega um toque novo com o mesmo índice já pressionado.
+- **M8A-R3 (informativo) — Toque logo depois de um escorregão é ignorado.**
+  - Como o escorregão termina como arrasto, um toque em até 150 ms depois dele é ignorado (guarda pós-arrasto do 5b).
+  - É o mesmo comportamento das fichas e pouco provável na prática.
+
+### Veredito final
+**APROVADO.**
+- M8A-01 a M8A-05 estão corrigidos.
+- A regra dos 2 dedos vale para todos os widgets sem quebrar os outros tipos.
+- O `_pointer` está certo na escala 4.
+- **Publicar: liberado** depois do CI verde.
+
+### Status
+
+| Pendência | Bloqueia a tag `m-8a`? |
+|---|---|
+| Teste no iPhone (arrastar sem rolar/zoom, 48 pt, 60 FPS; observar 2 dedos e escorregão) | **Sim** (usuário, depois de publicar) |
+| CI verde depois do push | **Sim** |
+| M8A-01 a M8A-05 | Não (resolvidos) |
+| M8A-R1, M8A-R2, M8A-R3 | Não |
