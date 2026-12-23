@@ -165,3 +165,62 @@ Nenhum.
 | Teste no iPhone (Safari e tela de início: fechar/reabrir, 48 pt, FPS) | Não (é feito no site publicado) | **Sim** (usuário) |
 | CI verde depois do push | **Sim** | **Sim** |
 | M7-02 a M7-09 | Não | Não (M7-02/03/05 recomendados junto com o M7-01) |
+
+## Re-auditoria (2026-12-23)
+
+> Escopo: `git diff d520dad..ce5f73e`.
+>
+> Método:
+> - leitura das correções em `save_manager.gd`, `save_migrator.gd`, `world.gd`, `game_input.gd` e `ui.json`;
+> - leitura do `SaveSandbox` e dos testes novos;
+> - GUT numa cópia no scratchpad (já apagada): **213/213 (1279 asserts)**;
+> - **11 mutações** rodadas contra o GUT inteiro: as 6 que sobreviviam, a N3 separada em duas e 4 mutações novas sobre as correções.
+>
+> Somente leitura; só esta seção foi acrescentada.
+
+| Achado | Situação | Evidência |
+|---|---|---|
+| M7-01 | ✅ | Todas as mutações que sobreviviam agora reprovam (tabela de mutações abaixo) |
+| M7-02 | ✅ | O tipo é conferido antes de `float()`/`int()`. A mutação "sem a checagem" reprova `test_v0_com_tipos_errados_e_recusada` (e o SCRIPT ERROR volta a aparecer) |
+| M7-03 | ✅ | Os textos ficaram neutros e há a chave nova `save_read_only` (com `UI_KEYS` no verificador). A mutação "Salvar ignora `read_only`" reprova `test_salvar_com_save_de_versao_mais_nova` |
+| M7-04 | ✅ | O salvamento roda antes de abrir o desafio. A mutação "sem salvar" reprova 2 testes |
+| M7-05 | ✅ | `SaveSandbox.enter()` aparece no `before_all` dos 4 arquivos que abrem o mundo e no `shot_challenge`. O `test_save_manager` usa a própria pasta `user://test_saves/`. O `after_each` reprova qualquer `World`/`Title` solto na raiz, que era a causa real de a N4 sobreviver. Boa descoberta |
+| M7-06 | ✅ | Z em `ui_accept`. O teste confere só o mapeamento, o que é suficiente aqui |
+| M7-07 | ✅ | `summary()` removido. O comentário de `delete_save` está corrigido |
+| M7-08 | ✅ declarado | Ver a nota sobre o BOM abaixo |
+
+**Mutações:**
+
+| Mutação | Resultado |
+|---|---|
+| N1 — sem reler o `.tmp` | reprova (`test_gravacao_conferida_pela_releitura`) |
+| N3a — salva com diálogo aberto | reprova (`test_nao_salva_com_dialogo_aberto`) |
+| N3b — salva com desafio aberto | reprova (`test_nao_salva_com_desafio_aberto`) |
+| N4 — Voltar na transição sai do jogo | reprova (`test_nao_salva_nem_sai_do_jogo_na_transicao`) |
+| N5 — tempo conta com o menu | reprova (`test_tempo_de_jogo_para_com_o_menu`) |
+| N6 — sem limite de 64 KB na leitura | reprova (`test_arquivo_grande_demais_e_recusado`) |
+| N7 — salva na transição | reprova (`test_nao_salva_nem_sai_do_jogo_na_transicao`) |
+| M7-04 desfeito | reprova (2 testes) |
+| Mensagem de `read_only` desfeita | reprova |
+| v0 sem checagem de tipos | reprova |
+| `trim_prefix` do BOM removido | **sobrevive** |
+
+**Nota sobre o BOM (BAIXO, informativo):**
+- O `trim_prefix` do BOM é redundante: o `FileAccess.get_as_text()` do Godot já descarta o BOM UTF-8, e por isso a mutação sobrevive.
+- Retifico o que escrevi no M7-08. O caso com BOM do meu experimento ia para `.bad` por outro motivo: o JSON estava incompleto, só com `schema_version`. O BOM não tinha culpa.
+- O teste `test_save_com_bom_e_lido` continua válido como teste de comportamento. A linha do `trim_prefix` pode ficar como defesa.
+
+### Veredito final
+**APROVADO.**
+- Todos os achados estão corrigidos, com testes que reprovam as mutações correspondentes.
+- Não sobra CRÍTICO, ALTO nem MÉDIO.
+- **Publicar: liberado.** A autorização do usuário foi repassada pelo coordenador; o CI precisa ficar verde depois do push.
+
+### Status
+
+| Pendência | Bloqueia a tag `m-7`? |
+|---|---|
+| Teste no iPhone (Safari e app na tela de início: fechar/reabrir mantém o progresso, 48 pt, FPS; observar o M7-09) | **Sim** (usuário, depois de publicar) |
+| CI verde depois do push | **Sim** |
+| M7-01 a M7-08 | Não (resolvidos) |
+| M7-09, nota do BOM | Não |
