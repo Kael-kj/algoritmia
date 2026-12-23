@@ -116,3 +116,9 @@
   - Mutações K1–K6 reprovam. A K5 sobreviveu na primeira rodada: a checagem de somente leitura no `World` era redundante com a do `SaveManager`, então saiu; a mutação na do `SaveManager` (K5b) reprova.
 - **M8B-04 e M8B-05:** ficam como sugestões. **M8B-06:** reinstalar no tablet antes da tag (com aviso ao usuário).
 - GUT: 318/318.
+
+## 6. Tablet com a versão final (M8B-06)
+APK 0.8.1 de 3f0b653, instalado em 2026-12-23. A instalação passou sem pedir confirmação; o usuário autorizou a depuração USB com "Sempre permitir".
+- A grade do desvio aparece maior (usa a sobra de altura) e roda a 60 FPS.
+- **M8B-01:** com o painel de condição aberto, o Voltar do Android (`keyevent 4`) fechou só o painel. O desafio e o programa continuaram.
+- **M8B-02:** o desvio foi montado só com toques e deu resposta certa. O app foi fechado à força (`am force-stop`) sem tocar em Continuar. Ao reabrir e tocar na pedra, ela mostrou o desafio seguinte (os 3 corredores): a conclusão ficou salva.
