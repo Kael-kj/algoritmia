@@ -63,3 +63,14 @@
   - no achar o bug, tocar a linha errada mostra ✗ e tocar a certa mostra ✓, com a cor alinhada depois do ícone; os consertos aparecem sem cor.
   - O save do meu teste do Módulo 7 no tablet foi trocado por esse save de teste.
 - **iPhone: pendente**, depois da publicação.
+
+## Correções da auditoria (docs/AUDIT_MODULE_5C.md)
+- **M5C-01:** uma `\` no fim da linha não leva mais um texto de uma linha só para a linha seguinte. Teste nas 4 linguagens; no texto de várias linhas a `\` continua valendo.
+- **M5C-02:** teste do botão desativado (o texto de baixo continua invisível em todos os estados do `mark`) e da cor centralizada na altura do botão. As mutações K7 e K10 agora reprovam.
+- **M5C-03:** aspa simples no pseudocódigo é `bad_code` ("o texto vai entre aspas duplas"). O apóstrofo dentro de um texto entre aspas duplas continua valendo.
+- **M5C-04:** fica para o Módulo 15, junto com as Opções.
+  - Leitor de tela: o jogo não tem acessibilidade de leitor de tela hoje, e a duplicação entra na mesma revisão.
+  - Texto grande: a cor terá de ser refeita no tamanho novo.
+- **M5C-05:** fica como está; a prévia do arrasto é passageira.
+
+**GUT 242/242.** As mutações das correções reprovam: M5C-01 desfeito (4 falhas), M5C-03 desfeito (2), K7 (4) e K10 (1).

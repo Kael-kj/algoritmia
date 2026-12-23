@@ -240,6 +240,8 @@ static func _string_end(code: String, i: int, rule: Array) -> int:
 		if ch == "\n" and not multiline:
 			return -1
 		if escapes and ch == "\\":
+			if not multiline and i + 1 < n and code[i + 1] == "\n":
+				return -1  # a barra não leva o texto para a linha seguinte (M5C-01)
 			i += 2
 			continue
 		if code.substr(i, close.length()) == close:

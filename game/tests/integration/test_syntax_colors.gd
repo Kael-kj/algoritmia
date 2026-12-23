@@ -189,3 +189,23 @@ func test_lacuna_no_meio_do_texto() -> void:
 	assert_not_null(after, "pedaço depois da lacuna")
 	assert_string_contains(_colored(after).text, "[color=#%s] mundo\"" % [string_color])
 	screen.close()
+
+
+## M5C-02: o achar o bug desativa as linhas; o texto de baixo não reaparece, e a
+## cor fica centralizada na altura do botão, como o texto do botão.
+func test_botao_desativado_e_cor_centralizada() -> void:
+	await _open(BUG)
+	var w := screen.widget as FindBugWidget
+	var b: Button = w.line_buttons.values()[0]
+	for state in ["", "wrong", "right", "selected"]:
+		ChallengeWidget.mark(b, state)
+		b.disabled = true
+		for c in ["font_color", "font_disabled_color", "font_hover_color", "font_pressed_color",
+				"font_focus_color", "font_hover_pressed_color"]:
+			assert_eq(b.get_theme_color(c).a, 0.0, "%s invisível (%s, desativado)" % [c, state])
+		b.disabled = false
+	var r := _colored(b)
+	assert_eq(r.vertical_alignment, VERTICAL_ALIGNMENT_CENTER)
+	await wait_process_frames(2)
+	var mid_text := r.get_global_rect().get_center().y
+	assert_almost_eq(mid_text, b.get_global_rect().get_center().y, 1.0, "no meio da altura do botão")

@@ -376,3 +376,8 @@ func test_erros_antigos_continuam_pegos() -> void:
 	assert_eq(_check(_predict("python", "\"\"\"abre\nprint(1)")), ["bad_code"], "\"\"\" sem fechar")
 	assert_eq(_check(_predict("csharp", "int x = 1; // (")), [], "// no C# continua comentário")
 	assert_eq(_check(_predict("python", "x = 1  # (")), [], "# no Python continua comentário")
+	for lang in ["logica", "python", "csharp", "kotlin"]:
+		assert_eq(_check(_predict(lang, "x = \"abc\\\nxyz\"")), ["bad_code"], "M5C-01: \\ no fim da linha não continua o texto (%s)" % [lang])
+	assert_eq(_check(_predict("python", "x = \"\"\"abc\\\nxyz\"\"\"")), [], "no texto de várias linhas a \\ pode ficar no fim")
+	assert_eq(_check(_predict("logica", "mostrar('oi')")), ["bad_code"], "M5C-03: aspa simples no pseudocódigo")
+	assert_eq(_check(_predict("logica", "mostrar(\"d'água\")")), [], "apóstrofo dentro do texto vale")

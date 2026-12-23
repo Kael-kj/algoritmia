@@ -491,6 +491,11 @@ func _balanced(code: String, language: String, where: String) -> void:
 	if r["error"] == SyntaxTokenizer.ERR_COMMENT:
 		_err("bad_code", where, "comentário de bloco sem fechar")
 		return
+	if language == "logica":
+		for t: Dictionary in r["tokens"]:
+			if t["kind"] == SyntaxTokenizer.PUNCT and t["text"] == "'":
+				_err("bad_code", where, "no pseudocódigo o texto vai entre aspas duplas (M5C-03)")
+				return
 	var why := SyntaxTokenizer.check_balance(r["tokens"])
 	if not why.is_empty():
 		_err("bad_code", where, why)
