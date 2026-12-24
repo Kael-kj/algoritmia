@@ -276,3 +276,29 @@ func test_save_da_090_que_venceu_a_iris_passa_pela_rota() -> void:
 	await wait_for_signal(EventBus.map_loaded, 3)
 	Input.action_release("move_right")
 	assert_eq(world.current.id, "route_1", "passou pela passagem")
+
+
+func test_save_sem_a_vitoria_continua_trancado() -> void:
+	# M10A-06: só a vitória reabre a passagem ao carregar.
+	var save := SaveData.build("village", ROUTE_EXIT, "right", ["route_1_open"], 0, 0)
+	world.queue_free()
+	GameState.reset()
+	await _open(save)
+	assert_true(world.is_door_locked("route_1"), "sem vencer a Íris: trancada")
+	Input.action_press("move_right")
+	await wait_seconds(0.8)
+	Input.action_release("move_right")
+	assert_eq(world.current.id, "village", "continua na vila")
+
+
+func test_reabre_so_as_portas_do_on_win() -> void:
+	# M10A-07: flags do on_win não voltam a ligar ao carregar.
+	var saved_duels: Dictionary = ContentDB._duels.duplicate(true)
+	ContentDB._duels["teste_porta"] = {"on_win": [{"open_door": "porta_teste"}, {"set_flag": "flag_teste"}]}
+	var save := SaveData.build("village", ROUTE_EXIT, "right", ["duel.won.teste_porta"], 0, 0)
+	world.queue_free()
+	GameState.reset()
+	await _open(save)
+	assert_true(GameState.is_door_open("porta_teste"), "a porta abre")
+	assert_false(GameState.has_flag("flag_teste"), "a flag desligada continua desligada")
+	ContentDB._duels = saved_duels

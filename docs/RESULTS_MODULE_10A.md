@@ -50,7 +50,9 @@
 - **M10A-04:** `won`/`not_won` citam um duelo que existe, conferido pelo verificador com o `duels.json`.
 - **M10A-05 (desvio do plano §8):** o tempo máximo por passo existe só no `wait`. Os outros passos têm fim garantido: o `move` é limitado pelo caminho e para se o tile estiver ocupado, o `say` depende do toque, e o `duel` sempre termina em `_end_duel`, que emite `duel_ended` em todos os ramos.
 - **Mutações das correções:** F1–F7, 7 de 7 pegas (F7, o verificador sem os duelos, virou teste com o conteúdo real).
-- **GUT:** 411 testes passando.
+- **GUT:** 413 testes passando.
+- **Re-auditoria: APROVADO.** Os 2 BAIXOS novos (M10A-06: só a vitória reabre a porta; M10A-07: só os `open_door` do `on_win` são reaplicados) viraram testes; as mutações G2 e G3 do Auditor agora são pegas.
+- **Tablet com o APK corrigido:** vitória sobre a Mestra Íris (nível 2, Selo 1), passagem aberta, cena do Gabriel, aviso do tile e desafio do Caio, tudo a 60 FPS.
 
 ## 4. Limites conhecidos
 - A passagem trancada aparece como estrada aberta; só a fala diz que está fechada. A arte de portão fica para os capítulos.
