@@ -646,3 +646,22 @@ func test_eventos_com_o_conteudo_real() -> void:
 	b = base.duplicate(true)
 	b["events"]["events"][0]["steps"].append({"say": "fala_que_nao_existe"})
 	assert_true("bad_event" in _duel_codes(b), "diálogo inexistente no mapa")
+
+
+func test_jornada_com_o_conteudo_real() -> void:
+	# Módulo 10b: o exemplo do diário passa pelas regras do código de lógica.
+	var base := _duel_bundle()
+	assert_false("bad_journey" in _duel_codes(base), "o conteúdo real passa")
+	var cases := {
+		"tabulação no exemplo": func(b): b["journal"]["entries"][0]["example"] = "repita 2 vezes\n\tandar\nfim",
+		"texto sem fechar": func(b): b["journal"]["entries"][0]["example"] = "falar(\"oi)",
+		"aspas simples": func(b): b["journal"]["entries"][0]["example"] = "falar('oi')",
+		"desafio inexistente": func(b): b["journal"]["entries"][0]["if"] = {"done": "lg.tutorial.nao_existe.001"},
+		"8 Selos faltando": func(b): b["journey"]["seals"].pop_back(),
+	}
+	for k in cases:
+		var b: Dictionary = base.duplicate(true)
+		cases[k].call(b)
+		var codes := _duel_codes(b)
+		assert_true("bad_journey" in codes, k)
+		assert_eq(codes.filter(func(c): return c != "bad_journey"), [], k + ": só bad_journey")

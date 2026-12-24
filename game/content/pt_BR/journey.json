@@ -1,0 +1,12 @@
+{
+  "seals": [
+    {"n": 1, "name": "Selo da Ordem", "concept": "Sequência"},
+    {"n": 2, "name": "Selo do Eco", "concept": "Repetição"},
+    {"n": 3, "name": "Selo da Escolha", "concept": "Condição"},
+    {"n": 4, "name": "Selo da Memória", "concept": "Variáveis"},
+    {"n": 5, "name": "Selo da Persistência", "concept": "Repetir enquanto"},
+    {"n": 6, "name": "Selo do Juízo", "concept": "Lógica combinada"},
+    {"n": 7, "name": "Selo da Receita", "concept": "Procedimentos"},
+    {"n": 8, "name": "Selo da Coleção", "concept": "Listas"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {"id": "sequencia", "title": "Sequência", "if": {"done": "lg.tutorial.caminho.001"},
+     "text": "Um programa é uma lista de passos. O computador faz um de cada vez, na ordem em que estão escritos. Trocar a ordem muda o resultado.",
+     "example": "andar\nvirar à direita\nandar\nandar"},
+    {"id": "repeticao", "title": "Repetição", "if": {"done": "lg.tutorial.chaves.001"},
+     "text": "O repita faz os passos de dentro várias vezes. Assim, um programa curto faz um trabalho longo, sem copiar os mesmos passos.",
+     "example": "repita 3 vezes\n    andar\n    pegar\nfim"},
+    {"id": "condicao", "title": "Condição", "if": {"done": "lg.tutorial.desvio.001"},
+     "text": "O se olha o mundo na hora e escolhe o que fazer. O senão diz o que fazer quando a condição não vale.",
+     "example": "se frente livre então\n    andar\nsenão\n    virar à direita\nfim"},
+    {"id": "enquanto", "title": "Repetir enquanto", "if": {"done": "lg.tutorial.ate_chegar.001"},
+     "text": "O enquanto repete os passos até a condição deixar de valer. Serve quando você não sabe quantas vezes vai precisar.",
+     "example": "enquanto frente livre faça\n    andar\nfim"},
+    {"id": "variaveis", "title": "Variáveis", "if": {"done": "lg.tutorial.moedas.001"},
+     "text": "Uma variável guarda um valor com um nome. O programa pode ler o valor e trocar por outro, como um contador de moedas.",
+     "example": "moedas ← 0\nrepita 3 vezes\n    andar\n    moedas ← moedas + 1\nfim"},
+    {"id": "procedimentos", "title": "Procedimentos", "if": {"done": "lg.tutorial.contornar.001"},
+     "text": "Um procedimento é um comando novo que você ensina com outros passos. Depois, é só chamar o nome dele quantas vezes quiser.",
+     "example": "definir contornar\n    virar à esquerda\n    andar\n    virar à direita\nfim\ncontornar"},
+    {"id": "listas", "title": "Listas", "if": {"done": "lg.tutorial.fila.001"},
+     "text": "Uma lista guarda vários valores em ordem. O para cada passa por todos eles, um de cada vez.",
+     "example": "pedidos ← [2, 1, 3]\npara cada p em pedidos faça\n    entregar(p)\nfim"}
+  ]
+}

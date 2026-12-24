@@ -361,3 +361,9 @@ Reconfirmar limites em supabase.com/pricing no Módulo 8a.
 - **Execução:** o `World` cria um `EventPlayer`, que roda o primeiro evento que vale ao entrar no mapa (`check_enter`) ou ao pisar num tile (`check_step`). Cada passo usa peças do mundo (`event_dialogue`, `npc`, `move_thing`, `event_duel` e o sinal `duel_ended`). Durante a cena: sem andar, menu, interação, rival nem save.
 - **Bloqueio de tiles:** `MapData.blocks_terrain` (só terreno) + os NPCs e objetos montados no mapa agora (`World.blocked`). Assim um NPC com condição que não está no mapa não bloqueia, e o NPC que anda numa cena leva o bloqueio junto.
 - **Rota 1:** `scenes/world/route_1/`; a passagem da vila é uma porta trancada que o `on_win` da Mestra Íris abre (`open_door: route_1`).
+
+## Menu da jornada (Módulo 10b)
+- **Conteúdo:** `journey.json` (8 Selos), `achievements.json` e `journal.json`, lidos por `JourneyData` (puro). O `ContentDB` carrega só o formato; o `ContentLinter` confere também as referências e o exemplo do diário (código `bad_journey`).
+- **Regras:** `Achievements` (puro) tira o estado das flags (`seal.*`, `done.*`, `duel.won.*`) e do nível, e diz o que foi ganho agora (`ach.<id>`, `journal.<id>`).
+- **No mundo:** `JourneyWatcher` confere tudo no quadro seguinte a cada mudança de flag ou de nível, e também logo antes de gravar o save, para a conquista ir junto. Os avisos esperam o herói livre (`World.can_show_notice`) e o letreiro do HUD parado. Ao carregar um save, o progresso antigo é ganho **sem aviso**.
+- **Telas:** `scenes/ui/journey/` (`JourneyScreen` e as telas de Selos, Conquistas e Diário), abertas pelo `PauseMenu` em grade de 2 colunas. O Voltar e o Esc voltam da entrada do diário para a lista, da tela para o menu e do menu para o jogo. Um intervalo mínimo entre dois Voltar evita que o Voltar duplo do Android feche o menu junto com a tela.

@@ -71,3 +71,8 @@ func _apply_controls_visibility() -> void:
 	touch_controls.visible = _controls_on and DisplayServer.is_touchscreen_available()
 	if menu_button:
 		menu_button.visible = _controls_on
+
+
+## O letreiro (nome do mapa ou aviso) ainda está na tela?
+func title_busy() -> bool:
+	return _title_tween != null and _title_tween.is_running()

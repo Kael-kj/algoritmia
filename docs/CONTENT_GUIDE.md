@@ -302,6 +302,22 @@ NPC com condição: no mapa, `"if": {...}` (as mesmas condições) faz o NPC apa
 
 Portas nas laterais: quem chega por um spawn com uma porta ao lado olha para o lado oposto (para dentro do mapa).
 
+## 6c. Selos, Conquistas e Diário (Módulo 10b)
+
+Três arquivos em `content/pt_BR/`, conferidos pelo código `bad_journey`:
+
+- **`journey.json`**: `{"seals": [...]}` com exatamente 8 Selos, em ordem: `n` (1 a 8), `name` (até 20 caracteres) e `concept` (até 18). Os Selos ganhos são as flags `seal.<n>` do Módulo 9.
+- **`achievements.json`**: `{"achievements": [...]}`, cada uma com `id`, `name` (até 32), `description` (até 80) e `when` com **uma** condição:
+  - `{"flag": "x"}`;
+  - `{"seals": n}` (1 a 8);
+  - `{"level": n}` (2 até o nível máximo);
+  - `{"challenges": n}` (desafios feitos);
+  - `{"duels": n}` (duelos vencidos).
+  Ganhar liga a flag `ach.<id>`. A tela mostra o nome das que faltam, com "?" no lugar da descrição.
+- **`journal.json`**: `{"entries": [...]}`, cada uma com `id`, `title` (até 28), `text` (até 240), `example` (pseudocódigo, até 8 linhas) e `if` com **uma** condição: `{"flag": "x"}` ou `{"done": "<id do desafio>"}`. Liberar liga a flag `journal.<id>`. O exemplo passa pelas mesmas regras do código de um desafio de lógica (indentação de 4 espaços, aspas duplas, nada sem fechar).
+
+O aviso de conquista e o de entrada nova saem uma vez só, quando o herói fica livre. O progresso que já vinha no save de uma versão anterior é ganho sem aviso.
+
 ## 7. Códigos de erro
 
 | Código | Significa |

@@ -45,6 +45,18 @@ Os vetores de `build_program` ficam no mesmo `answers.json` (programas certos e 
 
 **Eventos e rotas (Módulo 10a):** `test_event_data.gd` (o caso bom e o conteúdo real; um exemplo inválido por regra; o caminho segue a posição do NPC; diálogo que abre desafio; condições `won`/`not_won`; rodar uma vez e `repeat`; NPC com condição); `test_event_world.gd` (na vila e na Rota 1, com teclas: passagem trancada até a Íris; a cena de entrada roda uma vez, prende os controles até o fim e não deixa salvar nem abrir o menu; ida e volta pelo mesmo ponto; o Gabriel some depois da cena; sem repetir depois de carregar; fechar no meio faz recomeçar; evento de tile; NPC parado pelo herói no caminho; duelo numa cena, com vitória e com derrota; direção ao chegar por porta lateral).
 
+**Menu da jornada (Módulo 10b):**
+- `test_journey_data.gd`: o conteúdo real; um exemplo inválido por regra dos três arquivos; o estado vindo das flags; ganhar uma vez; o diário liberado por desafio ou flag.
+- `test_content_linter.gd`: o exemplo do diário passa pelas regras de código; o desafio citado existe.
+- `test_journey_menu.gd`, em 960×540 com cliques de verdade:
+  - os 6 botões à vista e com ≥ 48 pt;
+  - Selos, Conquistas e Diário refletem o save, também no pior caso de texto;
+  - a conquista e o aviso saem uma vez, sem repetir depois de carregar;
+  - o progresso antigo é ganho sem aviso;
+  - o aviso espera o menu fechar;
+  - a conquista vai no save da hora;
+  - o Voltar duplo do Android e o Esc.
+
 **Duelos (Módulo 9):** `test_duel_rules.gd` (regra: vitória, derrota, golpe por dificuldade, dica dá a vez ao rival, fuga proibida contra o guardião, desafios em ordem e em volta; nível e energia; linha de visão nas 4 direções, alcance, bloqueio, de lado e atrás); `test_duel_world.gd` (na vila, com teclas: a Lia vê, anda e desafia; árvore e lado não; vitória com experiência e sem desafiar de novo, nem depois de salvar e carregar; derrota no descanso sem perder nada; erro com explicação, dica com custo; sair do golpe sem responder; fuga e novo desafio só depois de sair da vista; guardiã com Selo e sem fuga; sem save no duelo); `test_duel_screen.gd` (pior caso em 480×270, cliques de verdade, Voltar e tecla repetida); save schema 2 em `test_save_data.gd`; experiência só na primeira vez em `test_challenge_service.gd`; regras de `duels.json` e dos NPCs de duelo em `test_content_linter.gd`.
 
 **Tela do montar o programa (`test_program_widget.gd` no 8a, `test_program_widget_8b.gd` no 8b, `test_program_widget_8c.gd` no 8c):** cliques e toques de verdade (a camada do GUT fica escondida). No 8b: `se`/`senão`/`enquanto`, painel de condição (cada botão, Voltar, Pronto), `←`, sim/não na animação, Mapa, layout em 480×270 (inclusive o pior caso, com todos os blocos), M8A-R1 e M8A-R2.

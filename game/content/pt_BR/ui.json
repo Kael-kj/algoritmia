@@ -64,5 +64,13 @@
   "duel_seal": "E recebeu o Selo %d!",
   "duel_lost": "Sua energia acabou. Hora de descansar e tentar de novo.",
   "duel_no_flee": "Não dá para fugir de um duelo de guardião.",
-  "mentor": {"name": "Conselheiro Gabriel", "sprite": "mentor"}
+  "mentor": {"name": "Conselheiro Gabriel", "sprite": "mentor"},
+  "menu_seals": "Selos",
+  "menu_achievements": "Conquistas",
+  "menu_journal": "Diário",
+  "journey_back": "Voltar",
+  "journey_locked": "?",
+  "seal_number": "Selo %d",
+  "ach_notice": "Conquista: %s!",
+  "journal_notice": "Novo no Diário: %s"
 }

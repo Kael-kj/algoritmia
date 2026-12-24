@@ -61,7 +61,9 @@ const UI_KEYS := ["hint", "continue", "exit", "right", "wrong", "no_more_hints",
 	"prog_too_many", "prog_not_at_goal", "prog_keys_left", "prog_too_many_blocks", "prog_invalid",
 	"prog_wrong_value", "prog_on_map", "prog_map", "prog_condition", "prog_done", "prog_back", "prog_too_big", "prog_no_one", "prog_missing", "prog_wrong_delivery", "prog_call_in_def", "prog_for_in_def", "prog_unused", "prog_yes", "prog_no",
 	"duel_program", "duel_hint", "duel_flee", "duel_you", "duel_level", "duel_start", "duel_you_hit", "duel_rival_hit",
-	"duel_wrong", "duel_hint_text", "duel_won", "duel_level_up", "duel_seal", "duel_lost", "duel_no_flee"]
+	"duel_wrong", "duel_hint_text", "duel_won", "duel_level_up", "duel_seal", "duel_lost", "duel_no_flee",
+	"menu_seals", "menu_achievements", "menu_journal", "journey_back", "journey_locked", "seal_number",
+	"ach_notice", "journal_notice"]
 const MAX_UI_TEXT := 80
 const MANIFEST_FIELDS := ["schema_version", "content_version", "regions", "dialogues"]
 
@@ -81,7 +83,7 @@ const COPY_PREFIX := 24
 const CODES := ["bad_json", "bad_manifest", "schema_version", "bad_id", "duplicate_id",
 	"unknown_type", "unknown_field", "missing_field", "bad_type", "bad_answer", "blank_count",
 	"bad_points", "empty_text", "text_too_long", "bad_code", "missing_challenge",
-	"bad_dialogue", "bad_map", "text_in_code", "bad_program", "bad_duel", "bad_event"]
+	"bad_dialogue", "bad_map", "text_in_code", "bad_program", "bad_duel", "bad_event", "bad_journey"]
 
 var errors: Array = []
 
@@ -154,6 +156,9 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 	if bundle.has("events"):
 		_check_events(bundle["events"], maps, runners, duels)
 
+	if bundle.has("journey") or bundle.has("achievements") or bundle.has("journal"):
+		_check_journey(bundle, seen, texts)
+
 	if bundle.has("ui"):
 		check_ui(bundle["ui"], sprite_exists)
 
@@ -176,6 +181,9 @@ static func load_project() -> Dictionary:
 		"ui": _read_json(CONTENT_ROOT + "ui.json"),
 		"duels": _read_json(CONTENT_ROOT + "duels.json"),
 		"events": _read_json(CONTENT_ROOT + "events.json"),
+		"journey": _read_json(CONTENT_ROOT + "journey.json"),
+		"achievements": _read_json(CONTENT_ROOT + "achievements.json"),
+		"journal": _read_json(CONTENT_ROOT + "journal.json"),
 		"maps": {},
 		"sources": {},
 	}
@@ -965,6 +973,28 @@ func _check_events(data: Variant, maps: Dictionary, runners: Dictionary, duels: 
 	for e in parsed["errors"]:
 		_err("bad_event", "events.json", "%s: %s" % [e["id"], e["message"]])
 
+
+
+## Confere journey.json, achievements.json e journal.json (Módulo 10b). O exemplo
+## do diário passa pelas mesmas regras do código de um desafio de lógica.
+func _check_journey(bundle: Dictionary, seen: Dictionary, texts: Array) -> void:
+	var parsed := JourneyData.parse(bundle.get("journey"), bundle.get("achievements"),
+		bundle.get("journal"), func(id: String) -> bool: return seen.has(id))
+	for e in parsed["errors"]:
+		_err("bad_journey", e["where"], e["message"])
+	for s in parsed["seals"]:
+		texts.append(s["name"])  # o conceito é uma palavra solta (aparece em comentários)
+	for a in parsed["achievements"]:
+		texts.append_array([a["name"], a["description"]])
+	for e in parsed["journal"]:
+		texts.append(e["text"])  # o título é o nome do conceito
+		var before := errors.size()
+		_code(e["example"], "logica", "journal.json %s" % [e["id"]], true)
+		var tok := SyntaxTokenizer.tokenize(e["example"], "logica")
+		if not str(tok["error"]).is_empty():
+			_err("bad_journey", "journal.json %s" % [e["id"]], "o exemplo não passa no realce: %s" % [tok["error"]])
+		for i in range(before, errors.size()):
+			errors[i]["code"] = "bad_journey"
 
 ## Confere duels.json (Módulo 9); devolve os duelos válidos.
 func _check_duels(data: Variant, seen: Dictionary, sprite_exists: Callable, texts: Array) -> Dictionary:

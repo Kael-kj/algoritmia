@@ -1,0 +1,10 @@
+{
+  "achievements": [
+    {"id": "primeiro_desafio", "name": "Primeiro passo", "description": "Resolva o seu primeiro desafio.", "when": {"challenges": 1}},
+    {"id": "primeiro_duelo", "name": "Primeiro duelo vencido", "description": "Vença um duelo de programação.", "when": {"duels": 1}},
+    {"id": "primeiro_selo", "name": "Guardião do primeiro Selo", "description": "Conquiste o primeiro Selo.", "when": {"seals": 1}},
+    {"id": "nivel_3", "name": "Aprendiz dedicado", "description": "Chegue ao nível 3.", "when": {"level": 3}},
+    {"id": "dez_desafios", "name": "Mente afiada", "description": "Resolva 10 desafios.", "when": {"challenges": 10}},
+    {"id": "saiu_da_vila", "name": "Pé na estrada", "description": "Entre na Rota 1 pela primeira vez.", "when": {"flag": "event.gabriel_rota"}}
+  ]
+}

@@ -13,6 +13,7 @@ var _challenges: Dictionary = {}  # id → desafio
 var _by_region: Dictionary = {}   # região → Array de ids, na ordem do arquivo
 var _duels: Dictionary = {}       # id → duelo (Módulo 9)
 var _events: Dictionary = {}      # id do mapa → [evento] (Módulo 10a)
+var _journey: Dictionary = {"seals": [], "achievements": [], "journal": []}  # Módulo 10b
 const _SERVICE := preload("res://scripts/autoload/challenge_service.gd")
 
 
@@ -27,6 +28,7 @@ func load_from(root: String) -> int:
 	_duels = {}
 	_events = {}
 	content_version = 0
+	_journey = {"seals": [], "achievements": [], "journal": []}
 	var ui_data = _read(root + "ui.json")
 	ui = ui_data if ui_data is Dictionary else {}
 	var manifest = _read(root + "manifest.json")
@@ -68,6 +70,7 @@ func load_from(root: String) -> int:
 			_by_region[name].append(id)
 	_load_duels(root)
 	_load_events(root)
+	_load_journey(root)
 	if OS.is_debug_build():
 		print("[content] ContentDB: %d desafios (conteúdo v%d)" % [_challenges.size(), content_version])
 	return _challenges.size()
@@ -155,3 +158,28 @@ func events_for(map_id: String) -> Array:
 ## Ids dos duelos válidos.
 func duel_ids() -> Array:
 	return _duels.keys()
+
+
+## Selos, conquistas e diário (Módulo 10b): só os itens válidos.
+func _load_journey(root: String) -> void:
+	var files := [_read(root + "journey.json"), _read(root + "achievements.json"), _read(root + "journal.json")]
+	if files.all(func(f): return f == null):
+		return  # conteúdo sem a jornada (os de teste): nada a mostrar
+	var parsed := JourneyData.parse(files[0], files[1], files[2], has_challenge)
+	for e in parsed["errors"]:
+		push_error("ContentDB: %s: %s" % [e["where"], e["message"]])
+	parsed.erase("errors")
+	_journey = parsed
+
+
+## Os 8 Selos: [{"n", "name", "concept"}].
+func seals() -> Array:
+	return (_journey["seals"] as Array).duplicate(true)
+
+
+func achievements() -> Array:
+	return (_journey["achievements"] as Array).duplicate(true)
+
+
+func journal_entries() -> Array:
+	return (_journey["journal"] as Array).duplicate(true)

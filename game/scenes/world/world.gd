@@ -28,6 +28,8 @@ var map_pattern := MAP_DIR
 var change_scene: Callable
 var pause_menu: PauseMenu
 var event_player: EventPlayer
+## Conquistas e diário (Módulo 10b).
+var journey_watcher: JourneyWatcher
 
 var current: MapData
 var dialogues: DialogueRunner
@@ -87,6 +89,10 @@ func _ready() -> void:
 	duel_screen.challenge_screen = challenge_screen
 	add_child(duel_screen)
 	duel_screen.finished.connect(_on_duel_finished)
+	journey_watcher = JourneyWatcher.new()
+	journey_watcher.name = "JourneyWatcher"
+	journey_watcher.world = self
+	add_child(journey_watcher)
 	event_player = EventPlayer.new()
 	event_player.name = "EventPlayer"
 	event_player.world = self
@@ -107,6 +113,7 @@ func _ready() -> void:
 		GameState.rest_map = str(save["rest_map"])
 		GameState.rest_spawn = str(save["rest_spawn"])
 		_reopen_won_doors()
+		journey_watcher.check(true)
 		var look: int = MovementMath.FACING_NAMES.find(save["facing"])
 		await _load_map(save["map"], "", SaveData.cell_of(save), look)
 
@@ -521,6 +528,7 @@ func save_now(allow_challenge := false) -> bool:
 
 ## Grava o estado de agora (o herói parado na célula dele).
 func _write_save() -> bool:
+	journey_watcher.check(false)  # a conquista ganha agora vai junto no save
 	var data := SaveData.build(current.id, player.cell(), MovementMath.FACING_NAMES[player.facing],
 		GameState.flags(), GameState.play_seconds, GameState.xp, GameState.rest_map, GameState.rest_spawn)
 	var ok := SaveManager.save_game(data)
@@ -737,3 +745,10 @@ func _fade_to(alpha: float) -> void:
 func _log(message: String) -> void:
 	if OS.is_debug_build():
 		print("[world] " + message)
+
+
+## Pode mostrar um aviso da jornada (Módulo 10b)? Só com o herói livre e o
+## letreiro do HUD parado (nome do mapa, nível ganho).
+func can_show_notice() -> bool:
+	return not _busy and current != null and not _in_overlay() and not event_player.running \
+		and player.controls_enabled and not hud.title_busy()

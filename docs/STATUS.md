@@ -57,7 +57,7 @@
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Módulo 10 (mundo da jornada): plano aprovado (`docs/PLAN_MODULE_10.md`), em duas partes; implementando a **10a** (eventos e rotas): aprovada na re-auditoria e publicada (v0.10.0; `docs/RESULTS_MODULE_10A.md`). Conferida no iPhone com o save existente (tag m-10a).
+Módulo 10 (mundo da jornada): plano aprovado (`docs/PLAN_MODULE_10.md`), em duas partes; implementando a **10a** (eventos e rotas): aprovada na re-auditoria e publicada (v0.10.0; `docs/RESULTS_MODULE_10A.md`). Conferida no iPhone com o save existente (tag m-10a). A **10b** (menu da jornada: Selos, Conquistas e Diário) está implementada, em auditoria (`docs/RESULTS_MODULE_10B.md`).
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
