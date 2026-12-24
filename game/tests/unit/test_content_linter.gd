@@ -597,6 +597,7 @@ func test_duelos() -> void:
 		"campo estranho": func(b): lia.call(b)["vida"] = 3,
 		"sprite inexistente": func(b): lia.call(b)["sprite"] = "sem_folha",
 		"id repetido": func(b): iris.call(b)["id"] = "lia_vila",
+		"id inválido": func(b): lia.call(b)["id"] = "Lia Vila",
 		"duelo sem NPC": func(b): b["duels"]["duels"].append(lia.call(b).merged({"id": "outra"}, true)),
 	}
 	for k in cases:

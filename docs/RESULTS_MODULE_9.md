@@ -8,7 +8,7 @@
   - `Progression`: a tabela de níveis e a energia de 10 + 2 por nível.
   - `SightMath`: linha reta, cortada pelo primeiro tile bloqueado.
 - **Conteúdo:**
-  - `duels.json`, lido e conferido pelo `DuelData`: a rival Lia (alcance 4, 3 desafios) e a Mestra Íris (guardiã do Selo 1, 4 desafios, `on_win` liga `route_1_open`);
+  - `duels.json`, lido e conferido pelo `DuelData`: a rival Lia (alcance 4: sequência e ordem) e a Mestra Íris (guardiã do Selo 1: caminho, chaves e desvio; `on_win` liga `route_1_open`), só com desafios de lógica (M9-07);
   - 15 textos `duel_*` no `ui.json`;
   - sprites novos, gerados pelos nossos scripts (presets `lia` e `iris`).
 - **Verificador** (código `bad_duel`):
@@ -72,6 +72,17 @@
   - o Voltar no desafio fechou só o desafio, e o Voltar no duelo fugiu, com a Lia voltando para o lugar;
   - **60 FPS** o tempo todo.
 - **iPhone:** fica com o usuário, depois da publicação.
+
+## 3b. Correções da auditoria (M9-01 a M9-07)
+- **M9-01 (MÉDIO):** no duelo, com o Rodar já apertado, o Sair e o Voltar não apagam a tentativa: pulam a animação e a resposta decide o golpe (`answer_pending`/`finish_pending` no widget, conferidos no `close()` da tela). Teste com o Voltar de verdade no meio da animação.
+- **M9-02:** a migração 1 → 2 recalcula a experiência pela soma dos pontos dos desafios já feitos (com teto). Testes na migração e no carregar o arquivo.
+- **M9-03:** a vitória é salva na hora, antes da fala final.
+- **M9-04:** testes para desafio de tipo sem tela, id inválido e 7 desafios.
+- **M9-05:** teste de que trocar de mapa esquece a fuga.
+- **M9-06:** subir de nível ao resolver um desafio no mundo mostra "Você subiu para o nível N!" quando o desafio fecha.
+- **M9-07:** os duelos usam só desafios de lógica.
+- **Mutações das correções:** R1–R9, 9 de 9 pegas (inclui as duas que o Auditor viu sobreviver: tipo sem tela e `_ignored.clear()`).
+- **GUT:** 388 testes passando; verificador com 0 erros; `BUILD_GAME_OK`.
 
 ## 4. Limites conhecidos
 - Os números (golpes, energia, experiência) são uma primeira proposta, a revisar no playtest (Módulo 18).

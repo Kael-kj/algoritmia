@@ -858,6 +858,16 @@ func _block_at(path: Array) -> Dictionary:
 	return b
 
 
+func answer_pending() -> bool:
+	return not _pending_answer.is_empty()
+
+
+func finish_pending() -> void:
+	grid.skip()
+	if not _pending_answer.is_empty():
+		_on_finished()
+
+
 func _on_finished() -> void:
 	running_test = ""
 	_refresh()

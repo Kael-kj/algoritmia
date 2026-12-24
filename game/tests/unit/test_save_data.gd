@@ -138,3 +138,23 @@ func test_v1_vira_v2() -> void:
 	assert_eq(SaveData.validate(r["data"]), "")
 	assert_eq([r["data"]["xp"], r["data"]["rest_map"], r["data"]["rest_spawn"]], [0, "", ""])
 	assert_eq(r["data"]["flags"], v1["flags"], "o resto fica igual")
+
+
+func test_v1_vira_v2_com_a_experiencia_dos_desafios_feitos() -> void:
+	# M9-02: o save antigo não perde a experiência dos desafios já feitos.
+	var v1 := _ok()
+	v1["schema_version"] = 1
+	v1["flags"] = ["done.lg.tutorial.sequencia.001", "done.lg.tutorial.desvio.001", "house_key", "done.sumiu"]
+	for k in ["xp", "rest_map", "rest_spawn"]:
+		v1.erase(k)
+	var pts := func(id: String) -> int:
+		return int(ContentDB.get_challenge(id).get("points", 0)) if ContentDB.has_challenge(id) else 0
+	var want := 0
+	for id in ["lg.tutorial.sequencia.001", "lg.tutorial.desvio.001"]:
+		want += int(ContentDB.get_challenge(id)["points"])
+	assert_gt(want, 0)
+	var r := SaveMigrator.migrate(v1, pts)
+	assert_eq(r["result"], SaveMigrator.Result.OK)
+	assert_eq(r["data"]["xp"], want, "soma dos pontos; desafio que sumiu vale 0")
+	assert_eq(SaveData.validate(r["data"]), "")
+	assert_eq(SaveMigrator.migrate(v1, func(_id: String) -> int: return 999999)["data"]["xp"], Progression.MAX_XP, "teto")

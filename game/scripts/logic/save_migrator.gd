@@ -13,7 +13,9 @@ const STEPS := {0: "_v0_to_v1", 1: "_v1_to_v2"}
 
 ## Devolve {"result": Result, "data": Dictionary}. TOO_NEW: save de uma versão
 ## mais nova do jogo; quem chama não deve gravar por cima.
-static func migrate(d: Variant) -> Dictionary:
+## [param points]: pontos de um desafio pelo id (a 1 → 2 recalcula a experiência dos
+## desafios já feitos, M9-02). Sem ele, cada desafio vale 0.
+static func migrate(d: Variant, points := Callable()) -> Dictionary:
 	if not d is Dictionary or not d.has("schema_version"):
 		return {"result": Result.INVALID, "data": {}}
 	var v = d["schema_version"]
@@ -26,7 +28,7 @@ static func migrate(d: Variant) -> Dictionary:
 	while version < SaveData.SCHEMA_VERSION:
 		if not STEPS.has(version):
 			return {"result": Result.INVALID, "data": {}}
-		data = Callable(SaveMigrator, STEPS[version]).call(data)
+		data = Callable(SaveMigrator, STEPS[version]).call(data, points)
 		if data.is_empty():
 			return {"result": Result.INVALID, "data": {}}
 		version += 1
@@ -34,7 +36,7 @@ static func migrate(d: Variant) -> Dictionary:
 	return {"result": Result.OK, "data": data}
 
 
-static func _v0_to_v1(d: Dictionary) -> Dictionary:
+static func _v0_to_v1(d: Dictionary, _points: Callable) -> Dictionary:
 	var pos = d.get("position")
 	var flags = d.get("flags")
 	if not pos is Array or pos.size() != 2 or not flags is Dictionary:
@@ -56,9 +58,16 @@ static func _v0_to_v1(d: Dictionary) -> Dictionary:
 
 
 ## Schema 2 (Módulo 9): sem experiência nem descanso ainda.
-static func _v1_to_v2(d: Dictionary) -> Dictionary:
+static func _v1_to_v2(d: Dictionary, points: Callable) -> Dictionary:
 	var out := d.duplicate(true)
-	out["xp"] = 0
+	# A experiência dos desafios já feitos (antes do schema 2 não era guardada).
+	var xp := 0
+	var flags = d.get("flags")
+	if points.is_valid() and flags is Array:
+		for f in flags:
+			if f is String and f.begins_with(DialogueRunner.DONE_PREFIX):
+				xp += int(points.call(f.trim_prefix(DialogueRunner.DONE_PREFIX)))
+	out["xp"] = Progression.clamp_xp(xp)
 	out["rest_map"] = ""
 	out["rest_spawn"] = ""
 	return out

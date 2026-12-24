@@ -85,8 +85,11 @@ func _strike(right: bool) -> void:
 	await wait_process_frames(2)
 	assert_true(world.challenge_screen.is_open(), "golpe abre o desafio")
 	assert_true(world.challenge_screen.duel_mode)
-	var answer: Dictionary = c["answer"].duplicate(true)
-	if not right:
+	var answer: Dictionary = {"program": c["solution"].duplicate(true)} if c.has("solution") \
+		else c["answer"].duplicate(true)
+	if not right and answer.has("program"):
+		answer["program"] = [{"do": "andar"}]
+	elif not right:
 		if answer.has("option"):
 			answer["option"] = "d" if answer["option"] != "d" else "c"
 		else:
@@ -168,6 +171,21 @@ func test_vitoria_da_experiencia_e_o_rival_nao_luta_de_novo() -> void:
 	assert_false(world.dialogue_box.is_open(), "depois de carregar, também não")
 
 
+
+func test_vitoria_fica_salva_ja_na_fala_final() -> void:
+	# M9-03: fechar o app na fala "você me venceu" não perde a vitória.
+	var ds := await _duel_lia()
+	for i in 3:
+		await _strike(true)
+	ds.close()
+	await wait_process_frames(2)
+	assert_true(world.dialogue_box.is_open(), "a fala final na tela")
+	var data := SaveManager.load_game()
+	assert_false(data.is_empty(), "já salvou")
+	assert_true("duel.won.lia_vila" in data["flags"])
+	assert_eq(int(data["xp"]), 30)
+	await _talk_to_end()
+
 func test_derrota_leva_ao_descanso_sem_perder_nada() -> void:
 	# Passa pela casa (o descanso) e volta.
 	EventBus.door_entered.emit("house", "entry")
@@ -247,6 +265,39 @@ func test_sair_do_desafio_sem_responder_nao_conta() -> void:
 	assert_false(world.player.controls_enabled, "o duelo continua")
 
 
+
+func test_voltar_na_animacao_do_programa_conta_a_tentativa() -> void:
+	# M9-01: Rodar já apertado; o Voltar no meio da animação não apaga o golpe.
+	await _place(IRIS_HOME + Vector2i.LEFT, F.RIGHT)
+	assert_true(world.try_interact())
+	await _talk_to_end()
+	await wait_process_frames(2)
+	var ds: DuelScreen = world.duel_screen
+	ds.rules.used = 2  # o desafio da vez é lg.tutorial.caminho.001 (montar o programa)
+	var id := ds.rules.current_challenge()
+	assert_eq(ContentDB.get_challenge(id)["type"], "build_program")
+	ds.program()
+	await wait_process_frames(2)
+	var cs: ChallengeScreen = world.challenge_screen
+	var w: ProgramWidget = cs.widget
+	w.program = [{"do": "andar"}, {"do": "andar"}]
+	w.run()
+	await wait_process_frames(2)
+	assert_true(w.grid.is_playing(), "animação rodando")
+	assert_eq(cs.duel_outcome, "", "a resposta ainda não chegou")
+	var key := InputEventAction.new()
+	key.action = "ui_cancel"
+	key.pressed = true
+	Input.parse_input_event(key)
+	await wait_process_frames(2)
+	assert_eq(cs.duel_outcome, "wrong", "o Voltar pulou a animação e a resposta contou")
+	assert_true(cs.is_open(), "fica aberto com a explicação")
+	assert_true(cs.continue_button.visible)
+	cs.close()
+	await _settle()
+	assert_lt(ds.rules.hero, ds.rules.hero_max, "levou o golpe")
+	assert_ne(ds.rules.current_challenge(), id, "o próximo desafio")
+
 func test_fuga_e_o_rival_desafia_de_novo_depois() -> void:
 	await _place(Vector2i(22, 10), F.LEFT)
 	await _hold("move_left", 0.6)
@@ -273,6 +324,27 @@ func test_fuga_e_o_rival_desafia_de_novo_depois() -> void:
 	assert_true(await _wait_until(func(): return world.dialogue_box.is_open()), "desafia de novo")
 	await _talk_to_end()
 
+
+
+func test_trocar_de_mapa_esquece_a_fuga() -> void:
+	# M9-05: depois de fugir, sair do mapa e voltar: o rival desafia de novo na vista.
+	await _place(Vector2i(22, 10), F.LEFT)
+	await _hold("move_left", 0.6)
+	assert_true(await _wait_until(func(): return world.dialogue_box.is_open()))
+	await _talk_to_end()
+	await wait_process_frames(2)
+	world.duel_screen.flee()
+	await wait_seconds(Npc.STEP_TIME * 3 + 0.3)
+	assert_true(world.player.controls_enabled)
+	EventBus.door_entered.emit("house", "entry")
+	await wait_for_signal(EventBus.map_loaded, 3)
+	EventBus.door_entered.emit("village", "house_door")
+	await wait_for_signal(EventBus.map_loaded, 3)
+	await wait_seconds(0.6)
+	await _place(Vector2i(20, 10), F.DOWN)
+	await _hold("move_down", 0.3)
+	assert_true(await _wait_until(func(): return world.dialogue_box.is_open()), "desafia de novo")
+	await _talk_to_end()
 
 func test_guardia_da_o_selo_e_nao_deixa_fugir() -> void:
 	await _place(IRIS_HOME + Vector2i.LEFT, F.RIGHT)
@@ -303,3 +375,17 @@ func test_nao_salva_durante_o_duelo() -> void:
 	assert_false(world.save_now(), "duelo aberto")
 	assert_false(world.save_now(true), "nem pelo segundo plano")
 	assert_false(world.open_menu(), "nem menu")
+
+
+func test_subir_de_nivel_fora_do_duelo_mostra_o_aviso() -> void:
+	# M9-06: o nível sobe ao resolver um desafio no mundo, e o aviso aparece.
+	GameState.xp = 35
+	var id := "lg.tutorial.sequencia.001"
+	assert_true(world.challenge_screen.open(id))
+	await wait_process_frames(2)
+	world.challenge_screen.choose(ContentDB.get_challenge(id)["answer"])
+	assert_eq(GameState.level(), 2)
+	world.challenge_screen.close()
+	await wait_process_frames(3)
+	assert_eq(world.hud.map_title.text, ContentDB.text("duel_level_up") % [2])
+	assert_gt(world.hud.map_title.modulate.a, 0.0, "aparecendo")

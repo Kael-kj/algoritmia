@@ -164,6 +164,17 @@ func scroll_area() -> ScrollContainer:
 	return null
 
 
+## Resposta já dada e ainda não entregue (montar o programa: Rodar apertado, animação
+## rodando). No duelo, sair nesse momento não pode apagar a tentativa (M9-01).
+func answer_pending() -> bool:
+	return false
+
+
+## Entrega já a resposta pendente (pula a animação).
+func finish_pending() -> void:
+	pass
+
+
 ## Voltar (tecla ou Android) com o desafio aberto: true se o widget o usou (ex.: fechar
 ## um painel próprio). false: a tela fecha o desafio.
 func handle_back() -> bool:

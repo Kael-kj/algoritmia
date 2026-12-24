@@ -47,6 +47,8 @@ var _duel_walk: Array = []
 ## id do rival → true enquanto o herói continua na linha de visão depois de fugir:
 ## ele só desafia de novo quando o herói sair e voltar.
 var _ignored: Dictionary = {}
+## Nível novo ganho fora do duelo, a mostrar quando o desafio fechar (M9-06).
+var _level_notice := 0
 
 @onready var player: Player = $Player
 @onready var hud = $Hud
@@ -59,6 +61,7 @@ func _ready() -> void:
 	_tile_set = TileCatalog.build_tileset()
 	EventBus.door_entered.connect(_on_door_entered)
 	GameState.flag_changed.connect(func(_f: String, _v: bool) -> void: _refresh_locks())
+	GameState.level_up.connect(func(l: int) -> void: _level_notice = 0 if _duel_npc != null else l)
 	get_viewport().size_changed.connect(_update_camera_limits)
 	player.mover.is_free = is_free
 	# Para na porta e no tile em que um rival vê o herói (Módulo 9).
@@ -239,6 +242,9 @@ func _on_challenge_closed(id: String, completed: bool) -> void:
 	hud.set_controls_visible(true)
 	if completed:
 		save_now()
+	if _level_notice > 0:
+		hud.show_map_title(ContentDB.text("duel_level_up") % [_level_notice])
+		_level_notice = 0
 
 
 func _in_overlay() -> bool:
@@ -347,6 +353,8 @@ func _on_duel_finished(id: String, state: int) -> void:
 				GameState.set_flag(DuelData.seal_flag(int(d["seal"])))
 			GameState.apply_actions(d.get("on_win", []))
 			GameState.add_xp(int(Progression.DUEL_XP[d["kind"]]))
+			# Salva já: fechar o app na fala final não perde a vitória (M9-03).
+			_write_save()
 			_duel_phase = "win"
 			if not start_dialogue("win", _duel_npc, r):
 				_end_duel(false)
@@ -413,6 +421,11 @@ func save_now(allow_challenge := false) -> bool:
 		return false
 	if challenge_screen.is_open() and not allow_challenge:
 		return false
+	return _write_save()
+
+
+## Grava o estado de agora (o herói parado na célula dele).
+func _write_save() -> bool:
 	var data := SaveData.build(current.id, player.cell(), MovementMath.FACING_NAMES[player.facing],
 		GameState.flags(), GameState.play_seconds, GameState.xp, GameState.rest_map, GameState.rest_spawn)
 	var ok := SaveManager.save_game(data)

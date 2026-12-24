@@ -147,3 +147,26 @@ func test_caminho_ate_o_heroi() -> void:
 	assert_eq(SightMath.path_to(Vector2i(0, 0), Vector2i.RIGHT, Vector2i(4, 0)),
 		[Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)] as Array[Vector2i])
 	assert_eq(SightMath.path_to(Vector2i(0, 0), Vector2i.DOWN, Vector2i(0, 1)), [] as Array[Vector2i], "já ao lado")
+
+
+# --- DuelData.parse direto (M9-04) ---------------------------------------------
+
+func _parse_one(changes: Dictionary, types := {}) -> Array:
+	var d := {"id": "x_vila", "kind": "rival", "name": "X", "sprite": "lia", "energy": 12, "attack": 3,
+		"sight": 3, "challenges": ["a.b.c.001", "a.b.c.002"],
+		"intro": "Oi.", "win": "Ganhou.", "lose": "Perdeu.", "after": "Até."}
+	d.merge(changes, true)
+	var type_of := func(id: String) -> String: return str(types.get(id, "multiple_choice"))
+	return DuelData.parse({"duels": [d]}, type_of, ["multiple_choice", "build_program"])["errors"]
+
+
+func test_parse_desafios() -> void:
+	assert_eq(_parse_one({}), [], "o caso bom passa")
+	assert_eq(_parse_one({}, {"a.b.c.002": "code_reading"}).size(), 1, "desafio de tipo sem tela")
+	assert_eq(_parse_one({}, {"a.b.c.002": ""}).size(), 1, "desafio inexistente")
+	var six := []
+	for i in DuelRules.MAX_CHALLENGES:
+		six.append("a.b.c.%03d" % (i + 1))
+	assert_eq(_parse_one({"challenges": six}), [], "6 é o máximo")
+	assert_eq(_parse_one({"challenges": six + ["a.b.c.099"]}).size(), 1, "7 desafios")
+	assert_eq(_parse_one({"id": "X Vila"}).size(), 1, "id inválido")

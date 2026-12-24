@@ -108,7 +108,7 @@ func _read(file: String) -> Dictionary:
 	# JSON.new().parse não registra erro do motor para texto inválido.
 	var json := JSON.new()
 	var parsed: Variant = json.data if json.parse(text) == OK else null
-	var r := SaveMigrator.migrate(parsed)
+	var r := SaveMigrator.migrate(parsed, _points)
 	if r["result"] != SaveMigrator.Result.OK:
 		return {"result": r["result"], "reason": "JSON inválido ou versão sem migração", "data": {}}  # texto técnico
 	var why := SaveData.validate(r["data"])
@@ -151,3 +151,8 @@ func _clear_temp() -> void:
 func _log(message: String) -> void:
 	if OS.is_debug_build():
 		print("[save] " + message)
+
+
+## Pontos de um desafio (para a migração recalcular a experiência, M9-02).
+static func _points(id: String) -> int:
+	return int(ContentDB.get_challenge(id).get("points", 0)) if ContentDB.has_challenge(id) else 0

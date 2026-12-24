@@ -153,3 +153,14 @@ func test_save_com_bom_e_lido() -> void:
 	w.store_string(String.chr(0xFEFF) + JSON.stringify(_data("house")))
 	w.close()
 	assert_eq(SaveManager.load_game().get("map"), "house")
+
+
+func test_save_v1_carrega_com_a_experiencia_dos_desafios() -> void:
+	# M9-02, de ponta a ponta: arquivo schema 1 com um desafio feito.
+	var v1 := _data("village", ["done.lg.tutorial.sequencia.001"])
+	v1["schema_version"] = 1
+	for k in ["xp", "rest_map", "rest_spawn"]:
+		v1.erase(k)
+	_put("save.json", JSON.stringify(v1))
+	var d := SaveManager.load_game()
+	assert_eq(int(d["xp"]), int(ContentDB.get_challenge("lg.tutorial.sequencia.001")["points"]))
