@@ -56,7 +56,7 @@
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Módulo 8c: aprovado; falta publicar (push, CI, deploy), reinstalar a versão final no tablet, ver a fila com árvores no aparelho e o teste no iPhone; depois, tag `m-8c`.
+Módulo 8c: aprovado; versão final no tablet OK (Rodar desativado com a definição vazia, mensagem do `para cada` dentro do comando, fila com árvores à vista a 60 FPS). Falta publicar (push, CI, deploy) e o teste no iPhone; depois, tag `m-8c`.
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
