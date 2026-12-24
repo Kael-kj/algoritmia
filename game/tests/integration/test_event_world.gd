@@ -33,6 +33,7 @@ func _open(save := {}) -> void:
 	GameState.pending_save = save
 	world = WORLD.instantiate()
 	add_child_autofree(world)
+	world.duel_screen.start_index = 0  # ordem fixa nos testes (a revanche sorteia)
 	world.challenge_screen.shuffle = false
 	await wait_for_signal(EventBus.map_loaded, 3)
 

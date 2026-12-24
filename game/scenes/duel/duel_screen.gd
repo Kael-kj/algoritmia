@@ -31,6 +31,8 @@ var rules: DuelRules
 var duel: Dictionary = {}
 ## Experiência que a vitória dá (mostrada no fim; o World soma).
 var reward := 0
+## Desafio inicial fixo (testes e capturas); -1 sorteia a cada luta (revanche em outra ordem).
+var start_index := -1
 var _busy := false
 var _closed_msec := -100000
 
@@ -79,7 +81,9 @@ func _input(event: InputEvent) -> void:
 ## Começa o duelo [param d] (de ContentDB.get_duel) com o herói no nível [param level].
 func start(d: Dictionary, level: int) -> void:
 	duel = d
-	rules = DuelRules.start(d, level)
+	var size: int = (d["challenges"] as Array).size()
+	var first := start_index if start_index >= 0 else randi() % size
+	rules = DuelRules.start(d, level, first)
 	reward = int(Progression.DUEL_XP[d["kind"]])
 	_busy = false
 	hero_name.text = "%s · %s" % [ContentDB.text("duel_you"), ContentDB.text("duel_level") % [level]]

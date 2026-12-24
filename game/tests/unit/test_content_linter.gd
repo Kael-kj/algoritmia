@@ -614,6 +614,40 @@ func test_duelos() -> void:
 	assert_true("bad_duel" in _duel_codes(b2), "Selo 1 dado duas vezes")
 
 
+
+func test_desafios_proprios_por_duelo() -> void:
+	# Módulo 10c: exclusivos do duelo e em número suficiente para a luta não repetir.
+	var base := _duel_bundle()
+	var duel := func(b: Dictionary, i: int) -> Dictionary: return b["duels"]["duels"][i]
+	var cases := {
+		"também está num terminal": func(b): duel.call(b, 0)["challenges"][0] = "lg.tutorial.sequencia.001",
+		"já é do duelo lia_vila": func(b): duel.call(b, 2)["challenges"][0] = "lg.tutorial.duelo_lia.001",
+		"precisa de pelo menos 4 desafios": func(b): duel.call(b, 0)["challenges"].pop_back(),
+		"precisa de pelo menos 5 desafios": func(b): duel.call(b, 0)["energy"] = 13,
+	}
+	for k in cases:
+		var b: Dictionary = base.duplicate(true)
+		cases[k].call(b)
+		var errs := ContentLinter.new().lint_bundle(b)
+		assert_eq(_codes(errs), ["bad_duel"], k)
+		assert_true(errs.size() == 1 and str(errs[0]["message"]).contains(k), "%s: %s" % [k, errs])
+	# Dificuldade maior pede menos acertos: a Lia com um desafio de dificuldade 2.
+	var b3: Dictionary = base.duplicate(true)
+	duel.call(b3, 0)["energy"] = 16  # 4 acertos de 4 + 1 = 5; tem 4
+	assert_eq(_duel_codes(b3), ["bad_duel"])
+	for c in b3["regions"]["tutorial"]["challenges"]:
+		if str(c["id"]).begins_with("lg.tutorial.duelo_lia."):
+			c["difficulty"] = 2  # 3 acertos de 6 + 1 = 4
+			c["points"] = 20
+	assert_eq(_duel_codes(b3), [], "o golpe maior reduz o mínimo")
+	# Desafio de duelo não conta como feito: as Conquistas contam só os dos terminais.
+	var b4: Dictionary = base.duplicate(true)
+	for a in b4["achievements"]["achievements"]:
+		if a["when"].has("challenges"):
+			a["when"]["challenges"] = 14
+	assert_true("bad_journey" in _duel_codes(b4), "14 desafios: o conteúdo tem 13 fora dos duelos")
+
+
 func test_npcs_de_duelo_no_mapa() -> void:
 	var base := _duel_bundle()
 	var npc := func(b: Dictionary, id: String) -> Dictionary:

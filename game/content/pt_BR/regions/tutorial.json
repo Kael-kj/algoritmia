@@ -316,5 +316,237 @@
       "hints": ["Comece ensinando o comando contornar.", "Na volta do para cada: ande, entregue o pedido e contorne a árvore."]
 
     }
+    ,{
+      "id": "lg.tutorial.duelo_lia.001",
+      "rev": 1, "language": "logica", "type": "multiple_choice", "difficulty": 1, "points": 10, "ranked": false,
+      "concepts": ["sequencia", "algoritmo"],
+      "prompt": "Lia vai preparar um suco de frutas. Qual destes passos vem por último?",
+      "options": [
+        {"id": "a", "text": "Lavar as frutas"},
+        {"id": "b", "text": "Cortar as frutas"},
+        {"id": "c", "text": "Bater no liquidificador"},
+        {"id": "d", "text": "Servir no copo"}
+      ],
+      "answer": {"option": "d"},
+      "explanation": "Num algoritmo a ordem importa: só dá para servir quando o suco já foi batido.",
+      "hints": ["Pense no que precisa estar pronto antes de cada passo."]
+    },
+    {
+      "id": "lg.tutorial.duelo_lia.002",
+      "rev": 1, "language": "logica", "type": "order_lines", "difficulty": 1, "points": 10, "ranked": false,
+      "concepts": ["sequencia", "algoritmo"],
+      "prompt": "Ordene os comandos para plantar uma muda no jardim da vila.",
+      "lines": [
+        {"id": "l1", "text": "cavar(buraco)"},
+        {"id": "l2", "text": "colocar(muda)"},
+        {"id": "l3", "text": "cobrir(raiz)"},
+        {"id": "l4", "text": "regar(muda)"}
+      ],
+      "answer": {"order": ["l1", "l2", "l3", "l4"]},
+      "explanation": "Sem buraco não há onde pôr a muda, e a água vem depois que a raiz está coberta.",
+      "hints": ["O que precisa existir antes de colocar a muda?"]
+    },
+    {
+      "id": "lg.tutorial.duelo_lia.003",
+      "rev": 1, "language": "logica", "type": "multiple_choice", "difficulty": 1, "points": 10, "ranked": false,
+      "concepts": ["sequencia", "algoritmo"],
+      "prompt": "Um robô segue os passos andar, virar, andar. Se a ordem mudar para virar, andar, andar, o que acontece?",
+      "options": [
+        {"id": "a", "text": "Chega sempre ao mesmo lugar"},
+        {"id": "b", "text": "Pode chegar a outro lugar"},
+        {"id": "c", "text": "Fica parado"},
+        {"id": "d", "text": "Anda para trás"}
+      ],
+      "answer": {"option": "b"},
+      "explanation": "Os mesmos passos em outra ordem formam outro algoritmo, e o resultado pode mudar.",
+      "hints": ["Imagine o robô andando antes de virar e depois de virar."]
+    },
+    {
+      "id": "lg.tutorial.duelo_lia.004",
+      "rev": 1, "language": "logica", "type": "order_lines", "difficulty": 1, "points": 10, "ranked": false,
+      "concepts": ["sequencia", "algoritmo"],
+      "prompt": "Ordene os comandos para mandar uma carta a um amigo de outra cidade.",
+      "lines": [
+        {"id": "l1", "text": "escrever(carta)"},
+        {"id": "l2", "text": "envelopar(carta)"},
+        {"id": "l3", "text": "selar(envelope)"},
+        {"id": "l4", "text": "enviar(envelope)"}
+      ],
+      "answer": {"order": ["l1", "l2", "l3", "l4"]},
+      "explanation": "A carta precisa estar escrita para entrar no envelope, e só se envia o envelope já selado.",
+      "hints": ["Comece pelo que ainda não existe: a própria carta."]
+    },
+    {
+      "id": "lg.tutorial.duelo_caio.001",
+      "rev": 1, "language": "logica", "type": "order_lines", "difficulty": 1, "points": 10, "ranked": false,
+      "concepts": ["sequencia", "algoritmo"],
+      "prompt": "Caio quer atravessar o rio de barco. Ordene o plano dele.",
+      "lines": [
+        {"id": "l1", "text": "desamarrar(barco)"},
+        {"id": "l2", "text": "entrar(barco)"},
+        {"id": "l3", "text": "remar(rio)"},
+        {"id": "l4", "text": "descer(margem)"}
+      ],
+      "answer": {"order": ["l1", "l2", "l3", "l4"]},
+      "explanation": "Amarrado o barco não sai do lugar; e só dá para descer depois de remar até a outra margem.",
+      "hints": ["O barco começa preso na margem."]
+    },
+    {
+      "id": "lg.tutorial.duelo_caio.002",
+      "rev": 1, "language": "logica", "type": "order_lines", "difficulty": 1, "points": 10, "ranked": false,
+      "concepts": ["sequencia", "algoritmo"],
+      "prompt": "Ordene os passos para acender a fogueira do acampamento.",
+      "lines": [
+        {"id": "l1", "text": "juntar(galhos)"},
+        {"id": "l2", "text": "empilhar(galhos)"},
+        {"id": "l3", "text": "acender(galhos)"},
+        {"id": "l4", "text": "soprar(brasa)"}
+      ],
+      "answer": {"order": ["l1", "l2", "l3", "l4"]},
+      "explanation": "Primeiro se junta e empilha a lenha; a brasa só aparece depois que o fogo é aceso.",
+      "hints": ["De onde vem a brasa?"]
+    },
+    {
+      "id": "lg.tutorial.duelo_caio.003",
+      "rev": 1, "language": "logica", "type": "multiple_choice", "difficulty": 1, "points": 10, "ranked": false,
+      "concepts": ["repeticao", "condicao"],
+      "prompt": "Quando é melhor usar o enquanto em vez de um repita com número fixo?",
+      "options": [
+        {"id": "a", "text": "Quando não sei quantas vezes"},
+        {"id": "b", "text": "Quando há um passo só"},
+        {"id": "c", "text": "Quando o herói vira"},
+        {"id": "d", "text": "Nunca: os dois são iguais"}
+      ],
+      "answer": {"option": "a"},
+      "explanation": "O repita precisa do número de vezes. O enquanto para sozinho quando a condição deixa de valer.",
+      "hints": ["Lembre dos corredores de tamanhos diferentes."]
+    },
+    {
+      "id": "lg.tutorial.duelo_caio.004",
+      "rev": 1, "language": "logica", "type": "build_program", "difficulty": 2, "points": 20, "ranked": false,
+      "concepts": ["repeticao", "condicao"],
+      "prompt": "A bandeira agora está à esquerda, e cada corredor tem um tamanho. Leve o herói até ela nos 3.",
+      "blocks": ["andar", "enquanto"],
+      "sensors": ["na_bandeira"],
+      "scenarios": [
+        {"rows": ["######", "#G..H#", "######"], "facing": "left"},
+        {"rows": ["########", "#G....H#", "########"], "facing": "left"},
+        {"rows": ["#####", "#G.H#", "#####"], "facing": "left"}
+      ],
+      "solution": [
+        {"do": "enquanto", "cond": {"not": {"sense": "na_bandeira"}}, "body": [{"do": "andar"}]}
+      ],
+      "explanation": "O mesmo enquanto serve para qualquer tamanho: ele repete até a condição deixar de valer.",
+      "hints": ["Um número fixo de passos não serve para os 3.", "Enquanto não estiver na bandeira, ande."]
+    },
+    {
+      "id": "lg.tutorial.duelo_caio.005",
+      "rev": 1, "language": "logica", "type": "build_program", "difficulty": 2, "points": 20, "ranked": false,
+      "concepts": ["repeticao", "condicao", "sequencia"],
+      "prompt": "Ande até a parede, vire à direita e siga até a bandeira. Um só programa para os 2 mapas.",
+      "blocks": ["andar", "virar", "enquanto"],
+      "sensors": ["frente_livre", "na_bandeira"],
+      "scenarios": [
+        {"rows": ["#####", "#H.##", "##.##", "##G##", "#####"], "facing": "right"},
+        {"rows": ["#######", "#H...##", "####.##", "####.##", "####G##", "#######"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "enquanto", "cond": {"sense": "frente_livre"}, "body": [{"do": "andar"}]},
+        {"do": "virar", "to": "direita"},
+        {"do": "enquanto", "cond": {"not": {"sense": "na_bandeira"}}, "body": [{"do": "andar"}]}
+      ],
+      "explanation": "Dois enquanto em sequência: o primeiro para na parede, o segundo para na bandeira.",
+      "hints": ["O primeiro trecho termina quando a frente fica bloqueada.", "Enquanto a frente estiver livre, ande; vire; enquanto não estiver na bandeira, ande."]
+    },
+    {
+      "id": "lg.tutorial.duelo_iris.001",
+      "rev": 1, "language": "logica", "type": "build_program", "difficulty": 1, "points": 10, "ranked": false,
+      "concepts": ["sequencia"],
+      "prompt": "Mestra Íris traça um caminho com duas curvas. Leve o herói até a bandeira.",
+      "blocks": ["andar", "virar"],
+      "scenarios": [
+        {"rows": ["#######", "#H..###", "###.###", "###..G#", "#######"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "andar"}, {"do": "andar"},
+        {"do": "virar", "to": "direita"},
+        {"do": "andar"}, {"do": "andar"},
+        {"do": "virar", "to": "esquerda"},
+        {"do": "andar"}, {"do": "andar"}
+      ],
+      "explanation": "Cada curva é um virar no ponto certo da sequência. Virar à direita e depois à esquerda volta o herói ao sentido do começo.",
+      "hints": ["Conte as casas até cada curva.", "Depois de descer, o herói vira para a esquerda dele."]
+    },
+    {
+      "id": "lg.tutorial.duelo_iris.002",
+      "rev": 1, "language": "logica", "type": "build_program", "difficulty": 1, "points": 10, "ranked": false,
+      "concepts": ["sequencia"],
+      "prompt": "A bandeira está lá em cima. Leve o herói até ela.",
+      "blocks": ["andar", "virar"],
+      "scenarios": [
+        {"rows": ["#####", "##G##", "##.##", "##.##", "#H.##", "#####"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "andar"},
+        {"do": "virar", "to": "esquerda"},
+        {"do": "andar"}, {"do": "andar"}, {"do": "andar"}
+      ],
+      "explanation": "Para subir, o herói que olha para a direita vira à esquerda dele. Esquerda e direita são sempre do ponto de vista do herói.",
+      "hints": ["Primeiro ande até ficar embaixo da bandeira.", "Olhando para a direita, a esquerda do herói é para cima."]
+    },
+    {
+      "id": "lg.tutorial.duelo_iris.003",
+      "rev": 1, "language": "logica", "type": "build_program", "difficulty": 1, "points": 10, "ranked": false,
+      "concepts": ["sequencia", "repeticao"],
+      "prompt": "Pegue as 4 chaves e chegue à bandeira usando no máximo 4 blocos.",
+      "blocks": ["andar", "pegar", "repita"],
+      "max_blocks": 4,
+      "scenarios": [
+        {"rows": ["########", "#HKKKKG#", "########"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "repita", "times": 4, "body": [{"do": "andar"}, {"do": "pegar"}]},
+        {"do": "andar"}
+      ],
+      "explanation": "Com o repita, 4 chaves custam o mesmo número de blocos que uma: só muda o número de vezes.",
+      "hints": ["O par andar e pegar se repete.", "Repita 4 vezes andar e pegar, depois mais um andar."]
+    },
+    {
+      "id": "lg.tutorial.duelo_iris.004",
+      "rev": 1, "language": "logica", "type": "build_program", "difficulty": 2, "points": 20, "ranked": false,
+      "concepts": ["sequencia", "repeticao"],
+      "prompt": "Desça a escada de degraus até a bandeira usando no máximo 5 blocos.",
+      "blocks": ["andar", "virar", "repita"],
+      "max_blocks": 5,
+      "scenarios": [
+        {"rows": ["######", "#H.###", "##..##", "###..#", "####G#", "######"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "repita", "times": 3, "body": [
+          {"do": "andar"}, {"do": "virar", "to": "direita"}, {"do": "andar"}, {"do": "virar", "to": "esquerda"}
+        ]}
+      ],
+      "explanation": "Cada degrau é o mesmo trecho: andar, virar, andar, virar de volta. Achar o que se repete encurta o programa.",
+      "hints": ["Olhe um degrau só: que passos ele tem?", "Repita 3 vezes: andar, virar à direita, andar, virar à esquerda."]
+    },
+    {
+      "id": "lg.tutorial.duelo_iris.005",
+      "rev": 1, "language": "logica", "type": "build_program", "difficulty": 2, "points": 20, "ranked": false,
+      "concepts": ["condicao", "repeticao"],
+      "prompt": "Um só programa para os 2 mapas: a parede aparece em lugares diferentes, e a bandeira fica para cima.",
+      "blocks": ["andar", "virar", "repita", "se"],
+      "sensors": ["frente_livre"],
+      "scenarios": [
+        {"rows": ["######", "####G#", "####.#", "#H...#", "######"], "facing": "right"},
+        {"rows": ["######", "###G##", "###.##", "###.##", "#H..##", "######"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "repita", "times": 6, "body": [
+          {"do": "se", "cond": {"sense": "frente_livre"}, "then": [{"do": "andar"}], "else": [{"do": "virar", "to": "esquerda"}]}
+        ]}
+      ],
+      "explanation": "O se olha o mapa a cada passo: anda quando dá e vira quando bate na parede. Por isso serve para os 2 mapas.",
+      "hints": ["Nos 2 mapas o herói faz 6 coisas: anda ou vira.", "Repita 6 vezes: se a frente estiver livre, ande; senão, vire à esquerda."]
+    }
   ]
 }

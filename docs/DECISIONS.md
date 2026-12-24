@@ -172,4 +172,5 @@
   - **Derrota:** volta ao ponto de descanso sem perder nada.
   - **Experiência:** os pontos 10/20/30 por dificuldade viram experiência, que sobe o nível; o nível aumenta a energia máxima.
   - **Sem farmar:** cada rival luta uma vez; o campo de treino serve para revisão.
+  - **Desafios próprios (Módulo 10c, 2026-12-24, aprovado pelo usuário):** errar custa energia e **repete o mesmo desafio** (com as dicas já vistas); só o acerto avança. Cada duelo tem desafios exclusivos, em número suficiente para a luta não repetir nenhum, e a revanche começa num ponto sorteado. Motivo: os duelos reaproveitavam os desafios dos terminais e a lista dava voltas, então o aluno via os mesmos problemas e já sabia a resposta.
 - **Motivo:** batalha com a cara de RPG clássico, mas onde só se vence **aprendendo**. Errar ensina, em vez de punir.

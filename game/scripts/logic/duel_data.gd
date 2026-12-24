@@ -4,7 +4,7 @@ class_name DuelData
 ##   "id": "rival_vila_1", "kind": "rival" | "guardian", "name": "Lia", "sprite": "npc_girl",
 ##   "energy": 8..30, "attack": 2..5, "sight": 1..5 (só rival),
 ##   "seal": 1..8 (só guardião), "on_win": [ações do diálogo, sem start_challenge],
-##   "challenges": [2 a 6 ids], "intro", "win", "lose", "after": falas (≤ 180)
+##   "challenges": [2 a 8 ids, só do duelo: nenhum terminal nem outro duelo usa (Módulo 10c)], "intro", "win", "lose", "after": falas (≤ 180)
 ## }]}
 ## parse() devolve os duelos válidos e um erro por duelo inválido.
 

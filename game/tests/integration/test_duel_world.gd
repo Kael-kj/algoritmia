@@ -30,6 +30,7 @@ func _open(save := {}) -> void:
 	GameState.pending_save = save
 	world = WORLD.instantiate()
 	add_child_autofree(world)
+	world.duel_screen.start_index = 0  # ordem fixa nos testes (a revanche sorteia)
 	world.challenge_screen.shuffle = false
 	await wait_for_signal(EventBus.map_loaded, 3)
 
@@ -237,7 +238,8 @@ func test_erro_mostra_a_explicacao_e_dica_custa_a_vez() -> void:
 	ds.program()
 	await wait_process_frames(2)
 	assert_false(world.challenge_screen.hint_button.visible, "no duelo, a dica é a ação do duelo")
-	world.challenge_screen.choose({"option": "d"})
+	var wrong := "a" if c["answer"]["option"] != "a" else "b"
+	world.challenge_screen.choose({"option": wrong})
 	assert_true(world.challenge_screen.message_label.text.contains(c["explanation"]), "a explicação aparece no erro")
 	assert_true(world.challenge_screen.continue_button.visible)
 	world.challenge_screen.choose(c["answer"])
@@ -299,7 +301,7 @@ func test_voltar_na_animacao_do_programa_conta_a_tentativa() -> void:
 	cs.close()
 	await _settle()
 	assert_lt(ds.rules.hero, ds.rules.hero_max, "levou o golpe")
-	assert_ne(ds.rules.current_challenge(), id, "o próximo desafio")
+	assert_eq(ds.rules.current_challenge(), id, "errar repete o mesmo desafio (Módulo 10c)")
 
 func test_fuga_e_o_rival_desafia_de_novo_depois() -> void:
 	await _place(Vector2i(22, 10), F.LEFT)

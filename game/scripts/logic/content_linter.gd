@@ -107,6 +107,7 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 		_check_manifest(bundle["manifest"], regions, dialogues)
 
 	var seen := {}  # id do desafio → tipo
+	var difficulty := {}  # id do desafio → dificuldade (tamanho mínimo do duelo, Módulo 10c)
 	var texts := []  # textos do conteúdo (para achar cópias em .gd/.tscn)
 	for name in regions:
 		var where := "regions/%s.json" % [name]
@@ -123,6 +124,7 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 				_err("duplicate_id", where, "id '%s' repetido" % [cid])
 			else:
 				seen[cid] = str(c.get("type", ""))
+				difficulty[cid] = int(c.get("difficulty", 1))
 
 	var runners := {}  # arquivo de diálogo → DialogueRunner válido
 	for name in dialogues:
@@ -141,6 +143,7 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 
 	if bundle.has("duels"):
 		duels = _check_duels(bundle["duels"], seen, sprite_exists, texts)
+		_check_duel_challenges(bundle, duels, difficulty)
 	var duel_users := {}  # id do duelo → quantos NPCs usam
 	for id in maps:
 		var m = maps[id]
@@ -157,7 +160,12 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 		_check_events(bundle["events"], maps, runners, duels)
 
 	if bundle.has("journey") or bundle.has("achievements") or bundle.has("journal"):
-		_check_journey(bundle, seen, texts)
+		# Desafios de duelo não contam como feitos (só os dos terminais ligam done.).
+		var playable := seen.duplicate()
+		for id in duels:
+			for c in duels[id]["challenges"]:
+				playable.erase(str(c))
+		_check_journey(bundle, playable, texts)
 
 	if bundle.has("ui"):
 		check_ui(bundle["ui"], sprite_exists)
@@ -1032,7 +1040,7 @@ func _check_duels(data: Variant, seen: Dictionary, sprite_exists: Callable, text
 static func _produced_flags(bundle: Dictionary, challenges: Dictionary) -> Dictionary:
 	var out := {}
 	for key in ["dialogues", "events", "duels", "maps"]:
-		_collect_set_flags(bundle.get(key), out)
+		_collect_key(bundle.get(key), "set_flag", out)
 	var events = bundle.get("events")
 	if events is Dictionary and events.get("events") is Array:
 		for ev in events["events"]:
@@ -1057,13 +1065,37 @@ static func _produced_flags(bundle: Dictionary, challenges: Dictionary) -> Dicti
 	return out
 
 
-static func _collect_set_flags(v: Variant, out: Dictionary) -> void:
+## Desafios próprios por duelo (Módulo 10c): um desafio de duelo não pode estar
+## num terminal (start_challenge de diálogo; cena não abre desafio) nem em outro duelo, e cada
+## duelo tem desafios suficientes para uma luta não repetir nenhum.
+func _check_duel_challenges(bundle: Dictionary, duels: Dictionary, difficulty: Dictionary) -> void:
+	var terminals := {}
+	_collect_key(bundle.get("dialogues"), "start_challenge", terminals)
+	var owner := {}  # desafio → duelo
+	for id in duels:
+		var d: Dictionary = duels[id]
+		var lowest := 99
+		for c in d["challenges"]:
+			var cid := str(c)
+			lowest = mini(lowest, int(difficulty.get(cid, 1)))
+			if terminals.has(cid):
+				_err("bad_duel", "duels.json", "%s: o desafio '%s' também está num terminal (o desafio de duelo é só do duelo)" % [id, cid])
+			if owner.has(cid):
+				_err("bad_duel", "duels.json", "%s: o desafio '%s' já é do duelo %s" % [id, cid, owner[cid]])
+			else:
+				owner[cid] = id
+		var need := DuelRules.min_challenges(int(d["energy"]), lowest)
+		if d["challenges"].size() < need:
+			_err("bad_duel", "duels.json", "%s: precisa de pelo menos %d desafios para a luta não repetir (tem %d)" % [id, need, d["challenges"].size()])
+
+
+static func _collect_key(v: Variant, key: String, out: Dictionary) -> void:
 	if v is Dictionary:
 		for k in v:
-			if k == "set_flag" and v[k] is String:
+			if k == key and v[k] is String:
 				out[v[k]] = true
 			else:
-				_collect_set_flags(v[k], out)
+				_collect_key(v[k], key, out)
 	elif v is Array:
 		for x in v:
-			_collect_set_flags(x, out)
+			_collect_key(x, key, out)

@@ -355,6 +355,7 @@ Reconfirmar limites em supabase.com/pricing no Módulo 8a.
 - **Tela:** `DuelScreen` (camada 5) mostra o duelo; cada Programar abre a `ChallengeScreen` (camada 6) em **modo duelo**: uma tentativa, sem Dica, sem concluir o desafio. O Voltar vai para a tela da frente.
 - **Mundo:** o `World` para o herói no tile em que um rival o vê (`stops_at`), mostra o alerta, faz o rival andar até ele e conduz desafio → duelo → fala final. Vitória liga `duel.won.<id>` (e `seal.<n>`), soma a experiência e roda o `on_win`; derrota leva ao descanso; fuga deixa o rival esperar o herói sair da vista. Durante o duelo não se salva.
 - **Save (schema 2):** `xp`, `rest_map` e `rest_spawn`; o nível sai da experiência. Migração 1 → 2 em `SaveMigrator`.
+- **Desafios próprios (Módulo 10c):** errar não avança (`DuelRules.answer`); `DuelRules.start(d, nível, first)` começa no índice sorteado pela `DuelScreen` (`start_index` fixa a ordem nos testes). O verificador (`_check_duel_challenges`) recusa desafio de duelo em terminal ou em dois duelos e um conjunto menor que `DuelRules.min_challenges`.
 
 ## Eventos de história e rotas (Módulo 10a)
 - **Regra pura:** `EventData` lê e confere `events.json` (gatilhos, condições e passos; o caminho do `move` é simulado contra o terreno do mapa). Testado em `test_event_data.gd`.

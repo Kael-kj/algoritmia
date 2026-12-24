@@ -66,13 +66,64 @@ func test_dica_da_a_vez_ao_rival() -> void:
 	assert_eq(d.hints_seen, 0, "o próximo desafio começa sem dica")
 
 
-func test_desafios_em_ordem_e_em_volta() -> void:
+func test_errar_repete_e_acertar_passa() -> void:
+	# Módulo 10c: o erro custa energia e repete o mesmo desafio; só o acerto avança.
 	var d := DuelRules.start(RIVAL, 9)
 	var seen := []
-	for i in 5:
+	for right in [false, true, false, false, true, true]:
 		seen.append(d.current_challenge())
-		d.answer(i % 2 == 0, 1)
-	assert_eq(seen, ["a.b", "c.d", "e.f", "a.b", "c.d"], "depois de errar vem o próximo")
+		d.answer(right, 1)
+	assert_eq(seen, ["a.b", "a.b", "c.d", "c.d", "c.d", "e.f"])
+
+
+func test_errar_guarda_as_dicas_vistas() -> void:
+	var d := DuelRules.start(RIVAL, 9)
+	d.hint()
+	d.answer(false, 1)
+	assert_eq(d.hints_seen, 1, "o mesmo desafio, com a dica já vista")
+	d.answer(true, 1)
+	assert_eq(d.hints_seen, 0, "o próximo começa sem dica")
+
+
+func test_comeca_no_ponto_inicial() -> void:
+	var d := DuelRules.start(RIVAL, 9, 2)
+	assert_eq(d.current_challenge(), "e.f")
+	d.answer(true, 1)
+	assert_eq(d.current_challenge(), "a.b", "depois do último vem o primeiro")
+	assert_eq(DuelRules.start(RIVAL, 9, -3).current_challenge(), "a.b", "índice negativo vira 0")
+
+
+func test_minimo_de_desafios() -> void:
+	assert_eq(DuelRules.min_challenges(12, 1), 4, "3 acertos de 4 + 1")
+	assert_eq(DuelRules.min_challenges(13, 1), 5, "13 pede 4 acertos de 4")
+	assert_eq(DuelRules.min_challenges(12, 2), 3, "2 acertos de 6 + 1")
+	assert_eq(DuelRules.min_challenges(16, 3), 3, "2 acertos de 8 + 1")
+
+
+func test_duelos_reais_nao_repetem_desafio_numa_luta() -> void:
+	# Pior caso: todo acerto com o golpe da dificuldade do desafio, em qualquer
+	# ponto inicial, com erros no meio (que não trazem desafio novo).
+	assert_eq(ContentDB._duels.size(), 3)
+	for id in ContentDB._duels.keys():
+		var duel := ContentDB.get_duel(id)
+		var n: int = duel["challenges"].size()
+		for first in n:
+			var d := DuelRules.start(duel, 10, first)
+			var seen := []
+			while not d.is_over():
+				var cid := d.current_challenge()
+				if not cid in seen:
+					seen.append(cid)
+				d.answer(false, 1)
+				if d.is_over():
+					break
+				d.hero = d.hero_max  # o herói aguenta para o teste seguir
+				var before := d.used
+				d.answer(true, int(ContentDB.get_challenge(cid)["difficulty"]))
+				assert_eq(d.used, before + 1)
+			assert_eq(d.state, DuelRules.State.WON, "%s começando em %d" % [id, first])
+			assert_true(d.used - first <= n, "%s: a lista não dá a volta (%s)" % [id, seen])
+			assert_eq(seen.size(), d.used - first, "%s: um desafio novo por acerto" % [id])
 
 
 func test_fuga() -> void:

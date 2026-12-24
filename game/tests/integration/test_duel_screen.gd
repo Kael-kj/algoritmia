@@ -28,6 +28,7 @@ func before_each() -> void:
 	await wait_for_signal(EventBus.map_loaded, 3)
 	world.challenge_screen.shuffle = false
 	ds = world.duel_screen
+	ds.start_index = 0
 
 
 func after_each() -> void:
@@ -140,3 +141,19 @@ func test_voltar_do_android() -> void:
 	await wait_seconds(GameInput.BACK_DEBOUNCE_MSEC / 1000.0 + 0.1)
 	assert_true(GameInput.handle_back())
 	assert_false(ds.visible, "outro Voltar: foge do rival")
+
+
+func test_revanche_comeca_em_ponto_sorteado() -> void:
+	# Módulo 10c: sem índice fixo, cada luta começa num desafio sorteado.
+	ds.start_index = -1
+	var d := ContentDB.get_duel("lia_vila")
+	var firsts := {}
+	for i in 40:
+		ds.start(d, 1)
+		firsts[ds.rules.current_challenge()] = true
+		assert_true(ds.rules.current_challenge() in d["challenges"])
+	assert_gt(firsts.size(), 1, "a ordem muda entre as lutas: %s" % [firsts.keys()])
+	ds.start_index = 2
+	ds.start(d, 1)
+	assert_eq(ds.rules.current_challenge(), d["challenges"][2], "índice fixo para testes")
+	ds.visible = false

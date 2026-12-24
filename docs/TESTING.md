@@ -45,6 +45,8 @@ Os vetores de `build_program` ficam no mesmo `answers.json` (programas certos e 
 
 **Eventos e rotas (Módulo 10a):** `test_event_data.gd` (o caso bom e o conteúdo real; um exemplo inválido por regra; o caminho segue a posição do NPC; diálogo que abre desafio; condições `won`/`not_won`; rodar uma vez e `repeat`; NPC com condição); `test_event_world.gd` (na vila e na Rota 1, com teclas: passagem trancada até a Íris; a cena de entrada roda uma vez, prende os controles até o fim e não deixa salvar nem abrir o menu; ida e volta pelo mesmo ponto; o Gabriel some depois da cena; sem repetir depois de carregar; fechar no meio faz recomeçar; evento de tile; NPC parado pelo herói no caminho; duelo numa cena, com vitória e com derrota; direção ao chegar por porta lateral).
 
+**Desafios próprios por duelo (Módulo 10c):** `test_duel_rules.gd` (errar repete e acertar passa; errar guarda as dicas; ponto inicial; mínimo de desafios; os duelos reais, em todo ponto inicial e no pior caso de golpe, nunca repetem desafio numa luta); `test_content_linter.gd` (desafio de duelo num terminal, em dois duelos, conjunto pequeno, energia maior pedindo mais, dificuldade maior pedindo menos, Conquistas sem contar os do duelo); `test_duel_screen.gd` (a revanche começa em pontos sorteados); `test_duel_world.gd` (errar no mundo repete o desafio). 10 mutações pegas.
+
 **Menu da jornada (Módulo 10b):**
 - `test_journey_data.gd`: o conteúdo real; um exemplo inválido por regra dos três arquivos; o estado vindo das flags; ganhar uma vez; o diário liberado por desafio ou flag.
 - `test_content_linter.gd`: o exemplo do diário passa pelas regras de código; o desafio citado existe.
