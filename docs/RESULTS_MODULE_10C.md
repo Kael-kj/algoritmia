@@ -34,3 +34,4 @@ Pedido do usuário: "estão se repetindo os desafios, precisamos de um conjunto 
     - lia.002 passa a ser pegar(pa) → cavar → colocar → cobrir;
     - em lia.003, a resposta passa a ser "Chega a outro lugar".
   - **M10C-03 (BAIXO, informativo):** energia 29–30 só com dificuldade 1 pede 9 desafios, mais que o limite de 8. Documentado no CONTENT_GUIDE §6a.
+- **Re-auditoria: APROVADO.** M10C-04 (BAIXO): faltavam vetores de resposta dos 14 desafios de duelo. Adicionados em `tests/vectors/answers.json` (29 vetores, inclusive a alternativa do caio.001); a mutação L2 do Auditor agora é pega por `test_choice_validator`.
