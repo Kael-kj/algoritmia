@@ -56,7 +56,7 @@
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Módulo 9 (duelos de lógica): **APROVADO** na re-auditoria (`docs/AUDIT_MODULE_9.md`, `docs/RESULTS_MODULE_9.md`). Versão 0.9.0, 389 testes. Tablet: rival, guardiã, erro, acerto, fuga e Voltar na animação conferidos (60 FPS). Publicação autorizada pelo usuário; falta o teste no iPhone para a tag `m-9`.
+Módulo 9 (duelos de lógica): **APROVADO** na re-auditoria (`docs/AUDIT_MODULE_9.md`, `docs/RESULTS_MODULE_9.md`). Versão 0.9.0, 389 testes. Tablet: rival, guardiã, erro, acerto, fuga e Voltar na animação conferidos (60 FPS). CI 51496658979 (389/389) e deploy 51497127218 verdes; site v0.9.0 publicado. Falta o teste no iPhone para a tag `m-9`.
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
