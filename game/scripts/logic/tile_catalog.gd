@@ -38,6 +38,7 @@ const TILES := {
 ## Objetos que se examinam (props dos mapas): folha e célula no atlas, 16x16.
 const PROPS := {
 	"seal_stone": {"sheet": "res://assets/art/kenney_tiny_dungeon/tilemap_packed.png", "atlas": Vector2i(5, 5)},
+	"sign": {"sheet": ATLAS_PATH, "atlas": Vector2i(11, 6)},
 }
 
 

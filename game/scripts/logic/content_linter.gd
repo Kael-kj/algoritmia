@@ -81,7 +81,7 @@ const COPY_PREFIX := 24
 const CODES := ["bad_json", "bad_manifest", "schema_version", "bad_id", "duplicate_id",
 	"unknown_type", "unknown_field", "missing_field", "bad_type", "bad_answer", "blank_count",
 	"bad_points", "empty_text", "text_too_long", "bad_code", "missing_challenge",
-	"bad_dialogue", "bad_map", "text_in_code", "bad_program", "bad_duel"]
+	"bad_dialogue", "bad_map", "text_in_code", "bad_program", "bad_duel", "bad_event"]
 
 var errors: Array = []
 
@@ -151,6 +151,9 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 		if duel_users.get(id, 0) != 1 and not maps.is_empty():
 			_err("bad_duel", "duels.json", "%s: o duelo precisa de exatamente um NPC num mapa (tem %d)" % [id, duel_users.get(id, 0)])
 
+	if bundle.has("events"):
+		_check_events(bundle["events"], maps, runners)
+
 	if bundle.has("ui"):
 		check_ui(bundle["ui"], sprite_exists)
 
@@ -172,6 +175,7 @@ static func load_project() -> Dictionary:
 		"dialogues": _read_dir(CONTENT_ROOT + "dialogues/"),
 		"ui": _read_json(CONTENT_ROOT + "ui.json"),
 		"duels": _read_json(CONTENT_ROOT + "duels.json"),
+		"events": _read_json(CONTENT_ROOT + "events.json"),
 		"maps": {},
 		"sources": {},
 	}
@@ -948,6 +952,19 @@ func _names(list: Variant, known: Array, max_n: int, field: String, where: Strin
 
 
 # ---------------------------------------------------------------- duelos
+
+## Confere events.json (Módulo 10a) contra os mapas e os diálogos.
+func _check_events(data: Variant, maps: Dictionary, runners: Dictionary) -> void:
+	var parsed_maps := {}
+	for id in maps:
+		if maps[id] is Dictionary:
+			var m := MapData.parse(maps[id])
+			if m.error.is_empty():
+				parsed_maps[str(id)] = m
+	var parsed := EventData.parse(data, parsed_maps, runners)
+	for e in parsed["errors"]:
+		_err("bad_event", "events.json", "%s: %s" % [e["id"], e["message"]])
+
 
 ## Confere duels.json (Módulo 9); devolve os duelos válidos.
 func _check_duels(data: Variant, seen: Dictionary, sprite_exists: Callable, texts: Array) -> Dictionary:

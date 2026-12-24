@@ -12,6 +12,7 @@ extends RefCounted
 ##   "npcs": [{"id": "gabriel", "sprite": "mentor", "cell": [x, y],
 ##             "facing": "left", "dialogue": "gabriel_intro"}],
 ##   (NPC com "duel": id do duels.json, sem "dialogue"; Módulo 9)
+##   (NPC com "if": condição do EventData; só aparece quando vale; Módulo 10a)
 ##   "rest": spawn do ponto de descanso (opcional, Módulo 9),
 ##   "props": [{"id": "seal", "sprite": "seal_stone", "cell": [x, y], "dialogue": "seal"}]
 ## }
@@ -177,8 +178,13 @@ static func parse(d: Dictionary) -> MapData:
 			return _fail("%s: NPC '%s' com duelo não usa 'dialogue'" % [m.id, nid])
 		if duel.is_empty() and m.dialogue_file.is_empty():
 			return _fail("%s: NPC '%s' exige 'dialogues' no mapa" % [m.id, nid])
+		# Só aparece com a condição (Módulo 10a); sem "if", sempre.
+		var cond = npc.get("if", {})
+		var why := EventData.check_condition(cond)
+		if not why.is_empty():
+			return _fail("%s: NPC '%s': %s" % [m.id, nid, why])
 		m.npcs.append({"id": nid, "sprite": sprite, "cell": ncell, "facing": facing, "dialogue": dlg,
-			"duel": duel, "facing_given": npc.has("facing")})
+			"duel": duel, "facing_given": npc.has("facing"), "if": cond})
 		m._npc_cells[ncell] = true
 	var prop_list = d.get("props", [])
 	if not prop_list is Array:
@@ -224,6 +230,17 @@ static func is_valid_id(value: String) -> bool:
 
 func contains(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.y >= 0 and cell.x < size.x and cell.y < size.y
+
+
+## Bloqueado só pelo terreno (fora do mapa, chão ou objeto sólido), sem contar
+## NPCs e objetos que se examinam: o mundo soma os que estão de fato no mapa
+## (NPC com condição pode não estar; NPC de evento anda; Módulo 10a).
+func blocks_terrain(cell: Vector2i) -> bool:
+	if not contains(cell):
+		return true
+	if objects.has(cell) and TileCatalog.is_solid(objects[cell]):
+		return true
+	return TileCatalog.is_solid(ground[cell])
 
 
 func is_blocked(cell: Vector2i) -> bool:

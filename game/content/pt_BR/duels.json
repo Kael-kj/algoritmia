@@ -22,12 +22,26 @@
       "energy": 16,
       "attack": 3,
       "seal": 1,
-      "on_win": [{"set_flag": "route_1_open"}],
+      "on_win": [{"open_door": "route_1"}],
       "challenges": ["lg.tutorial.caminho.001", "lg.tutorial.chaves.001", "lg.tutorial.desvio.001"],
       "intro": "Sou a guardiã do Selo da Sequência. Mostre que sabe seguir os passos certos.",
       "win": "Muito bem! Você mereceu o Selo da Sequência. A estrada agora está aberta.",
       "lose": "Ainda não. Descanse, reveja o que errou e volte quando quiser.",
       "after": "O Selo da Sequência é seu. Siga em frente, há muito mais para aprender."
+    }
+    ,{
+      "id": "caio_rota_1",
+      "kind": "rival",
+      "name": "Caio",
+      "sprite": "caio",
+      "energy": 14,
+      "attack": 3,
+      "sight": 3,
+      "challenges": ["lg.tutorial.ordem.001", "lg.tutorial.ate_chegar.001"],
+      "intro": "Parado aí! Quem passa pela Rota 1 tem que mostrar que sabe montar um bom plano.",
+      "win": "Você pensou mais rápido que eu. Pode seguir!",
+      "lose": "Passo a passo, eu cheguei primeiro. Descanse e volte!",
+      "after": "Estou repassando meus planos. Da próxima vez vai ser diferente."
     }
   ]
 }

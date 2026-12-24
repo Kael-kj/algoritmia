@@ -1,0 +1,22 @@
+{
+  "speakers": {
+    "gabriel": {"name": "Conselheiro Gabriel", "sprite": "mentor"}
+  },
+  "dialogues": {
+    "gabriel_rota": {"variants": [
+      {"lines": [
+        {"who": "gabriel", "text": "Você venceu a Mestra Íris! Esta é a Rota 1, o caminho para a próxima cidade."},
+        {"who": "gabriel", "text": "Outros aprendizes treinam por aqui e vão querer duelar. Pense em cada passo antes de agir."}
+      ]}
+    ]},
+    "gabriel_rota_talk": {"variants": [
+      {"lines": [{"who": "gabriel", "text": "Siga pela estrada. Eu volto para a vila e espero notícias suas."}]}
+    ]},
+    "rota_aviso": {"variants": [
+      {"lines": [{"text": "Você ouve passos mais adiante. Alguém está de olho na estrada."}]}
+    ]},
+    "route_end": {"variants": [
+      {"lines": [{"text": "Placa: \"Caminho em construção. A próxima cidade fica mais adiante.\""}]}
+    ]}
+  }
+}

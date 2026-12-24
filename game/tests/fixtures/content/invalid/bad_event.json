@@ -1,0 +1,6 @@
+{
+  "about": "Evento sem nenhum passo (o mínimo é 1).",
+  "events": {"events": [
+    {"id": "cena_vazia", "map": "vila", "trigger": {"enter": true}, "steps": []}
+  ]}
+}

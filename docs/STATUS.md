@@ -57,7 +57,7 @@
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Módulo 10 (mundo da jornada): plano aprovado (`docs/PLAN_MODULE_10.md`), em duas partes; implementando a **10a** (eventos e rotas).
+Módulo 10 (mundo da jornada): plano aprovado (`docs/PLAN_MODULE_10.md`), em duas partes; implementando a **10a** (eventos e rotas): implementada, em auditoria (`docs/RESULTS_MODULE_10A.md`).
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).

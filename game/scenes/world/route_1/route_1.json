@@ -1,0 +1,40 @@
+{
+  "id": "route_1",
+  "name": "Rota 1",
+  "legend": {
+    ".": {"ground": "grass"},
+    ",": {"ground": "grass_flowers"},
+    ";": {"ground": "grass_sprout"},
+    "=": {"ground": "path"},
+    "T": {"ground": "grass", "object": "tree"},
+    "A": {"ground": "grass", "object": "tree_autumn"},
+    "k": {"ground": "grass", "object": "rocks"}
+  },
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTT",
+    "T..,....A.....;....T...T",
+    "T....;......k........,.T",
+    "T..A...........;..A....T",
+    "T.....,......;.........T",
+    "T..;...........,.....k.T",
+    "======================.T",
+    "T.......;..A...........T",
+    "T..k.........,....;....T",
+    "T.....A..........k.....T",
+    "T..;.....,.....A.......T",
+    "TTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "spawns": {"from_village": [1, 6]},
+  "doors": [
+    {"cell": [0, 6], "to": "village", "spawn": "route_exit"}
+  ],
+  "dialogues": "route_1",
+  "npcs": [
+    {"id": "gabriel", "sprite": "mentor", "cell": [6, 4], "facing": "down", "dialogue": "gabriel_rota_talk",
+     "if": {"not_flag": "rota_1_conselho"}},
+    {"id": "caio", "sprite": "caio", "cell": [14, 3], "facing": "down", "duel": "caio_rota_1"}
+  ],
+  "props": [
+    {"id": "placa_fim", "sprite": "sign", "cell": [22, 6], "dialogue": "route_end"}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "events": [
+    {
+      "id": "gabriel_rota",
+      "map": "route_1",
+      "trigger": {"enter": true},
+      "if": {"not_flag": "rota_1_conselho"},
+      "steps": [
+        {"turn": "hero", "to": "right"},
+        {"move": "gabriel", "path": ["down", "down", "left", "left", "left", "left"]},
+        {"say": "gabriel_rota"},
+        {"move": "gabriel", "path": ["up", "up"]},
+        {"set_flag": "rota_1_conselho"}
+      ]
+    },
+    {
+      "id": "rota_aviso",
+      "map": "route_1",
+      "trigger": {"step": [10, 6]},
+      "steps": [
+        {"turn": "hero", "to": "right"},
+        {"wait": 0.4},
+        {"say": "rota_aviso"}
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@ var ui: Dictionary = {}
 var _challenges: Dictionary = {}  # id → desafio
 var _by_region: Dictionary = {}   # região → Array de ids, na ordem do arquivo
 var _duels: Dictionary = {}       # id → duelo (Módulo 9)
+var _events: Dictionary = {}      # id do mapa → [evento] (Módulo 10a)
 const _SERVICE := preload("res://scripts/autoload/challenge_service.gd")
 
 
@@ -24,6 +25,7 @@ func load_from(root: String) -> int:
 	_challenges = {}
 	_by_region = {}
 	_duels = {}
+	_events = {}
 	content_version = 0
 	var ui_data = _read(root + "ui.json")
 	ui = ui_data if ui_data is Dictionary else {}
@@ -65,6 +67,7 @@ func load_from(root: String) -> int:
 				_by_region[name] = []
 			_by_region[name].append(id)
 	_load_duels(root)
+	_load_events(root)
 	if OS.is_debug_build():
 		print("[content] ContentDB: %d desafios (conteúdo v%d)" % [_challenges.size(), content_version])
 	return _challenges.size()
@@ -130,3 +133,20 @@ static func _read(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+## Eventos válidos de events.json (só o formato: os mapas e diálogos são
+## conferidos pelo verificador no build). Sem o arquivo, nenhum evento.
+func _load_events(root: String) -> void:
+	var data = _read(root + "events.json")
+	if data == null:
+		return
+	var parsed := EventData.parse(data)
+	for e in parsed["errors"]:
+		push_error("ContentDB: events.json: %s: %s" % [e["id"], e["message"]])
+	_events = parsed["events"]
+
+
+## Eventos do mapa [param map_id], na ordem do arquivo (cópias).
+func events_for(map_id: String) -> Array:
+	return (_events.get(map_id, []) as Array).duplicate(true)

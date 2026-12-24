@@ -2,5 +2,5 @@
   "schema_version": 1,
   "content_version": 1,
   "regions": ["tutorial"],
-  "dialogues": ["house", "village"]
+  "dialogues": ["house", "route_1", "village"]
 }

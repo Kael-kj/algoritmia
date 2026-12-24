@@ -289,6 +289,19 @@ Arquivo `content/pt_BR/duels.json`, formato no topo de `scripts/logic/duel_data.
 
 Números do duelo (golpe 4/6/8 por dificuldade, energia 10 + 2 por nível, experiência 30/60 por vitória) ficam em `duel_rules.gd` e `progression.gd`.
 
+## 6b. Eventos de história (Módulo 10a)
+
+Arquivo `content/pt_BR/events.json`, formato no topo de `scripts/logic/event_data.gd`. Uma cena curta que o mundo roda passo a passo; durante ela o herói não anda e o jogo não salva. Regras do verificador (código `bad_event`):
+- `trigger`: `{"enter": true}` (ao entrar no mapa) ou `{"step": [x, y]}` (ao pisar num tile que se pisa);
+- `if`: as condições do diálogo (`flag`, `not_flag`, `done`, `not_done`) e também `won` / `not_won` (id de duelo);
+- passos (de 1 a 40): `say` (diálogo do arquivo do mapa, que não pode abrir desafio), `move` (NPC do mapa e de 1 a 20 direções; o caminho não sai do mapa nem atravessa árvore, pedra ou parede), `turn` (`hero` ou NPC, com `to`), `wait` (0,1 a 3 s), `set_flag` / `clear_flag` / `open_door` e `duel` (NPC com duelo);
+- **nenhuma fala no evento**: o texto mora nos diálogos;
+- o evento roda **uma vez** (liga a flag `event.<id>` no fim). Com `"repeat": true`, roda sempre que valer. Se a cena for interrompida (derrota no duelo, app fechado), ela roda de novo.
+
+NPC com condição: no mapa, `"if": {...}` (as mesmas condições) faz o NPC aparecer só quando vale. Ex.: o Gabriel da Rota 1 some depois da cena (`not_flag`). Um NPC que andou numa cena fica onde parou até sair do mapa.
+
+Portas nas laterais: quem chega por um spawn com uma porta ao lado olha para o lado oposto (para dentro do mapa).
+
 ## 7. Códigos de erro
 
 | Código | Significa |

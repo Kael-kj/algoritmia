@@ -48,6 +48,12 @@ func _face(f: MovementMath.Facing) -> void:
 	$Sprite.play("idle_" + MovementMath.FACING_NAMES[f])
 
 
+## Passa a ficar parado olhando para [param f] (um evento virou ou moveu o NPC).
+func set_rest_facing(f: MovementMath.Facing) -> void:
+	_rest_facing = f
+	_face(f)
+
+
 ## Direção em que o NPC fica parado (a do mapa).
 func home_facing() -> MovementMath.Facing:
 	return _rest_facing

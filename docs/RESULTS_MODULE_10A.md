@@ -1,0 +1,49 @@
+# Resultados do Módulo 10a — Eventos de história e rotas
+
+> Agente 2 (Desenvolvedor), 2026-12-24. Plano: `docs/PLAN_MODULE_10.md` (aprovado, parte 10a). Versão 0.10.0.
+
+## 1. O que foi feito
+- **Eventos (`EventData`, puro):**
+  - lê e confere `events.json`: gatilhos `enter` e `step`; condições do diálogo mais `won`/`not_won`; passos `say`, `move`, `turn`, `wait`, `set_flag`, `clear_flag`, `open_door` e `duel`; `repeat`;
+  - o caminho do `move` é simulado contra o terreno do mapa, seguindo a posição do NPC de um passo para o outro;
+  - o `say` não aceita diálogo que abre desafio;
+  - nenhuma fala no evento: o texto vem dos diálogos do mapa.
+- **Execução (`EventPlayer`):**
+  - roda o primeiro evento que vale ao entrar no mapa ou ao pisar no tile;
+  - durante a cena, o herói não anda, não interage, não abre o menu, nenhum rival desafia e o jogo não salva;
+  - no fim liga `event.<id>` e salva;
+  - interrompida (derrota ou fuga num duelo da cena, app fechado), roda de novo.
+  - O NPC que anda leva o bloqueio do tile junto e para se o caminho estiver ocupado (pelo herói, por exemplo).
+- **NPC com condição:** `"if"` no NPC do mapa; ele só aparece quando a condição vale.
+- **Bloqueio de tiles:** `MapData.blocks_terrain` (só o terreno) + os NPCs e objetos montados agora (`World.blocked`).
+- **Rota 1:**
+  - mapa `route_1` (24×12), com o rival Caio (provisório, sprite pelo nosso script) e uma placa "Caminho em construção" no fim;
+  - a passagem da vila (29, 10) é uma porta trancada até a vitória sobre a Mestra Íris, cujo `on_win` passou de `set_flag: route_1_open` para `open_door: route_1`;
+  - porta nas laterais: quem chega olha para dentro do mapa.
+- **Conteúdo de exemplo (provisório):**
+  - cena de entrada: o Gabriel anda até o herói, fala e sai do caminho; depois some da rota (NPC com condição);
+  - cena de tile: "Você ouve passos mais adiante".
+- **Verificador:** código novo `bad_event`, com exemplo inválido em `tests/fixtures/content/invalid/bad_event.json`.
+
+## 2. Mudanças em relação ao plano
+1. **Sem o gatilho `flag`.** Ele exigiria guardar eventos pendentes enquanto uma conversa, um desafio ou um duelo estão abertos. Os gatilhos `enter` e `step` com condição de flag cobrem os mesmos casos, com menos risco.
+2. **NPCs nunca dividem tile**, nem com condições diferentes. É uma regra mais simples e mais forte que "dois NPCs que podem aparecer juntos".
+3. **Placa examinável:** o objeto `sign` entrou nos `TileCatalog.PROPS` (mesma arte do Tiny Town que o mapa já usa).
+
+## 3. Verificação
+- **GUT:** 406 testes, todos passando. Os novos:
+  - `test_event_data` (8): um exemplo inválido por regra, mais de 30 casos;
+  - `test_event_world` (9), com teclas de verdade;
+  - fixture `bad_event`.
+- **Verificador de conteúdo:** 0 erros. **Build:** `BUILD_GAME_OK` (Web e APK 0.10.0).
+- **Mutações** (vigia de memória, um Godot por vez): E1–E19, **19 de 19 pegas**. Duas sobreviveram de início e viraram testes:
+  - **E11:** a direção ao chegar por porta lateral. O teste segurava a tecla, que virava o herói; agora chega pela porta sem tecla.
+  - **E14:** os controles ficavam presos depois de uma fala da cena, sem teste. Agora há asserção de que continuam presos até o fim.
+- **Capturas** em 1920×1200 (`tests/tools/shot_route.tscn`): passagem trancada, chegada com o Gabriel andando, fala, fim da cena, placa e volta à vila.
+- **Tablet** (APK 0.10.0, toques): o save de antes abriu; a passagem trancada para o herói e mostra o aviso; **60 FPS**. A rota em si não foi jogada no tablet, porque o save de teste ainda não venceu a Mestra Íris; ela está coberta pelos testes e pelas capturas.
+- **iPhone:** com o usuário, depois da publicação.
+
+## 4. Limites conhecidos
+- A passagem trancada aparece como estrada aberta; só a fala diz que está fechada. A arte de portão fica para os capítulos.
+- O mapa da rota é menor que a tela do tablet, como a casa: aparece a borda cinza.
+- Nomes, falas e o rival Caio são provisórios (o texto final passa pelo usuário nos capítulos).

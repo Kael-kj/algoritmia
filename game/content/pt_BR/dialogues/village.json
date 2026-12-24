@@ -29,6 +29,11 @@
       "variants": [
         {"lines": [{"text": "Está trancada. Talvez alguém na vila tenha a chave."}]}
       ]
+    },
+    "route_locked": {
+      "variants": [
+        {"lines": [{"text": "A passagem para a Rota 1 está fechada. A Mestra Íris guarda o caminho."}]}
+      ]
     }
   }
 }

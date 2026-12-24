@@ -8,6 +8,10 @@ extends Node2D
 ## Módulo 7: começa do save (GameState.pending_save) ou do novo jogo, salva
 ## sozinho ao trocar de mapa, ao concluir um desafio e ao fim de uma conversa
 ## que mudou flags, e abre o menu de pausa (botão Menu, Esc/Tab ou Voltar).
+## Módulo 10a: eventos de história (EventPlayer) ao entrar no mapa e ao pisar num tile.
+
+## Fim de um duelo começado por um evento (true = vencido).
+signal duel_ended(won: bool)
 
 const MAP_DIR := "res://scenes/world/%s/%s.json"
 const TITLE_SCENE := "res://scenes/title/title.tscn"
@@ -23,6 +27,7 @@ var map_pattern := MAP_DIR
 ## Troca de cena (os testes trocam por um registro, para não sair da cena do GUT).
 var change_scene: Callable
 var pause_menu: PauseMenu
+var event_player: EventPlayer
 
 var current: MapData
 var dialogues: DialogueRunner
@@ -82,6 +87,10 @@ func _ready() -> void:
 	duel_screen.challenge_screen = challenge_screen
 	add_child(duel_screen)
 	duel_screen.finished.connect(_on_duel_finished)
+	event_player = EventPlayer.new()
+	event_player.name = "EventPlayer"
+	event_player.world = self
+	add_child(event_player)
 	hud.menu_pressed.connect(open_menu)
 	add_to_group(GameInput.BACK_FALLBACK)
 	fade.color.a = 1.0
@@ -133,7 +142,7 @@ func _on_door_entered(map_id: String, spawn: String) -> void:
 ## A: conversa com o NPC, examina o objeto ou lê a porta trancada que está no
 ## tile da frente. Devolve true se abriu um diálogo.
 func try_interact() -> bool:
-	if _busy or _in_overlay() or player.is_moving() or current == null:
+	if _busy or _in_overlay() or event_player.running or player.is_moving() or current == null:
 		return false
 	var front := player.front_cell()
 	if _things.has(front):
@@ -149,16 +158,23 @@ func try_interact() -> bool:
 
 ## O tile pode ser pisado? (chão, sem objeto sólido, NPC, porta trancada nem borda)
 func is_free(cell: Vector2i) -> bool:
-	if current == null or current.is_blocked(cell):
+	if current == null or blocked(cell):
 		return false
 	var door := _door_data_at(cell)
 	return door.is_empty() or not _locks.has(door["id"])
 
 
+
+## Tile ocupado agora: terreno sólido, ou um NPC ou objeto que está no mapa.
+func blocked(cell: Vector2i) -> bool:
+	return current == null or current.blocks_terrain(cell) or _things.has(cell)
+
 func _on_player_arrived(cell: Vector2i) -> void:
 	var door := _door_data_at(cell)
 	if not door.is_empty():
 		EventBus.door_entered.emit(door["to"], door["spawn"])
+		return
+	if event_player.check_step(cell):
 		return
 	_check_rivals(cell)
 
@@ -181,6 +197,11 @@ func start_dialogue(id: String, target: Node2D = null, runner: DialogueRunner = 
 
 
 func _on_dialogue_finished(actions: Array) -> void:
+	if event_player.running and _duel_phase.is_empty():
+		# Fala de uma cena: aplica as ações e o evento segue (os controles continuam presos).
+		GameState.apply_actions(actions.filter(func(a): return not a.has("start_challenge")))
+		_talking_to = null
+		return
 	if not _duel_phase.is_empty():
 		_talking_to = null
 		await get_tree().process_frame  # o toque que fechou a fala não cai num botão
@@ -272,7 +293,7 @@ func _sees(n: Npc, home: Vector2i, cell: Vector2i) -> bool:
 	var d := ContentDB.get_duel(n.duel_id)
 	if d.get("kind") != "rival" or GameState.has_flag(DuelData.won_flag(n.duel_id)):
 		return false
-	return SightMath.sees(home, MovementMath.vector_of(n.home_facing()), int(d["sight"]), cell, current.is_blocked)
+	return SightMath.sees(home, MovementMath.vector_of(n.home_facing()), int(d["sight"]), cell, blocked)
 
 
 ## Depois de cada passo: quem tinha sido deixado (fuga) volta a valer quando o herói
@@ -282,7 +303,7 @@ func _check_rivals(cell: Vector2i) -> void:
 		var n = _things[c]
 		if n is Npc and _ignored.has(n.npc_id) and not _sees(n, c, cell):
 			_ignored.erase(n.npc_id)
-	if _busy or _in_overlay() or not _duel_phase.is_empty():
+	if _busy or _in_overlay() or not _duel_phase.is_empty() or event_player.running:
 		return
 	var rival: Npc = _rival_seeing(cell)
 	if rival != null:
@@ -371,9 +392,11 @@ func _end_duel(lost: bool) -> void:
 	var n: Npc = _duel_npc
 	_duel_phase = ""
 	_duel_npc = null
+	var won := n != null and is_instance_valid(n) and GameState.has_flag(DuelData.won_flag(n.duel_id))
 	if lost:
 		_duel_walk = []
 		await _go_to_rest()
+		duel_ended.emit(false)
 		return
 	if n != null and is_instance_valid(n):
 		if not GameState.has_flag(DuelData.won_flag(n.duel_id)):
@@ -386,10 +409,68 @@ func _end_duel(lost: bool) -> void:
 			await n.walk(back, MovementMath.facing_of(-dir))
 		n.restore_facing()
 	_duel_walk = []
+	if event_player.running:
+		duel_ended.emit(won)
+		return
 	player.controls_enabled = true
 	hud.set_controls_visible(true)
 	save_now()
 
+
+
+# --- Eventos de história (Módulo 10a) ------------------------------------------
+
+func lock_controls() -> void:
+	player.controls_enabled = false
+	hud.set_controls_visible(false)
+
+
+func unlock_controls() -> void:
+	player.controls_enabled = true
+	hud.set_controls_visible(true)
+
+
+func log_event(message: String) -> void:
+	_log(message)
+
+
+## Abre a fala [param id] do mapa numa cena (sem NPC virando).
+func event_dialogue(id: String) -> bool:
+	return dialogues != null and dialogue_box.open(dialogues, id)
+
+
+## NPC [param id] que está no mapa agora; null se não está.
+func npc(id: String) -> Npc:
+	for c: Vector2i in _things:
+		if _things[c] is Npc and _things[c].npc_id == id:
+			return _things[c]
+	return null
+
+
+## Tile em que [param thing] está no mapa.
+func cell_of(thing: Node2D) -> Vector2i:
+	return _things.find_key(thing)
+
+
+## Um NPC andou de [param from] para [param to] (o tile ocupado anda junto).
+func move_thing(from: Vector2i, to: Vector2i) -> void:
+	_things[to] = _things[from]
+	_things.erase(from)
+
+
+## Duelo pedido por uma cena: abre a fala de desafio. false se o NPC já foi vencido.
+func event_duel(n: Npc) -> bool:
+	if GameState.has_flag(DuelData.won_flag(n.duel_id)):
+		return false
+	var r := DuelData.runner(ContentDB.get_duel(n.duel_id))
+	if not dialogue_box.open(r, "intro"):
+		return false
+	_talking_to = n
+	n.face_toward(player.global_position)
+	_duel_npc = n
+	_duel_phase = "intro"
+	_duel_walk = []
+	return true
 
 ## Derrota: tela escura e o herói acorda no ponto de descanso, com tudo o que tinha.
 func _go_to_rest() -> void:
@@ -416,8 +497,9 @@ func _go_to_rest() -> void:
 func save_now(allow_challenge := false) -> bool:
 	if _busy or current == null or player.is_moving() or dialogue_box.is_open():
 		return false
-	# Durante um duelo não se salva: fechar o app no meio é como fugir (plano do 9, §6).
-	if duel_screen.visible or not _duel_phase.is_empty():
+	# Durante um duelo ou uma cena não se salva: fechar o app no meio é como fugir
+	# (plano do 9, §6); a cena recomeça (plano do 10, §2.1).
+	if duel_screen.visible or not _duel_phase.is_empty() or event_player.running:
 		return false
 	if challenge_screen.is_open() and not allow_challenge:
 		return false
@@ -435,7 +517,7 @@ func _write_save() -> bool:
 
 ## Abre o menu de pausa, se nada está em andamento. Devolve se abriu.
 func open_menu() -> bool:
-	if _busy or _in_overlay() or player.is_moving() or current == null:
+	if _busy or _in_overlay() or event_player.running or player.is_moving() or current == null:
 		return false
 	player.controls_enabled = false
 	hud.set_controls_visible(false)
@@ -520,8 +602,9 @@ func _load_map(map_id: String, spawn: String, at := Vector2i(-1, -1), look := -1
 	move_child(_map_root, 0)
 	_refresh_locks()
 
-	# Se há uma porta logo abaixo do ponto de chegada, o jogador veio por ela:
-	# olha para cima (para dentro do mapa). Senão, olha para baixo.
+	# Se há uma porta colada no ponto de chegada, o jogador veio por ela: olha
+	# para o lado oposto (para dentro do mapa; Módulo 10a: portas nas laterais).
+	# Senão, olha para baixo.
 	var spawn_cell: Vector2i
 	var facing := MovementMath.Facing.DOWN
 	if at != Vector2i(-1, -1) and is_free(at):
@@ -533,8 +616,10 @@ func _load_map(map_id: String, spawn: String, at := Vector2i(-1, -1), look := -1
 			_log("tile do save ocupado: %s" % [at])
 			spawn = start_spawn if data.spawns.has(start_spawn) else data.spawns.keys()[0]
 		spawn_cell = data.spawns[spawn]
-		if _door_at(data, spawn_cell + Vector2i.DOWN):
-			facing = MovementMath.Facing.UP
+		for v: Vector2i in [Vector2i.DOWN, Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT]:
+			if _door_at(data, spawn_cell + v):
+				facing = MovementMath.facing_of(-v)
+				break
 	player.teleport(MapData.cell_center(spawn_cell), facing)
 	_update_camera_limits()
 	_log("mapa %s carregado, spawn %s em %s" % [map_id, spawn, player.position])
@@ -547,6 +632,7 @@ func _load_map(map_id: String, spawn: String, at := Vector2i(-1, -1), look := -1
 	hud.set_controls_visible(true)
 	save_now()
 	EventBus.map_loaded.emit(map_id)
+	event_player.check_enter()
 
 
 func _build_map(data: MapData) -> Node2D:
@@ -569,6 +655,8 @@ func _build_map(data: MapData) -> Node2D:
 			_locks[door["id"]] = door
 
 	for npc_data in data.npcs:
+		if not EventData.matches(npc_data["if"], GameState.has_flag):
+			continue  # NPC com condição que não vale agora
 		var path := CharacterFrames.sheet_path(npc_data["sprite"])
 		if not ResourceLoader.exists(path):
 			push_error("NPC %s: sprite inexistente %s" % [npc_data["id"], path])

@@ -355,3 +355,9 @@ Reconfirmar limites em supabase.com/pricing no Módulo 8a.
 - **Tela:** `DuelScreen` (camada 5) mostra o duelo; cada Programar abre a `ChallengeScreen` (camada 6) em **modo duelo**: uma tentativa, sem Dica, sem concluir o desafio. O Voltar vai para a tela da frente.
 - **Mundo:** o `World` para o herói no tile em que um rival o vê (`stops_at`), mostra o alerta, faz o rival andar até ele e conduz desafio → duelo → fala final. Vitória liga `duel.won.<id>` (e `seal.<n>`), soma a experiência e roda o `on_win`; derrota leva ao descanso; fuga deixa o rival esperar o herói sair da vista. Durante o duelo não se salva.
 - **Save (schema 2):** `xp`, `rest_map` e `rest_spawn`; o nível sai da experiência. Migração 1 → 2 em `SaveMigrator`.
+
+## Eventos de história e rotas (Módulo 10a)
+- **Regra pura:** `EventData` lê e confere `events.json` (gatilhos, condições e passos; o caminho do `move` é simulado contra o terreno do mapa). Testado em `test_event_data.gd`.
+- **Execução:** o `World` cria um `EventPlayer`, que roda o primeiro evento que vale ao entrar no mapa (`check_enter`) ou ao pisar num tile (`check_step`). Cada passo usa peças do mundo (`event_dialogue`, `npc`, `move_thing`, `event_duel` e o sinal `duel_ended`). Durante a cena: sem andar, menu, interação, rival nem save.
+- **Bloqueio de tiles:** `MapData.blocks_terrain` (só terreno) + os NPCs e objetos montados no mapa agora (`World.blocked`). Assim um NPC com condição que não está no mapa não bloqueia, e o NPC que anda numa cena leva o bloqueio junto.
+- **Rota 1:** `scenes/world/route_1/`; a passagem da vila é uma porta trancada que o `on_win` da Mestra Íris abre (`open_door: route_1`).

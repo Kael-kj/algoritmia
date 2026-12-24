@@ -368,7 +368,7 @@ func test_guardia_da_o_selo_e_nao_deixa_fugir() -> void:
 	assert_true(ds.message_label.text.contains(ContentDB.text("duel_seal") % [1]))
 	await _finish_duel()
 	assert_true(GameState.has_flag("seal.1"))
-	assert_true(GameState.has_flag("route_1_open"), "on_win")
+	assert_true(GameState.is_door_open("route_1"), "on_win abre a passagem da Rota 1")
 	assert_eq(GameState.xp, 60)
 	assert_eq(GameState.level(), 2, "60 de experiência: nível 2")
 

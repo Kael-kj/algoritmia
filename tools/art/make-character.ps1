@@ -4,11 +4,12 @@
 # Arte original do projeto (CC BY 4.0, LICENSE-CONTENT.md).
 # Uso: powershell -NoProfile -ExecutionPolicy Bypass -File tools\art\make-character.ps1 -Preset mentor -Out game\assets\art\characters\mentor.png
 # Presets: lia (rival da vila) e iris (Mestra Iris, guardia), Modulo 9.
+# Preset: caio (rival da Rota 1, provisorio), Modulo 10a.
 # Presets: hero (o aprendiz) e mentor (Conselheiro Gabriel, ADR-015: versao estilizada
 # a partir de descricao; nenhuma foto e usada ou guardada).
 param(
     [Parameter(Mandatory = $true)][string]$Out,
-    [ValidateSet('hero', 'mentor', 'lia', 'iris')][string]$Preset = 'hero',
+    [ValidateSet('hero', 'mentor', 'lia', 'iris', 'caio')][string]$Preset = 'hero',
     [int]$PreviewScale = 0,
     [string]$Preview = ''
 )
@@ -66,6 +67,15 @@ $presets = @{
         headUp    = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'hHhhhhhh'), (W8 'hhhhhhhh'), (W8 'hhhhhhhh'), (W8 'hhhhhhhh'), $top)
         headLeft  = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'Hhhhhhhh'), (W8 'sshhhhhh'), (W8 'esshhhhh'), (W8 'sssshhhh'), $top)
         bodyFront = @((W8 'tttttttt'), (W8 'stttttts'), (W8 'sbbbbbbs'), (W6 'pppppp'))
+        bodySide  = @((W6 'tttttt'), (W6 'ttsttt'), (W6 'bbbbbb'), (W6 'pppppp'))
+    }
+    # Caio, rival da Rota 1 (provisorio): cabelo curto castanho, tunica verde.
+    caio   = @{
+        palette   = New-Palette @('o=3F2631', 'h=6B4226', 'H=8E5B36', 's=D99B6C', 'e=3F2631', 't=3E8E4F', 'T=5BB06A', 'b=2B5E35', 'p=2F4A6B')
+        headDown  = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'hHhhhhHh'), (W8 'ssssssss'), (W8 'sesssses'), (W8 'ssssssss'), $top)
+        headUp    = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'hHhhhhHh'), (W8 'hhhhhhhh'), (W8 'hhhhhhhh'), (W8 'ssssssss'), $top)
+        headLeft  = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'Hhhhhhhh'), (W8 'ssshhhhh'), (W8 'esssshhh'), (W8 'ssssssss'), $top)
+        bodyFront = @((W8 'tTttttTt'), (W8 'stttttts'), (W8 'sbbbbbbs'), (W6 'pppppp'))
         bodySide  = @((W6 'tttttt'), (W6 'ttsttt'), (W6 'bbbbbb'), (W6 'pppppp'))
     }
     # Mestra Iris, guardia: cabelo prateado, manto roxo com faixa dourada.

@@ -32,7 +32,7 @@
     "T...;.........=.........;....T",
     "T.............=..............T",
     "T..T.....,....=.......A...k..T",
-    "T============================T",
+    "T=============================",
     "T.....;.......=..........,...T",
     "T..A..........=...T..........T",
     "T.........k...=..............T",
@@ -43,9 +43,10 @@
     "T..........,.................T",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
   ],
-  "spawns": {"start": [14, 12], "house_door": [14, 5]},
+  "spawns": {"start": [14, 12], "house_door": [14, 5], "route_exit": [28, 10]},
   "doors": [
-    {"cell": [14, 4], "to": "house", "spawn": "entry", "id": "house", "locked": {"dialogue": "house_locked"}}
+    {"cell": [14, 4], "to": "house", "spawn": "entry", "id": "house", "locked": {"dialogue": "house_locked"}},
+    {"cell": [29, 10], "to": "route_1", "spawn": "from_village", "id": "route_1", "locked": {"dialogue": "route_locked"}}
   ],
   "dialogues": "village",
   "npcs": [
