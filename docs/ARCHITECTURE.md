@@ -162,7 +162,7 @@ Regra: lógica pura não depende de nós/cenas.
 | `fill_blanks` | `{"blanks": ["t_for", "t_in", "t_range"]}` |
 | `order_lines` | `{"order": ["l3","l1","l2"], "alternatives": [[...]]}` |
 | `find_bug` | `{"line": "l2", "fix": "b"}` (`fix` opcional, junto com a lista `fixes`) |
-| `build_program` | validado por simulação (`ProgramSim`, Módulos 8a e 8b: sensores, `se`, `enquanto`, variáveis e `expect`): certo = cumpre o objetivo em todos os cenários |
+| `build_program` | validado por simulação (`ProgramSim`, Módulos 8a a 8c: sensores, `se`, `enquanto`, variáveis, `expect`, procedimentos e listas): certo = cumpre o objetivo em todos os cenários |
 
 Salvamento e desafios (M8B-02): a conclusão é salva na hora do acerto, com a tela de desafio ainda aberta. Todo efeito de um desafio no mundo (abrir porta, entregar item, mover o herói) deve vir da flag `done.<id>` ou do sinal `challenge_completed`, nunca do fechamento da tela; senão o save do acerto fica sem ele.
 

@@ -156,7 +156,7 @@ O jogo embaralha as linhas, nunca começando numa ordem certa; não é preciso e
 }
 ```
 
-### 4.6 `build_program`: montar o programa (Módulos 8a e 8b)
+### 4.6 `build_program`: montar o programa (Módulos 8a a 8c)
 O aluno monta um programa com blocos, aperta **Rodar** e vê o herói executar numa grade pequena. Vale **qualquer** programa que cumpra o objetivo em todos os cenários. Só em `logica`.
 
 ```json
@@ -179,7 +179,7 @@ O aluno monta um programa com blocos, aperta **Rodar** e vê o herói executar n
 - **`max_blocks`** (opcional): limite de blocos; o `repita` conta 1 + o corpo. Serve para pedir o `repita`.
 - **`solution`**: obrigatória. O verificador **roda** a solução em todos os cenários e reprova (`bad_program`) se ela não cumprir o objetivo, usar bloco fora da paleta ou passar de `max_blocks`. Não existe `answer`: a resposta do aluno é o programa dele.
 - **Blocos**: `{"do": "andar"}`, `{"do": "virar", "to": "esquerda"|"direita"}`, `{"do": "pegar"}`, `{"do": "repita", "times": 2..9, "body": [...]}` (até 4 níveis).
-- **Regras do simulador**: bater numa árvore ou na borda, ou pegar onde não há chave, para o programa. Mais de 500 passos também para (laço que não acaba).
+- **Regras do simulador**: bater numa árvore, numa pessoa da fila (8c) ou na borda, ou pegar onde não há chave, para o programa. Mais de 500 passos também para (laço que não acaba).
 
 #### Peças do Módulo 8b: condição, enquanto e variáveis
 ```json
@@ -220,6 +220,41 @@ O aluno monta um programa com blocos, aperta **Rodar** e vê o herói executar n
   - os botões **Condição** e **senão** agem na linha escolhida;
   - com vários cenários, o botão **Mapa** troca a grade mostrada;
   - com muitos botões, a paleta passa a ter 2 linhas: os blocos em cima e as ações embaixo.
+
+#### Peças do Módulo 8c: procedimentos e listas
+```json
+{
+  "blocks": ["andar", "virar", "repita", "para_cada", "entregar"],
+  "procedures": ["contornar"],
+  "list_name": "pedidos",
+  "item_name": "pedido",
+  "scenarios": [
+    {"rows": ["........", "H.#..#..", "#P##P###"], "facing": "right", "list": [2, 1]},
+    {"rows": ["........", "H.#..#..", "#P##P###"], "facing": "right", "list": [0, 3]}
+  ],
+  "solution": [
+    {"do": "definir", "name": "contornar", "body": [ ... ]},
+    {"do": "para_cada", "body": [
+      {"do": "andar"}, {"do": "virar", "to": "direita"},
+      {"do": "repita", "times": "pedido", "body": [{"do": "entregar"}]},
+      {"do": "virar", "to": "esquerda"}, {"do": "chamar", "name": "contornar"}]}
+  ]
+}
+```
+- **`procedures`** (opcional): até 2 nomes de procedimento, com as mesmas regras de nome das variáveis. **O nome vem do desafio**: a criança não digita.
+  - Na tela, cada procedimento já aparece no topo do programa como `definir contornar / fim`, vazio e sem poder ser apagado; a paleta ganha o bloco `contornar`.
+  - Na solução: `{"do": "definir", "name": n, "body": [...]}` no topo (um por procedimento, todos obrigatórios) e `{"do": "chamar", "name": n}` onde for usado. `definir` e `chamar` **não** entram em `blocks`.
+  - Um procedimento não chama outro nem a si mesmo.
+  - **Contagem de blocos:** a linha `definir` não conta, e o corpo conta uma vez só, por mais que seja chamado. Use `max_blocks` para que repetir o trecho à mão não caiba.
+  - O corpo conta os próprios níveis a partir de 1 (até 4).
+- **Lista** (`para_cada` em `blocks`, junto com `list_name` e `item_name`, obrigatórios e com nomes diferentes de tudo o mais):
+  - cada cenário precisa de `"list"`, com de 1 a 6 números de 0 a 9;
+  - `{"do": "para_cada", "body": [...]}` percorre a lista do começo ao fim, e a variável do laço (`pedido`) vale o item da vez;
+  - dentro do `para_cada`, `pedido` vale como número do `repita` (`"times": "pedido"`) e nas comparações; fora dele, não existe. Um `para_cada` não fica dentro de outro.
+- **Letra nova na grade:** `P`, uma pessoa da fila (é parede). Com `P` na grade, o objetivo inclui a fila: a N-ésima pessoa, em **ordem de leitura** (linha por linha, da esquerda para a direita), precisa receber **exatamente** `list[N]`. O número de `P` tem de ser igual ao tamanho da lista.
+- **`entregar`** dá 1 item à pessoa **da frente**. Sem ninguém na frente, o programa para.
+- **Paleta que cabe na tela:** o verificador mede a linha de blocos (cerca de 7 px por letra do rótulo + 10 de borda, com 3 entre botões) e reprova (`bad_type`) acima de **460 px**. Na prática: até 7 blocos com nomes de procedimento de até 9 letras, ou 8 blocos curtos.
+- O verificador reprova (`bad_program`) a solução com procedimento ou lista fora das regras acima, e o cenário com lista inválida ou com fila de tamanho diferente da lista.
 
 ## 5. Diálogos
 

@@ -359,10 +359,13 @@ func test_painel_cabe_na_tela_e_nada_o_cobre() -> void:
 	for id in [IF_ID, WHILE_ID, COINS_ID]:
 		var w := await _open(id)
 		await _click(_btn(w, "Block_se" if id != WHILE_ID else "Block_enquanto"))
+		var one := w._atom_options().size() < 2
+		assert_eq(_btn(w, "Comb").disabled, one, id + ": e/ou só com mais de uma escolha (M8B-04)")
 		await _click(_btn(w, "Comb"))
 		await wait_process_frames(2)
 		var body := screen.body.get_global_rect()
-		for n in ["Done", "Comb", "Not_0", "Atom_0", "Not_1", "Atom_1"]:
+		var names := ["Done", "Comb", "Not_0", "Atom_0"] + ([] if one else ["Not_1", "Atom_1"])
+		for n in names:
 			var b := _btn(w, n)
 			assert_true(body.grow(1).encloses(b.get_global_rect()), "%s: %s à vista" % [id, n])
 			assert_eq(_blockers(screen, b), [], "%s: nada por cima de %s" % [id, n])
@@ -522,7 +525,8 @@ func test_voltar_desfaz_o_painel() -> void:
 ## Desafio sintético com TODOS os blocos, 4 sensores, 2 variáveis e 2 mapas.
 func _worst() -> Dictionary:
 	var c := ContentDB.get_challenge(COINS_ID)
-	c["blocks"] = ProgramSim.BLOCKS.duplicate()
+	# Os 8 blocos do 8b (o máximo da paleta, ProgramSim.MAX_PALETTE).
+	c["blocks"] = ["andar", "virar", "pegar", "repita", "se", "enquanto", "atribuir"]
 	c["sensors"] = ProgramSim.SENSORS.duplicate()
 	c["variables"] = ["moedas", "passos"]
 	c["max_blocks"] = 20

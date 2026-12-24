@@ -124,7 +124,8 @@ func test_pedra_segue_a_sequencia() -> void:
 	GameState.mark_done(SECOND)
 	for id in ["py.tutorial.variavel.001", "lg.tutorial.ordem.001", "py.tutorial.bug.001",
 			"lg.tutorial.caminho.001", "lg.tutorial.chaves.001", "lg.tutorial.desvio.001",
-			"lg.tutorial.ate_chegar.001", "lg.tutorial.moedas.001"]:
+			"lg.tutorial.ate_chegar.001", "lg.tutorial.moedas.001",
+			"lg.tutorial.contornar.001", "lg.tutorial.fila.001", "lg.tutorial.fila_arvores.001"]:
 		await _examine()
 		assert_eq(screen.challenge_id, id, "a pedra segue para " + id)
 		screen.exit_button.pressed.emit()

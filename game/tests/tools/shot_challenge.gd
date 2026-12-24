@@ -9,7 +9,8 @@ extends Node
 const WORLD := preload("res://scenes/world/world.tscn")
 const IDS := ["lg.tutorial.sequencia.001", "py.tutorial.print.001", "py.tutorial.variavel.001",
 	"lg.tutorial.ordem.001", "py.tutorial.bug.001", "lg.tutorial.caminho.001", "lg.tutorial.chaves.001",
-	"lg.tutorial.desvio.001", "lg.tutorial.ate_chegar.001", "lg.tutorial.moedas.001"]
+	"lg.tutorial.desvio.001", "lg.tutorial.ate_chegar.001", "lg.tutorial.moedas.001",
+	"lg.tutorial.contornar.001", "lg.tutorial.fila.001", "lg.tutorial.fila_arvores.001"]
 
 var screen: ChallengeScreen
 var out := ""
@@ -54,6 +55,9 @@ func _ready() -> void:
 			w.run()
 			await get_tree().create_timer(0.9).timeout
 			_shot(id, "2a_rodando")
+			if w.grid.is_playing() and not w.item_name.is_empty():  # 8c: a fila recebendo
+				await get_tree().create_timer(3.0).timeout
+				_shot(id, "2d_entregando")
 			w.grid.skip()
 			await _frames(3)
 			_shot(id, "3_acerto")

@@ -57,6 +57,21 @@
           "actions": [{"start_challenge": "lg.tutorial.moedas.001"}]
         },
         {
+          "if": {"not_done": "lg.tutorial.contornar.001"},
+          "lines": [{"text": "Duas árvores fecham o caminho. A pedra pede um comando novo, com nome."}],
+          "actions": [{"start_challenge": "lg.tutorial.contornar.001"}]
+        },
+        {
+          "if": {"not_done": "lg.tutorial.fila.001"},
+          "lines": [{"text": "Uma fila de pessoas aparece na pedra. Cada uma quer uma quantidade."}],
+          "actions": [{"start_challenge": "lg.tutorial.fila.001"}]
+        },
+        {
+          "if": {"not_done": "lg.tutorial.fila_arvores.001"},
+          "lines": [{"text": "A fila voltou, agora com árvores no meio. Chegou a hora de juntar tudo."}],
+          "actions": [{"start_challenge": "lg.tutorial.fila_arvores.001"}]
+        },
+        {
           "lines": [{"text": "A pedra está em silêncio. Por enquanto, ela não tem mais perguntas."}]
         }
       ]

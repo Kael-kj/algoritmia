@@ -1,7 +1,8 @@
 class_name ProgramGrid
 extends Control
 ## Grade pequena do "montar o programa" (Módulo 8a): desenha o cenário (grama,
-## árvores, chaves, alvo) e o herói, e anima os passos do ProgramSim.
+## árvores, chaves, alvo, moedas e a fila de NPCs do 8c, com "recebido/pedido" em cima
+## de cada um) e o herói, e anima os passos do ProgramSim.
 ## Escala em múltiplos de 0,25: na tela do celular (escala 4) cada pixel da arte
 ## vira um número inteiro de pixels, sem borrar.
 
@@ -10,6 +11,10 @@ const TOWN := "res://assets/art/kenney_tiny_town/tilemap_packed.png"
 const KEY_ATLAS := Vector2i(9, 9)
 const GOAL_ATLAS := Vector2i(11, 7)
 const COIN_ATLAS := Vector2i(9, 7)
+## NPCs da fila (8c): moradores do Kenney Tiny Dungeon (CC0), alternando.
+const DUNGEON := "res://assets/art/kenney_tiny_dungeon/tilemap_packed.png"
+const NPC_ATLAS := [Vector2i(1, 7), Vector2i(3, 8), Vector2i(4, 9)]
+const COUNT_FONT_SIZE := 8
 const MAX_W := 200.0
 const MAX_H := 132.0
 
@@ -31,8 +36,11 @@ var scale_factor := 1.0
 var hero_pos := Vector2.ZERO  # em tiles (fracionário durante o passo)
 var hero_facing := "right"
 var keys: Array = []
+## Entregas a cada NPC da fila, no passo mostrado (8c).
+var given: Array = []
 
 var _town: Texture2D
+var _dungeon: Texture2D
 var _hero_frames: Dictionary = {}  # facing → [parado, passo A, passo B]
 var _steps: Array = []
 var _index := -1
@@ -49,6 +57,7 @@ var min_scale := 1.0
 
 func setup(parsed: Dictionary) -> void:
 	_town = load(TOWN)
+	_dungeon = load(DUNGEON)
 	var sheet: Texture2D = load(CharacterFrames.sheet_path("hero"))
 	for row in MovementMath.FACING_NAMES.size():
 		_hero_frames[MovementMath.FACING_NAMES[row]] = [
@@ -70,6 +79,9 @@ func reset() -> void:
 	hero_pos = Vector2(scenario["hero"])
 	hero_facing = scenario["facing"]
 	keys = scenario["keys"].duplicate()
+	given = []
+	given.resize(scenario.get("npcs", []).size())
+	given.fill(0)
 	_walk_frame = 0
 	queue_redraw()
 
@@ -148,6 +160,8 @@ func _apply(s: Dictionary) -> void:
 	hero_facing = s["facing"]
 	if s["picked"]:
 		keys.erase(s["cell"])
+	if s.has("given"):
+		given = s["given"].duplicate()
 
 
 func _end() -> void:
@@ -166,7 +180,8 @@ func _draw() -> void:
 		for x in size.x:
 			var at := Rect2(Vector2(x, y) * t, Vector2(t, t))
 			_tile(at, TileCatalog.atlas_of("grass"))
-			if scenario["walls"].has(Vector2i(x, y)):
+			var c := Vector2i(x, y)
+			if scenario["walls"].has(c) and not c in scenario.get("npcs", []):
 				_tile(at, TileCatalog.atlas_of("tree"))
 	if scenario["goal"] != Vector2i(-1, -1):
 		_tile(Rect2(Vector2(scenario["goal"]) * t, Vector2(t, t)), GOAL_ATLAS)
@@ -176,7 +191,26 @@ func _draw() -> void:
 		_tile(Rect2(Vector2(k) * t, Vector2(t, t)), KEY_ATLAS)
 	var frames: Array = _hero_frames.get(hero_facing, _hero_frames["down"])
 	draw_texture_rect(frames[_walk_frame], Rect2(hero_pos * t, Vector2(t, t)), false)
+	_draw_queue(t)
 
 
 func _tile(at: Rect2, atlas: Vector2i) -> void:
 	draw_texture_rect_region(_town, at, Rect2(Vector2(atlas) * TILE, Vector2(TILE, TILE)))
+
+
+## A fila (8c): cada NPC com "recebido/pedido" numa etiqueta escura em cima.
+func _draw_queue(t: float) -> void:
+	var npcs: Array = scenario.get("npcs", [])
+	var font := get_theme_default_font()
+	var fs := maxi(COUNT_FONT_SIZE, int(COUNT_FONT_SIZE * scale_factor / 2.0))
+	for i in npcs.size():
+		var at := Rect2(Vector2(npcs[i]) * t, Vector2(t, t))
+		var atlas: Vector2i = NPC_ATLAS[i % NPC_ATLAS.size()]
+		draw_texture_rect_region(_dungeon, at, Rect2(Vector2(atlas) * TILE, Vector2(TILE, TILE)))
+		var text := "%d/%d" % [int(given[i]) if i < given.size() else 0, int(scenario["list"][i])]
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var box := Rect2(at.position.x + (t - w) / 2.0 - 1, at.position.y, w + 2, fs + 1)
+		draw_rect(box, Color(0, 0, 0, 0.7))
+		var done := i < given.size() and int(given[i]) == int(scenario["list"][i])
+		draw_string(font, Vector2(box.position.x + 1, box.position.y + fs - 1), text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, SyntaxTheme.color_of(SyntaxTokenizer.STRING) if done else SyntaxTheme.DEFAULT)

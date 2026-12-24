@@ -1,6 +1,6 @@
 class_name ProgramWidget
 extends ChallengeWidget
-## Montar o programa (Módulos 8a e 8b, RF-25): o aluno monta um programa de
+## Montar o programa (Módulos 8a a 8c, RF-25): o aluno monta um programa de
 ## blocos, aperta Rodar e vê o herói executar na grade. Vale qualquer programa
 ## que cumpra o objetivo em todos os cenários (ProgramValidator).
 ## - Tocar num bloco da paleta insere depois da linha escolhida (ou no fim). Com a
@@ -13,6 +13,11 @@ extends ChallengeWidget
 ## - Rodar anima os passos e acende a linha que está rodando; num teste de
 ##   condição, a linha fica verde (sim) ou vermelha (não). Durante a animação,
 ##   Rodar vira Pular. No fim, a resposta vai para a tela validar (answered).
+## - Procedimentos (8c): cada um já vem definido no topo ("definir contornar / fim"),
+##   sem poder ser apagado; o aluno enche o corpo e usa o bloco de chamada. Na
+##   animação, a execução entra nas linhas da definição e volta.
+## - Listas (8c): "para cada"; o número do repita dentro dele oferece também a
+##   variável do laço. A grade mostra "recebido/pedido" em cada NPC da fila.
 
 const GRID := preload("res://scenes/challenges/widgets/program/program_grid.gd")
 const INDENT := "    "
@@ -39,7 +44,7 @@ const COMPACT_LINES := 2
 ## Programa em montagem (mesmo formato da "solution").
 var program: Array = []
 ## Linhas mostradas: {"list": Array (lista que contém o bloco), "block": Dictionary,
-## "kind": "block" | "else" | "end", "depth": int}.
+## "kind": "block" | "else" | "end", "depth": int, "in_for": bool (dentro do para_cada)}.
 var lines: Array = []
 ## Linha escolhida (-1 = nenhuma: insere no fim).
 var selected := -1
@@ -55,6 +60,10 @@ var grid: ProgramGrid
 var scenarios: Array = []
 var sensors: Array = []
 var variables: Array = []
+var procedures: Array = []
+## Lista do para_cada (8c): nome da lista e da variável do laço ("" = sem lista).
+var list_name := ""
+var item_name := ""
 var count_label: Label
 var status_label: Label
 var map_button: Button
@@ -84,6 +93,8 @@ var _cond_label: Label
 var _cond_before: Dictionary = {}
 ## Paleta em 2 linhas (muitos botões).
 var compact := false
+## Item da lista no passo mostrado (-1 = fora do para_cada).
+var _item := -1
 
 
 func _build() -> void:
@@ -97,6 +108,12 @@ func _build() -> void:
 	scenarios = challenge["scenarios"]
 	sensors = challenge.get("sensors", [])
 	variables = challenge.get("variables", [])
+	procedures = challenge.get("procedures", [])
+	list_name = str(challenge.get("list_name", ""))
+	item_name = str(challenge.get("item_name", ""))
+	# Cada procedimento já vem definido no topo, vazio (8c).
+	for p in procedures:
+		program.append({"do": "definir", "name": p, "body": []})
 	compact = _palette_blocks().size() + _action_count() > ONE_ROW_MAX
 	_top = HBoxContainer.new()
 	_top.name = "Top"
@@ -174,7 +191,7 @@ func _scenario(i: int) -> Dictionary:
 func _palette_blocks() -> Array:
 	var made := []
 	for kind: String in ProgramSim.BLOCKS:
-		if not kind in challenge["blocks"]:
+		if not kind in challenge["blocks"] or kind in ProgramSim.PROC_BLOCKS:
 			continue
 		match kind:
 			"virar":
@@ -189,8 +206,12 @@ func _palette_blocks() -> Array:
 			"atribuir":
 				if not variables.is_empty():
 					made.append([{"do": "atribuir", "var": variables[0], "value": 0}, "Block_atribuir"])
+			"para_cada":
+				made.append([{"do": "para_cada", "body": []}, "Block_para_cada"])
 			_:
 				made.append([{"do": kind}, "Block_" + kind])
+	for p in procedures:
+		made.append([{"do": "chamar", "name": p}, "Block_call_" + str(p)])
 	return made
 
 
@@ -258,15 +279,8 @@ func _action_button(n: String, text: String, action: Callable, row: HBoxContaine
 	return b
 
 
-# texto técnico: início (rótulos da paleta são pseudocódigo)
 func _palette_text(b: Dictionary) -> String:
-	match b["do"]:
-		"virar":
-			return "virar ←" if b["to"] == PseudoLang.LEFT else "virar →"
-		"atribuir":
-			return "%s ←" % [b["var"]]
-	return str(b["do"])
-# texto técnico: fim
+	return PseudoLang.palette_text(b)
 
 
 ## Condição inicial de um "se"/"enquanto" novo: o 1º sensor, ou a 1ª variável.
@@ -276,13 +290,22 @@ func _default_atom() -> Dictionary:
 
 
 ## Escolhas de cada parte da condição: os sensores e uma comparação por variável.
+## Com o painel de uma linha dentro do para_cada (8c), também a variável do laço.
 func _atom_options() -> Array:
 	var out := []
 	for s in sensors:
 		out.append({"sense": s})
-	for v in variables:
+	var vars := variables.duplicate()
+	if editing >= 0 and editing < lines.size() and lines[editing]["in_for"] and not item_name.is_empty():
+		vars.append(item_name)
+	for v in vars:
 		out.append({"var": v, "op": "=", "value": 0})
 	return out
+
+
+## Nomes da lista e da variável do laço, para o texto do "para cada" (8c).
+func _names() -> Dictionary:
+	return {"list": list_name, "item": item_name}
 
 
 func dock() -> Control:
@@ -295,19 +318,20 @@ func scroll_area() -> ScrollContainer:
 
 # --- montar ----------------------------------------------------------------------
 
-func _flatten(list: Array, depth: int) -> void:
+func _flatten(list: Array, depth: int, in_for := false) -> void:
 	for b: Dictionary in list:
-		lines.append({"list": list, "block": b, "kind": "block", "depth": depth})
+		var line := {"list": list, "block": b, "kind": "block", "depth": depth, "in_for": in_for}
+		lines.append(line)
 		match b["do"]:
-			"repita", "enquanto":
-				_flatten(b["body"], depth + 1)
-				lines.append({"list": list, "block": b, "kind": "end", "depth": depth})
+			"repita", "enquanto", "definir", "para_cada":
+				_flatten(b["body"], depth + 1, in_for or b["do"] == "para_cada")
+				lines.append(line.merged({"kind": "end"}, true))
 			"se":
-				_flatten(b["then"], depth + 1)
+				_flatten(b["then"], depth + 1, in_for)
 				if b.has("else"):
-					lines.append({"list": list, "block": b, "kind": "else", "depth": depth})
-					_flatten(b["else"], depth + 1)
-				lines.append({"list": list, "block": b, "kind": "end", "depth": depth})
+					lines.append(line.merged({"kind": "else"}, true))
+					_flatten(b["else"], depth + 1, in_for)
+				lines.append(line.merged({"kind": "end"}, true))
 
 
 ## Onde entra um bloco novo com a linha [param at] escolhida: [lista, índice].
@@ -321,7 +345,7 @@ func _slot(at: int) -> Array:
 			return [b["else"], 0]
 		"block":
 			match b["do"]:
-				"repita", "enquanto":
+				"repita", "enquanto", "definir", "para_cada":
 					return [b["body"], 0]
 				"se":
 					return [b["then"], 0]
@@ -361,10 +385,13 @@ func select(index: int) -> void:
 
 ## Apaga a linha escolhida: o bloco sai com o que guarda ("fim" apaga o bloco);
 ## "senão" tira só o senão.
+## A definição de um procedimento (8c) não sai: vem do desafio.
 func delete_selected() -> void:
 	if not _editable() or selected < 0 or selected >= lines.size():
 		return
 	var line: Dictionary = lines[selected]
+	if line["block"]["do"] == "definir":
+		return
 	if line["kind"] == "else":
 		line["block"].erase("else")
 	else:
@@ -376,12 +403,16 @@ func delete_selected() -> void:
 	_changed()
 
 
-## Troca o número do repita da linha [param index]: 2 → 3 → … → 9 → 2.
+## Troca o número do repita da linha [param index]: 2 → 3 → … → 9 → 2; dentro do
+## para_cada (8c), depois do 9 vem a variável do laço ("repita pedido vezes").
 func cycle_times(index: int) -> void:
 	var b := _block_of_line(index, "repita")
 	if b.is_empty():
 		return
-	b["times"] = ProgramSim.MIN_TIMES + (int(b["times"]) - ProgramSim.MIN_TIMES + 1) % (ProgramSim.MAX_TIMES - ProgramSim.MIN_TIMES + 1)
+	var choices := range(ProgramSim.MIN_TIMES, ProgramSim.MAX_TIMES + 1)
+	if lines[index]["in_for"] and not item_name.is_empty():
+		choices.append(item_name)
+	b["times"] = choices[(choices.find(b["times"]) + 1) % choices.size()]
 	_rebuild()
 	_changed()
 
@@ -476,6 +507,7 @@ func _changed() -> void:
 	grid.setup(_scenario(shown))  # editou: o herói volta ao começo
 	running = -1
 	running_test = ""
+	_item = -1
 	_refresh()
 	_show_vars({})  # editou: as variáveis voltam a 0
 	changed.emit()
@@ -645,7 +677,10 @@ func _build_cond_panel() -> void:
 			# texto técnico: início (e, ou e o traço são do pseudocódigo)
 			var comb_text: String = {"": "—", "and": "e", "or": "ou"}[_comb]
 			# texto técnico: fim
-			row.add_child(_cond_button("Comb", comb_text, _cycle_comb))
+			var comb := _cond_button("Comb", comb_text, _cycle_comb)
+			# Uma só escolha de parte: "frente livre ou frente livre" não faz sentido (M8B-04).
+			comb.disabled = _atom_options().size() < 2
+			row.add_child(comb)
 			if _comb.is_empty():
 				continue
 		var p: Dictionary = _parts[i]
@@ -717,7 +752,7 @@ func _drag_block(_at: Vector2, b: Dictionary, button: Control = null) -> Variant
 	_drag_button = button
 	if get_viewport().gui_is_dragging():
 		var preview := Label.new()
-		preview.text = PseudoLang.block_text(b)
+		preview.text = PseudoLang.block_text(b, _names())
 		preview.add_theme_font_override("font", mono)
 		preview.add_theme_font_size_override("font_size", CODE_FONT_SIZE + 2)
 		set_drag_preview(preview)
@@ -758,7 +793,8 @@ func run() -> void:
 	if grid.is_playing():
 		grid.skip()
 		return
-	if program.is_empty():
+	# Sem nenhum bloco (só definições vazias, 8c): nada para rodar, como o programa vazio.
+	if ProgramSim.count_blocks(program) == 0:
 		return
 	selected = -1
 	_pending_answer = current_answer()
@@ -767,7 +803,7 @@ func run() -> void:
 		answered.emit(_pending_answer)  # nada para animar (ex.: blocos demais)
 		return
 	if _last_result["reason"] == ProgramSim.OK and int(_last_result["scenario"]) != shown:
-		var mine := ProgramSim.run(_pending_answer["program"], _scenario(shown), variables)
+		var mine := ProgramSim.run(_pending_answer["program"], _scenario(shown), variables, item_name)
 		mine["scenario"] = shown
 		_last_result = mine
 	shown = int(_last_result["scenario"])
@@ -786,6 +822,7 @@ func _on_step(i: int) -> void:
 	var step: Dictionary = _last_result["steps"][i]
 	running = _line_of(_block_at(step["path"]))
 	running_test = ("yes" if step["result"] else "no") if step["test"] else ""
+	_item = int(step.get("item", -1))
 	_refresh()
 	_show_vars(step["vars"])
 	if running >= 0:
@@ -832,6 +869,14 @@ func wrong_text(answer: Dictionary) -> String:
 			text = ContentDB.text("prog_keys_left") % [int(r["keys_left"])]
 		ProgramSim.TOO_MANY:
 			text = ContentDB.text("prog_too_many") % [ProgramSim.MAX_STEPS]
+		"call_in_def":
+			return ContentDB.text("prog_call_in_def")
+		ProgramSim.WRONG_DELIVERY:
+			var who := int(r["npc"]) + 1
+			if int(r["got"]) == 0:
+				text = ContentDB.text("prog_missing") % [who]
+			else:
+				text = ContentDB.text("prog_wrong_delivery") % [who, int(r["got"]), int(r["want"])]
 		ProgramSim.WRONG_VALUE:
 			var expect: Dictionary = _scenario(int(r["scenario"]))["expect"]
 			for k in expect:
@@ -840,6 +885,9 @@ func wrong_text(answer: Dictionary) -> String:
 					break
 		_:
 			text = ContentDB.text("prog_" + str(r["reason"]))
+	# Um procedimento com corpo que nunca foi chamado: o motivo mais comum (8c).
+	if not r.get("unused", []).is_empty():
+		text += " " + ContentDB.text("prog_unused") % [r["unused"][0]]
 	if scenarios.size() > 1 and r.has("scenario"):
 		text = ContentDB.text("prog_on_map") % [int(r["scenario"]) + 1, text]
 	return text
@@ -875,7 +923,7 @@ func _rebuild() -> void:
 			"else":
 				body = PseudoLang.else_text()
 			_:
-				body = PseudoLang.block_text(b)
+				body = PseudoLang.block_text(b, _names())
 		var text: String = INDENT.repeat(line["depth"]) + body
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 2)
@@ -895,7 +943,7 @@ func _rebuild() -> void:
 			continue
 		match b["do"]:
 			"repita":
-				h.add_child(_line_button("Times_%d" % i, str(int(b["times"])), _on_times.bind(i)))
+				h.add_child(_line_button("Times_%d" % i, str(b["times"]) if b["times"] is String else str(int(b["times"])), _on_times.bind(i)))
 			"atribuir":
 				if variables.size() > 1:
 					h.add_child(_line_button("Var_%d" % i, str(b["var"]), _on_assign_var.bind(i)))
@@ -921,15 +969,18 @@ func _line_button(n: String, text: String, action: Callable) -> Button:
 	return t
 
 
-## Variáveis e seus valores ("moedas = 2"), na linha de estado.
+## Variáveis e seus valores ("moedas = 2"), na linha de estado; com lista (8c),
+## "pedidos = [2, «1», 3]" com o item da vez marcado.
 func _has_status() -> bool:
-	return not variables.is_empty() or _has_cond()
+	return not variables.is_empty() or _has_cond() or not item_name.is_empty()
 
 
 func _show_vars(vars: Dictionary) -> void:
 	var parts := []
 	for v in variables:
 		parts.append("%s = %d" % [v, int(vars.get(v, 0))])  # texto técnico
+	if not item_name.is_empty():
+		parts.push_front(_list_text())
 	var test := ""
 	if not running_test.is_empty():
 		test = ContentDB.text("prog_" + running_test)
@@ -939,6 +990,15 @@ func _show_vars(vars: Dictionary) -> void:
 	status_label.visible = _has_status()
 	if status_label.text.is_empty():
 		status_label.text = " "
+
+
+## A lista do cenário mostrado, com o item da vez entre « » (8c).
+func _list_text() -> String:
+	var list: Array = _scenario(shown).get("list", [])
+	var items := []
+	for k in list.size():
+		items.append(("«%d»" if k == _item else "%d") % [int(list[k])])  # texto técnico
+	return "%s = [%s]" % [list_name, ", ".join(PackedStringArray(items))]  # texto técnico
 
 
 func _refresh() -> void:
@@ -962,8 +1022,8 @@ func _refresh() -> void:
 	var playing := grid.is_playing()
 	var busy := locked or playing or is_editing()
 	run_button.text = ContentDB.text("prog_skip") if playing else ContentDB.text("prog_run")
-	run_button.disabled = locked or is_editing() or (program.is_empty() and not playing)
-	delete_button.disabled = busy or selected < 0
+	run_button.disabled = locked or is_editing() or (ProgramSim.count_blocks(program) == 0 and not playing)
+	delete_button.disabled = busy or selected < 0 or _line_is_definition(selected)
 	map_button.disabled = busy
 	var sel := _selected_block()
 	if cond_button:
@@ -974,6 +1034,10 @@ func _refresh() -> void:
 		mark(else_button, "selected" if if_block.has("else") else "")
 	for b in _palette:
 		b.disabled = busy
+
+
+func _line_is_definition(index: int) -> bool:
+	return index >= 0 and index < lines.size() and lines[index]["block"]["do"] == "definir"
 
 
 ## Rola a lista até a linha escolhida (o bloco novo pode cair fora da vista).

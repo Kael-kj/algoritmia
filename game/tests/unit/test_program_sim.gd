@@ -424,3 +424,212 @@ func test_grande_demais() -> void:
 	assert_true(ProgramSim.too_big([_se(FREE, [], deep_else)]), "5 níveis pelo senão (M8B-08)")
 	assert_false(ProgramSim.too_big("andar"))
 	assert_false(ProgramSim.too_big([{"do": "voar"}]), "malformado não é grande demais")
+
+
+# --- Módulo 8c: procedimentos e listas -------------------------------------------------------
+
+const PROCS := {"procedures": ["contornar"], "item": "pedido"}
+const CALL := {"do": "chamar", "name": "contornar"}
+const GIVE := {"do": "entregar"}
+const FILA := ["########", "#H......", "#.P.P.P."]
+
+
+func _def(body: Array, name := "contornar") -> Dictionary:
+	return {"do": "definir", "name": name, "body": body}
+
+
+func _cada(body: Array) -> Dictionary:
+	return {"do": "para_cada", "body": body}
+
+
+func _fila(list: Array, rows := FILA) -> Dictionary:
+	var s := ProgramSim.parse_scenario({"rows": rows, "facing": "right", "list": list})
+	assert_false(s.has("error"), str(s.get("error", "")))
+	return s
+
+
+## Para cada pedido: andar até a frente do NPC, entregar o pedido, voltar a olhar
+## para a direita e andar (os NPCs ficam de 2 em 2 tiles, embaixo do caminho).
+func _entregas() -> Array:
+	return [_cada([A, D, {"do": "repita", "times": "pedido", "body": [GIVE]}, E, A])]
+
+
+func test_procedimento_roda_o_corpo_a_cada_chamada() -> void:
+	var s := _sc(["#######", "#H....G", "#######"])
+	var prog := [_def([A, A]), A, CALL, A]
+	assert_eq(ProgramSim.check_program(prog, [], [], [], PROCS), "")
+	var r := ProgramSim.run(prog, s)
+	assert_eq(r["reason"], ProgramSim.NOT_AT_GOAL, "só 4 passos de andar: falta 1")
+	r = ProgramSim.run([_def([A, A]), CALL, CALL, A], s)
+	assert_eq(r["reason"], ProgramSim.OK)
+	var paths: Array = r["steps"].map(func(st): return st["path"])
+	assert_eq(paths, [[1], [0, "body", 0], [0, "body", 1], [2], [0, "body", 0], [0, "body", 1], [3]],
+		"a chamada acende e depois as linhas da definição")
+	assert_eq(r["steps"][0]["do"], "chamar")
+	assert_eq(r["unused"], [])
+
+
+func test_definicao_sozinha_nao_faz_nada() -> void:
+	var s := _sc(["#######", "#H....G", "#######"])
+	var r := ProgramSim.run([_def([A, A, A, A, A])], s)
+	assert_eq(r["steps"], [], "a definição é pulada")
+	assert_eq(r["unused"], ["contornar"], "o aviso de comando não usado")
+	assert_eq(ProgramSim.run([_def([])], s)["unused"], [], "vazio não avisa")
+	var empty := ProgramSim.run([_def([]), CALL], s)
+	assert_eq(empty["steps"].size(), 1, "chamar um procedimento vazio conta 1 passo")
+
+
+func test_procedimento_com_repita_se_e_enquanto() -> void:
+	var s := _sc(["#######", "#H....G", "#######"])
+	var body := [_enq(FREE, [_se(FREE, [A])])]
+	var opts := PROCS
+	assert_eq(ProgramSim.check_program([_def(body), CALL], [], S, [], opts), "")
+	assert_eq(ProgramSim.run([_def(body), CALL], s)["reason"], ProgramSim.OK)
+	assert_eq(ProgramSim.run([_def([_rep(5, [A])]), CALL], s)["reason"], ProgramSim.OK)
+
+
+func test_procedimento_vazio_num_laco_e_encerrado() -> void:
+	var s := _sc(["#######", "#H....G", "#######"])
+	var r := ProgramSim.run([_def([]), _enq(FREE, [CALL])], s)
+	assert_eq(r["reason"], ProgramSim.TOO_MANY)
+	assert_eq(r["steps"].size(), ProgramSim.MAX_STEPS)
+
+
+func test_regras_dos_procedimentos() -> void:
+	var cases := {
+		"sem definição": [CALL],
+		"definição repetida": [_def([A]), _def([A]), CALL],
+		"definição fora do topo": [_rep(2, [_def([A])])],
+		"nome fora do desafio": [_def([A]), _def([A], "pular")],
+		"chamada fora do desafio": [_def([A]), {"do": "chamar", "name": "pular"}],
+		"chamada sem nome": [_def([A]), {"do": "chamar"}],
+		"definição sem corpo": [{"do": "definir", "name": "contornar"}],
+		"campo estranho": [_def([A]).merged({"x": 1})],
+	}
+	for k in cases:
+		assert_ne(ProgramSim.check_program(cases[k], [], [], [], PROCS), "", k)
+	assert_eq(ProgramSim.check_program([_def([CALL])], [], [], [], PROCS), ProgramSim.CALL_IN_DEF)
+	assert_eq(ProgramSim.check_program([_def([_rep(2, [CALL])])], [], [], [], PROCS), ProgramSim.CALL_IN_DEF,
+		"nem dentro de um repita da definição")
+	assert_ne(ProgramSim.check_program([_def([A])], [], [], [], {}), "", "sem procedures no desafio")
+	assert_eq(ProgramSim.check_program([_def([A]), CALL], ["andar"], [], [], PROCS), "",
+		"definir e chamar não precisam estar em blocks")
+
+
+func test_definicao_conta_blocos_uma_vez() -> void:
+	assert_eq(ProgramSim.count_blocks([_def([A, D, A]), CALL, CALL, CALL]), 6, "3 do corpo + 3 chamadas")
+	assert_eq(ProgramSim.count_blocks([_def([_rep(2, [A])]), CALL]), 3)
+
+
+func test_definicao_conta_niveis_a_partir_de_1() -> void:
+	var deep: Array = [A]
+	for i in ProgramSim.MAX_DEPTH - 1:
+		deep = [_rep(2, deep)]
+	assert_eq(ProgramSim.check_program([_def(deep), CALL], [], [], [], PROCS), "", "4 níveis no corpo")
+	assert_false(ProgramSim.too_big([_def(deep), CALL]))
+	assert_ne(ProgramSim.check_program([_def([_rep(2, deep)]), CALL], [], [], [], PROCS), "", "5 níveis")
+	assert_true(ProgramSim.too_big([_def([_rep(2, deep)]), CALL]))
+
+
+func test_le_a_lista_e_a_fila() -> void:
+	var s := _fila([2, 1, 3])
+	assert_eq(s["npcs"], [Vector2i(2, 2), Vector2i(4, 2), Vector2i(6, 2)], "ordem de leitura")
+	assert_eq(s["list"], [2, 1, 3])
+	assert_true(s["walls"].has(Vector2i(4, 2)), "o NPC é parede")
+	var bad := [
+		{"rows": FILA, "facing": "right", "list": [2, 1]},  # fila de 3
+		{"rows": FILA, "facing": "right"},  # sem lista
+		{"rows": ["H.G"], "facing": "right", "list": []},
+		{"rows": ["H.G"], "facing": "right", "list": [1, 1, 1, 1, 1, 1, 1]},
+		{"rows": ["H.G"], "facing": "right", "list": [10]},
+		{"rows": ["H.G"], "facing": "right", "list": [-1]},
+		{"rows": ["H.G"], "facing": "right", "list": ["2"]},
+		{"rows": ["H.G"], "facing": "right", "list": 2},
+	]
+	for b in bad:
+		assert_true(ProgramSim.parse_scenario(b).has("error"), str(b))
+	assert_false(ProgramSim.parse_scenario({"rows": ["HP"], "facing": "right", "list": [0]}).has("error"),
+		"a fila sozinha já é objetivo")
+
+
+func test_para_cada_entrega_os_pedidos() -> void:
+	for list in [[2, 1, 3], [0, 0, 0], [9, 9, 9]]:
+		var r := ProgramSim.run(_entregas(), _fila(list), [], "pedido")
+		assert_eq(r["reason"], ProgramSim.OK, str(list))
+		assert_eq(r["given"], list)
+	var two := ["######", "#H....", "#.P.P."]
+	assert_eq(ProgramSim.run(_entregas(), _fila([1, 3], two), [], "pedido")["reason"], ProgramSim.OK)
+
+
+func test_passos_do_para_cada() -> void:
+	var r := ProgramSim.run(_entregas(), _fila([1, 0, 2]), [], "pedido")
+	var loops: Array = r["steps"].filter(func(st): return st["do"] == "para_cada")
+	assert_eq(loops.size(), 3, "cada item conta 1 passo")
+	assert_eq(loops.map(func(st): return st["item"]), [0, 1, 2])
+	assert_eq(loops.map(func(st): return st["vars"]["pedido"]), [1, 0, 2])
+	assert_false(r["vars"].has("pedido"), "fora do laço a variável some")
+	var gives: Array = r["steps"].filter(func(st): return st["do"] == "entregar")
+	assert_eq(gives.map(func(st): return st["given"]), [[1, 0, 0], [1, 0, 1], [1, 0, 2]])
+
+
+func test_entregas_erradas() -> void:
+	var s := _fila([2, 1, 3])
+	var r := ProgramSim.run([_cada([A, D, GIVE, GIVE, E, A])], s, [], "pedido")
+	assert_eq(r["reason"], ProgramSim.WRONG_DELIVERY)
+	assert_eq([r["npc"], r["got"], r["want"]], [1, 2, 1], "o 2º recebeu 2 e pediu 1")
+	r = ProgramSim.run([A, D, GIVE, GIVE], s, [], "pedido")
+	assert_eq([r["reason"], r["npc"], r["got"], r["want"]], [ProgramSim.WRONG_DELIVERY, 1, 0, 1], "faltou o 2º")
+	r = ProgramSim.run([GIVE], s, [], "pedido")
+	assert_eq(r["reason"], ProgramSim.NO_ONE, "ninguém na frente")
+	assert_true(r["steps"][0]["bump"])
+	# Ordem: o 1º pedido entregue ao 2º NPC não vale.
+	r = ProgramSim.run([A, A, A, D, GIVE, GIVE], _fila([2, 0, 0]), [], "pedido")
+	assert_eq([r["reason"], r["npc"]], [ProgramSim.WRONG_DELIVERY, 0])
+
+
+func test_regras_do_para_cada() -> void:
+	var o := PROCS.duplicate()
+	o.erase("procedures")
+	var pedido_cmp := {"var": "pedido", "op": ">", "value": 0}
+	assert_eq(ProgramSim.check_program(_entregas(), [], [], [], o), "")
+	assert_eq(ProgramSim.check_program([_cada([_se(pedido_cmp, [GIVE])])], [], [], [], o), "",
+		"pedido nas comparações dentro do laço")
+	var cases := {
+		"sem item no desafio": [[_cada([A])], {}],
+		"aninhado": [[_cada([_cada([A])])], o],
+		"repita pedido fora do laço": [[{"do": "repita", "times": "pedido", "body": [A]}], o],
+		"pedido fora do laço": [[_se(pedido_cmp, [A])], o],
+		"repita com outra variável": [[_cada([{"do": "repita", "times": "moedas", "body": [A]}])], o],
+		"atribuir no pedido": [[_cada([{"do": "atribuir", "var": "pedido", "value": 1}])], o],
+		"sem corpo": [[{"do": "para_cada"}], o],
+	}
+	for k in cases:
+		assert_ne(ProgramSim.check_program(cases[k][0], [], [], ["moedas"], cases[k][1]), "", k)
+	# Procedimento chamado dentro do laço vale; o pedido não entra no corpo dele.
+	var both := {"procedures": ["contornar"], "item": "pedido"}
+	assert_eq(ProgramSim.check_program([_def([GIVE]), _cada([CALL])], [], [], [], both), "")
+	assert_ne(ProgramSim.check_program([_def([_se(pedido_cmp, [GIVE])]), _cada([CALL])], [], [], [], both), "")
+
+
+func test_validador_8c() -> void:
+	var ch := {
+		"blocks": ["andar", "virar", "repita", "para_cada", "entregar"], "item_name": "pedido",
+		"scenarios": [
+			{"rows": FILA, "facing": "right", "list": [2, 1, 3]},
+			{"rows": ["######", "#H....", "#.P.P."], "facing": "right", "list": [1, 3]},
+		],
+	}
+	assert_true(ProgramValidator.is_correct(ch, {"program": _entregas()}))
+	var fixed := [A, D, GIVE, GIVE, E, A, A, D, GIVE, E, A, A, D, GIVE, GIVE, GIVE]
+	var r := ProgramValidator.result(ch, {"program": fixed})
+	assert_ne(r["reason"], ProgramSim.OK, "decorado para a 1ª fila")
+	assert_eq(r["scenario"], 1, "falha na 2ª")
+	var proc := {"blocks": ["andar"], "procedures": ["contornar"],
+		"scenarios": [{"rows": ["H...G"], "facing": "right"}]}
+	assert_eq(ProgramValidator.result(proc, {"program": [_def([CALL]), CALL]})["reason"], "call_in_def")
+	assert_true(ProgramValidator.is_correct(proc, {"program": [_def([A, A]), CALL, CALL]}))
+	proc["max_blocks"] = 4
+	assert_true(ProgramValidator.is_correct(proc, {"program": [_def([A, A]), CALL, CALL]}), "2 + 2 = 4")
+	assert_eq(ProgramValidator.result(proc, {"program": [_def([]), A, A, A, A, A]})["reason"], "too_many_blocks")
+	assert_eq(ProgramValidator.result(proc, {"program": [A, A, A, A]})["reason"], ProgramSim.INVALID,
+		"sem a definição: inválido")

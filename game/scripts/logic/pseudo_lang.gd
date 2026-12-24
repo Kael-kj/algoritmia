@@ -7,12 +7,12 @@ class_name PseudoLang
 const KEYWORDS := [
 	"se", "senão", "então", "repita", "vezes", "enquanto", "faça", "fim",
 	"e", "ou", "não", "verdadeiro", "falso", "procedimento", "retorne",
-	"para", "cada", "em",
+	"para", "cada", "em", "definir",
 ]
 
 ## Comandos do herói que podem aparecer sem parênteses (cor de comando). Qualquer
 ## nome seguido de "(" também é comando.
-const COMMANDS := ["andar", "virar", "pegar", "abrir", "falar", "mostrar"]
+const COMMANDS := ["andar", "virar", "pegar", "abrir", "falar", "mostrar", "entregar"]
 
 ## Comentário até o fim da linha: o mesmo do Python, que vem depois da 1.0.
 const COMMENT := "#"
@@ -24,12 +24,19 @@ const RIGHT := "direita"
 
 # texto técnico: início (sintaxe do pseudocódigo: são palavras da linguagem, não frases da interface)
 ## Linha de pseudocódigo de um bloco do "montar o programa" (Módulo 8a).
-static func block_text(b: Dictionary) -> String:
+static func block_text(b: Dictionary, names: Dictionary = {}) -> String:
 	match b.get("do", ""):
 		"virar":
 			return "virar à %s" % [b.get("to", RIGHT)]
 		"repita":
-			return "repita %d vezes" % [int(b.get("times", 2))]
+			var t = b.get("times", 2)
+			return "repita %s vezes" % [t if t is String else str(int(t))]
+		"definir":
+			return "definir %s" % [b.get("name", "")]
+		"chamar":
+			return str(b.get("name", ""))
+		"para_cada":
+			return "para cada %s em %s faça" % [names.get("item", ""), names.get("list", "")]
 		"se":
 			return "se %s então" % [cond_text(b.get("cond", {}))]
 		"enquanto":
@@ -40,6 +47,40 @@ static func block_text(b: Dictionary) -> String:
 				return "%s ← %s %s 1" % [v, v, "+" if int(b["add"]) > 0 else "-"]
 			return "%s ← %d" % [v, int(b.get("value", 0))]
 	return str(b.get("do", ""))
+
+
+## Rótulo do botão de um bloco na paleta (pseudocódigo curto).
+static func palette_text(b: Dictionary) -> String:
+	match b.get("do", ""):
+		"virar":
+			return "virar ←" if b.get("to") == LEFT else "virar →"
+		"atribuir":
+			return "%s ←" % [b.get("var", "")]
+		"chamar":
+			return str(b.get("name", ""))
+		"para_cada":
+			return "para cada"
+	return str(b.get("do", ""))
+
+
+## Rótulos de todos os botões de bloco da paleta de um desafio (a tela mostra um por
+## item; o verificador mede a largura com eles, 8c).
+static func palette_labels(blocks: Array, procedures: Array = [], variables: Array = []) -> Array:
+	var out := []
+	for b in blocks:
+		match b:
+			"definir", "chamar":
+				pass
+			"virar":
+				out.append_array([palette_text({"do": "virar", "to": LEFT}), palette_text({"do": "virar", "to": RIGHT})])
+			"atribuir":
+				if not variables.is_empty():
+					out.append(palette_text({"do": "atribuir", "var": variables[0]}))
+			_:
+				out.append(palette_text({"do": b}))
+	for p in procedures:
+		out.append(palette_text({"do": "chamar", "name": p}))
+	return out
 
 
 ## Texto de cada sensor do herói (Módulo 8b).

@@ -224,6 +224,97 @@
       ],
       "explanation": "A variável guarda um número que muda enquanto o programa roda. moedas ← moedas + 1 soma 1 ao que já estava lá.",
       "hints": ["As moedas não somem: o herói só conta quantas viu.", "Depois de cada andar, se houver moeda aqui, faça moedas ← moedas + 1."]
+    },
+    {
+      "id": "lg.tutorial.contornar.001",
+      "rev": 1,
+      "language": "logica",
+      "type": "build_program",
+      "difficulty": 2,
+      "points": 20,
+      "ranked": false,
+      "concepts": ["procedimento", "sequencia"],
+      "prompt": "Ensine o comando contornar e use-o nas 2 árvores até a bandeira.",
+      "blocks": ["andar", "virar"],
+      "procedures": ["contornar"],
+      "max_blocks": 14,
+      "scenarios": [
+        {"rows": ["........", "H.#..#.G"], "facing": "right"}
+      ],
+      "solution": [
+        {"do": "definir", "name": "contornar", "body": [
+          {"do": "virar", "to": "esquerda"}, {"do": "andar"}, {"do": "virar", "to": "direita"},
+          {"do": "andar"}, {"do": "andar"},
+          {"do": "virar", "to": "direita"}, {"do": "andar"}, {"do": "virar", "to": "esquerda"}
+        ]},
+        {"do": "andar"}, {"do": "chamar", "name": "contornar"},
+        {"do": "andar"}, {"do": "chamar", "name": "contornar"},
+        {"do": "andar"}
+      ],
+      "explanation": "Um procedimento dá nome a um grupo de blocos. Você ensina uma vez e usa quantas vezes quiser.",
+      "hints": ["Os blocos dentro de definir contornar só rodam quando o comando contornar é usado.", "Para passar por uma árvore: suba, ande 2 vezes e desça."]
+    },
+    {
+      "id": "lg.tutorial.fila.001",
+      "rev": 1,
+      "language": "logica",
+      "type": "build_program",
+      "difficulty": 2,
+      "points": 20,
+      "ranked": false,
+      "concepts": ["lista", "repeticao"],
+      "prompt": "Entregue a cada pessoa da fila o número de itens que ela pediu.",
+      "blocks": ["andar", "virar", "repita", "para_cada", "entregar"],
+      "list_name": "pedidos",
+      "item_name": "pedido",
+      "scenarios": [
+        {"rows": ["########", "#H......", "#.P.P.P."], "facing": "right", "list": [2, 1, 3]},
+        {"rows": ["######", "#H....", "#.P.P."], "facing": "right", "list": [1, 3]},
+        {"rows": ["########", "#H......", "#.P.P.P."], "facing": "right", "list": [0, 2, 1]}
+      ],
+      "solution": [
+        {"do": "para_cada", "body": [
+          {"do": "andar"}, {"do": "virar", "to": "direita"},
+          {"do": "repita", "times": "pedido", "body": [{"do": "entregar"}]},
+          {"do": "virar", "to": "esquerda"}, {"do": "andar"}
+        ]}
+      ],
+      "explanation": "Para cada percorre a lista do começo ao fim. A cada volta, pedido vale o próximo número da lista.",
+      "hints": ["As filas mudam de um mapa para outro: o programa precisa ler a lista.", "Dentro do para cada, toque no número do repita até aparecer pedido."]
+    },
+    {
+      "id": "lg.tutorial.fila_arvores.001",
+      "rev": 1,
+      "language": "logica",
+      "type": "build_program",
+      "difficulty": 3,
+      "points": 30,
+      "ranked": false,
+      "concepts": ["lista", "procedimento"],
+      "prompt": "Agora há árvores entre as pessoas. Entregue os pedidos e contorne as árvores.",
+      "blocks": ["andar", "virar", "repita", "para_cada", "entregar"],
+      "procedures": ["contornar"],
+      "list_name": "pedidos",
+      "item_name": "pedido",
+      "scenarios": [
+        {"rows": ["........", "H.#..#..", "#P##P###"], "facing": "right", "list": [2, 1]},
+        {"rows": ["........", "H.#..#..", "#P##P###"], "facing": "right", "list": [0, 3]}
+      ],
+      "solution": [
+        {"do": "definir", "name": "contornar", "body": [
+          {"do": "virar", "to": "esquerda"}, {"do": "andar"}, {"do": "virar", "to": "direita"},
+          {"do": "andar"}, {"do": "andar"},
+          {"do": "virar", "to": "direita"}, {"do": "andar"}, {"do": "virar", "to": "esquerda"}
+        ]},
+        {"do": "para_cada", "body": [
+          {"do": "andar"}, {"do": "virar", "to": "direita"},
+          {"do": "repita", "times": "pedido", "body": [{"do": "entregar"}]},
+          {"do": "virar", "to": "esquerda"}, {"do": "chamar", "name": "contornar"}
+        ]}
+      ],
+      "explanation": "Um programa grande fica mais fácil de ler quando cada parte tem um nome.",
+      "hints": ["Comece ensinando o comando contornar.", "Na volta do para cada: ande, entregue o pedido e contorne a árvore."]
+
     }
   ]
 }

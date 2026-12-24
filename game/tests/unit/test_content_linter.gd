@@ -478,3 +478,79 @@ func test_montar_o_programa_8b() -> void:
 	c = _program_8b()
 	c["solution"] = [{"do": "atribuir", "var": "moedas", "value": 2}, {"do": "enquanto", "cond": {"not": {"sense": "na_bandeira"}}, "body": [{"do": "andar"}]}]
 	assert_eq(_check(c), ["bad_program"], "solução decorada falha no 2º cenário")
+
+
+## Os desafios do 8c, como estão no conteúdo, com o id da região de teste.
+func _program_8c(id: String) -> Dictionary:
+	var c := ContentDB.get_challenge(id)
+	c["id"] = "lg.fx.%s.001" % [id.split(".")[2]]
+	return c
+
+
+func test_montar_o_programa_8c() -> void:
+	for id in ["lg.tutorial.contornar.001", "lg.tutorial.fila.001", "lg.tutorial.fila_arvores.001"]:
+		assert_eq(_check(_program_8c(id)), [], "válido: " + id)
+	var c := _program_8c("lg.tutorial.contornar.001")
+	c["procedures"] = []
+	assert_eq(_check(c), ["bad_program"], "a solução define um procedimento que o desafio não tem")
+	for names in [["andar"], ["Contornar"], ["a", "b", "c"], ["x", "x"], "contornar", [3]]:
+		c = _program_8c("lg.tutorial.contornar.001")
+		c["procedures"] = names
+		assert_eq(_check(c), ["bad_type"], "procedures inválido: %s" % [names])
+	c = _program_8c("lg.tutorial.contornar.001")
+	c["blocks"] = ["andar", "virar", "chamar"]
+	assert_eq(_check(c), ["bad_type"], "chamar não entra em blocks")
+	c = _program_8c("lg.tutorial.contornar.001")
+	c["max_blocks"] = 12
+	assert_eq(_check(c), ["bad_program"], "a solução passa do max_blocks")
+	c = _program_8c("lg.tutorial.contornar.001")
+	c["solution"][0]["body"].append({"do": "chamar", "name": "contornar"})
+	assert_eq(_check(c), ["bad_program"], "procedimento chamando a si mesmo")
+	# Lista.
+	c = _program_8c("lg.tutorial.fila.001")
+	c.erase("item_name")
+	assert_eq(_check(c), ["bad_type"], "para_cada sem item_name")
+	c = _program_8c("lg.tutorial.fila.001")
+	c["item_name"] = "pedidos"
+	assert_eq(_check(c), ["bad_type"], "lista e item com o mesmo nome")
+	c = _program_8c("lg.tutorial.fila.001")
+	c["variables"] = ["pedido"]
+	assert_eq(_check(c), ["bad_type"], "variável com o nome do item")
+	c = _program_8c("lg.tutorial.fila.001")
+	c["scenarios"][1].erase("list")
+	assert_eq(_check(c), ["bad_program"], "cenário sem list")
+	# Sem fila na grade, o cenário sem list não quebra por outro motivo.
+	c = _program_8c("lg.tutorial.fila.001")
+	c["blocks"] = ["andar", "para_cada"]
+	c["scenarios"] = [{"rows": ["H.G"], "facing": "right", "list": [1]}, {"rows": ["H.G"], "facing": "right"}]
+	c["solution"] = [{"do": "andar"}, {"do": "andar"}]
+	assert_eq(_check(c), ["bad_program"], "para_cada com um cenário sem list (e sem fila)")
+	c["scenarios"][1]["list"] = [0]
+	assert_eq(_check(c), [], "com list nos dois: vale")
+	c = _program_8c("lg.tutorial.fila.001")
+	c["scenarios"][0]["list"] = [2, 1]
+	assert_eq(_check(c), ["bad_program"], "fila de 3 com lista de 2")
+	c = _program_8c("lg.tutorial.fila.001")
+	c["scenarios"][0]["list"] = [2, 1, 10]
+	assert_eq(_check(c), ["bad_program"], "número da lista fora de 0..9")
+	c = _program_8c("lg.tutorial.fila.001")
+	c["scenarios"][0]["list"] = [2, 2, 3]
+	assert_eq(_check(c), [], "a solução lê a lista: outra lista também vale")
+	c["solution"] = [{"do": "andar"}, {"do": "virar", "to": "direita"}, {"do": "entregar"}, {"do": "entregar"}]
+	assert_eq(_check(c), ["bad_program"], "solução decorada falha")
+	c = _program_8c("lg.tutorial.fila.001")
+	c["scenarios"][0]["extra"] = 1
+	assert_eq(_check(c), ["unknown_field"])
+
+
+func test_paleta_que_nao_cabe() -> void:
+	var c := _program_8c("lg.tutorial.fila_arvores.001")
+	assert_lte(ProgramSim.palette_width(PseudoLang.palette_labels(c["blocks"], c["procedures"])), ProgramSim.MAX_PALETTE_WIDTH)
+	c["procedures"] = ["contornar", "pular"]
+	c["solution"].push_front({"do": "definir", "name": "pular", "body": []})
+	assert_eq(_check(c), ["bad_type"], "8 botões com nomes longos não cabem em 480")
+	c = _program_8c("lg.tutorial.fila_arvores.001")
+	c["procedures"] = ["contorne_ali"]  # 12 letras: 466 de 460 px
+	c["solution"][0]["name"] = "contorne_ali"
+	c["solution"][1]["body"][4]["name"] = "contorne_ali"
+	assert_eq(_check(c), ["bad_type"], "nome longo demais para a paleta")
