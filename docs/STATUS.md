@@ -49,14 +49,14 @@
   - painel de condição (Voltar/Pronto), botões Condição/senão/Mapa, sim/não na animação, paleta compacta em 2 linhas; 3 desafios de exemplo;
   - fecha M8A-R1 e M8A-R2; correções da auditoria: M8B-01 (Voltar do Android fecha só o painel), M8B-02 (a conclusão é salva na hora do acerto e ao ir para o segundo plano, vindo do Módulo 7), M8B-03, M8B-07, M8B-08;
   - incidente: uma mutação sem limite de passos encheu a memória e derrubou o Windows (tela azul); mutações agora rodam com o vigia de memória (TESTING.md).
-- **Módulo 8c (procedimentos e listas): APROVADO** na re-auditoria (`docs/AUDIT_MODULE_8C.md`, `docs/RESULTS_MODULE_8C.md`). Versão 0.8.2, 347 testes; commits locais, ainda sem push.
+- **Módulo 8c (procedimentos e listas): APROVADO** na re-auditoria (`docs/AUDIT_MODULE_8C.md`, `docs/RESULTS_MODULE_8C.md`). Versão 0.8.2, 347 testes. CI 51481310885 (347/347) e deploy 51481814449 verdes; site v0.8.2 publicado.
   - `definir`/chamada (sem chamada nem `para cada` dentro de definição), `para cada` com `repita pedido vezes`, `entregar` e fila de pessoas com lista por cenário;
   - definição fixa no topo, animação entrando na definição, lista com o item da vez, "recebido/pedido" na grade; paleta com regra de largura (2 linhas automáticas);
   - fecha M8B-04; correções da auditoria M8C-01 a M8C-05; no tablet, procedimento e fila montados só com toques (60 FPS).
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Módulo 8c: aprovado; versão final no tablet OK (Rodar desativado com a definição vazia, mensagem do `para cada` dentro do comando, fila com árvores à vista a 60 FPS). Falta publicar (push, CI, deploy) e o teste no iPhone; depois, tag `m-8c`.
+Módulo 8c: aprovado; versão final no tablet OK (Rodar desativado com a definição vazia, mensagem do `para cada` dentro do comando, fila com árvores à vista a 60 FPS). Site v0.8.2 publicado; falta o teste no iPhone (com o usuário); depois, tag `m-8c`.
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
@@ -66,7 +66,7 @@ Módulo 8c: aprovado; versão final no tablet OK (Rodar desativado com a defini�
 - Pendentes do Auditor: M8C-06 (estimativa de largura 1 px abaixo em rótulos de 12 letras; rever se o limite ou a fonte mudar), M8B-05 (aviso no verificador para o pior caso de layout → Módulos 11–13), reordenar linhas arrastando (desvio do 8a, ainda em aberto), M5C-04 (leitor de tela e texto grande com a cor por cima → Módulo 15), M7-09 (no navegador, fechar a aba logo depois de salvar pode perder a última gravação; não observado no iPhone), M6-R2 (parado na porta segurando não vira; sem efeito prático), M6-06 (NPC descartado vira parede; o verificador pega), M5B-04 (vetores de `alternatives` e achar o bug sem conserto → Módulo 8b), M5B-R3 (bloqueio de 150 ms depois de rolar: rever se perder toque), M5B-S1 (teste da barra pode provar o sentido; o usuário preferiu manter), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
 
 ### Próxima tarefa
-1. Publicar o 8c (com autorização), testar no tablet e no iPhone e criar a tag `m-8c`.
+1. Testar o 8c no iPhone (site v0.8.2) e criar a tag `m-8c`.
 2. Planejar o **Módulo 9** (duelos).
 3. Informar a versão do iOS para liberar a tag `m-1`.
 
