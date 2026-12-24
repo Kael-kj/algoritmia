@@ -28,7 +28,7 @@
 | 8b | Montar o programa: `se/senão`, `enquanto`, variáveis, comparações, e/ou/não | Aprovado | 8a |
 | 8c | Montar o programa: procedimentos e listas | Aprovado | 8b |
 | 9 | Duelos de lógica: energia, turnos, rivais com linha de visão, guardião, descanso, experiência e nível | Aprovado | 5b, 7 |
-| 10 | Mundo da jornada: vários mapas, eventos de história em JSON, Selos, conquistas, diário | Em andamento (10a aprovado; 10b a seguir) | 6, 7, 9 |
+| 10 | Mundo da jornada: vários mapas, eventos de história em JSON, Selos, conquistas, diário | ✅ Aprovado (tags m-10a, m-10b) | 6, 7, 9 |
 | 11 | Currículo e verificador: matriz de conceitos, pré-requisitos, uma ideia nova por desafio, guia pedagógico | — | 4 |
 | 12 | **Capítulo 1:** Vila + Selos 1–2 (~25 desafios) → **beta para alunos** | — | 8a, 10, 11 |
 | 13 | **Capítulo 2:** Selos 3–5 (~30 desafios) | — | 8b, 12 |

@@ -56,8 +56,10 @@
 - **Módulo 9 (duelos de lógica): APROVADO** na re-auditoria (`docs/AUDIT_MODULE_9.md`, `docs/RESULTS_MODULE_9.md`). Versão 0.9.0, 389 testes. Tablet: rival, guardiã, erro, acerto, fuga e Voltar na animação conferidos (60 FPS). CI 51496658979 (389/389) e deploy 51497127218 verdes; site v0.9.0 publicado. iPhone: funcionando (usuário). Tag **`m-9`**.
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
+- **Módulo 10 (mundo da jornada): APROVADO** em duas partes (`docs/PLAN_MODULE_10.md`). 10a (eventos e rotas, v0.10.0, `docs/RESULTS_MODULE_10A.md`, tag `m-10a`) e 10b (menu da jornada: Selos, Conquistas e Diário, v0.10.1, `docs/RESULTS_MODULE_10B.md`). 437 testes; CI 51640130008 e deploy 51640766013 verdes. iPhone: funcionando (usuário). Tag **`m-10b`**.
+
 ### Em andamento
-Módulo 10 (mundo da jornada): plano aprovado (`docs/PLAN_MODULE_10.md`), em duas partes; implementando a **10a** (eventos e rotas): aprovada na re-auditoria e publicada (v0.10.0; `docs/RESULTS_MODULE_10A.md`). Conferida no iPhone com o save existente (tag m-10a). A **10b** (menu da jornada: Selos, Conquistas e Diário) foi aprovada na re-auditoria e publicada (v0.10.1; `docs/RESULTS_MODULE_10B.md`); falta conferir no iPhone para a tag m-10b.
+Planejamento do Módulo 11 (currículo). Pedido do usuário depois do 10b: os desafios se repetem entre batalhas; cada duelo precisa de um conjunto próprio.
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
@@ -67,7 +69,7 @@ Módulo 10 (mundo da jornada): plano aprovado (`docs/PLAN_MODULE_10.md`), em dua
 - Pendentes do Auditor: M8C-06 (estimativa de largura 1 px abaixo em rótulos de 12 letras; rever se o limite ou a fonte mudar), M8B-05 (aviso no verificador para o pior caso de layout → Módulos 11–13), reordenar linhas arrastando (desvio do 8a, ainda em aberto), M5C-04 (leitor de tela e texto grande com a cor por cima → Módulo 15), M7-09 (no navegador, fechar a aba logo depois de salvar pode perder a última gravação; não observado no iPhone), M6-R2 (parado na porta segurando não vira; sem efeito prático), M6-06 (NPC descartado vira parede; o verificador pega), M5B-04 (vetores de `alternatives` e achar o bug sem conserto → Módulo 8b), M5B-R3 (bloqueio de 150 ms depois de rolar: rever se perder toque), M5B-S1 (teste da barra pode provar o sentido; o usuário preferiu manter), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
 
 ### Próxima tarefa
-1. Implementar o **Módulo 10a** (eventos e rotas).
+1. Planejar o **Módulo 11** (currículo), incluindo desafios próprios por duelo.
 2. Informar a versão do iOS para liberar a tag `m-1`.
 
 ### Testes executados nesta sessão
