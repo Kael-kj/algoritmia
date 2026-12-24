@@ -291,6 +291,8 @@ func test_voltar_na_animacao_do_programa_conta_a_tentativa() -> void:
 	Input.parse_input_event(key)
 	await wait_process_frames(2)
 	assert_eq(cs.duel_outcome, "wrong", "o Voltar pulou a animação e a resposta contou")
+	cs.back()  # o mesmo Voltar chega de novo como aviso do sistema
+	await wait_process_frames(1)
 	assert_true(cs.is_open(), "fica aberto com a explicação")
 	assert_true(cs.continue_button.visible)
 	cs.close()

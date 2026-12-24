@@ -74,7 +74,7 @@
 - **iPhone:** fica com o usuário, depois da publicação.
 
 ## 3b. Correções da auditoria (M9-01 a M9-07)
-- **M9-01 (MÉDIO):** no duelo, com o Rodar já apertado, o Sair e o Voltar não apagam a tentativa: pulam a animação e a resposta decide o golpe (`answer_pending`/`finish_pending` no widget, conferidos no `close()` da tela). Teste com o Voltar de verdade no meio da animação.
+- **M9-01 (MÉDIO):** no duelo, com o Rodar já apertado, o Sair e o Voltar não apagam a tentativa: pulam a animação e a resposta decide o golpe (`answer_pending`/`finish_pending` no widget, conferidos no `close()` da tela). Teste com o Voltar de verdade no meio da animação. No tablet, o Voltar chega duas vezes (tecla e aviso do sistema): o segundo fechava a explicação antes de ela ser lida; agora é ignorado (teste e mutação R10). Conferido no tablet com a Mestra Íris.
 - **M9-02:** a migração 1 → 2 recalcula a experiência pela soma dos pontos dos desafios já feitos (com teto). Testes na migração e no carregar o arquivo.
 - **M9-03:** a vitória é salva na hora, antes da fala final.
 - **M9-04:** testes para desafio de tipo sem tela, id inválido e 7 desafios.

@@ -262,6 +262,7 @@ func close() -> void:
 	# Duelo: Rodar já apertado vale como resposta; sair só pula a animação (M9-01).
 	if duel_mode and duel_outcome.is_empty() and widget and widget.answer_pending():
 		widget.finish_pending()
+		_widget_back_msec = Time.get_ticks_msec()  # o mesmo Voltar repetido não fecha a explicação
 		return
 	visible = false
 	_closed_msec = Time.get_ticks_msec()
