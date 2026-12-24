@@ -337,14 +337,14 @@
       "concepts": ["sequencia", "algoritmo"],
       "prompt": "Ordene os comandos para plantar uma muda no jardim da vila.",
       "lines": [
-        {"id": "l1", "text": "cavar(buraco)"},
-        {"id": "l2", "text": "colocar(muda)"},
-        {"id": "l3", "text": "cobrir(raiz)"},
-        {"id": "l4", "text": "regar(muda)"}
+        {"id": "l1", "text": "pegar(pa)"},
+        {"id": "l2", "text": "cavar(buraco)"},
+        {"id": "l3", "text": "colocar(muda)"},
+        {"id": "l4", "text": "cobrir(raiz)"}
       ],
       "answer": {"order": ["l1", "l2", "l3", "l4"]},
-      "explanation": "Sem buraco não há onde pôr a muda, e a água vem depois que a raiz está coberta.",
-      "hints": ["O que precisa existir antes de colocar a muda?"]
+      "explanation": "Sem a pá não dá para cavar, sem o buraco não há onde pôr a muda, e só se cobre a raiz que já está no buraco.",
+      "hints": ["Do que você precisa para cavar?"]
     },
     {
       "id": "lg.tutorial.duelo_lia.003",
@@ -353,12 +353,12 @@
       "prompt": "Um robô segue os passos andar, virar, andar. Se a ordem mudar para virar, andar, andar, o que acontece?",
       "options": [
         {"id": "a", "text": "Chega sempre ao mesmo lugar"},
-        {"id": "b", "text": "Pode chegar a outro lugar"},
+        {"id": "b", "text": "Chega a outro lugar"},
         {"id": "c", "text": "Fica parado"},
         {"id": "d", "text": "Anda para trás"}
       ],
       "answer": {"option": "b"},
-      "explanation": "Os mesmos passos em outra ordem formam outro algoritmo, e o resultado pode mudar.",
+      "explanation": "Os mesmos passos em outra ordem formam outro algoritmo: aqui o robô termina em outro lugar.",
       "hints": ["Imagine o robô andando antes de virar e depois de virar."]
     },
     {
@@ -387,9 +387,9 @@
         {"id": "l3", "text": "remar(rio)"},
         {"id": "l4", "text": "descer(margem)"}
       ],
-      "answer": {"order": ["l1", "l2", "l3", "l4"]},
-      "explanation": "Amarrado o barco não sai do lugar; e só dá para descer depois de remar até a outra margem.",
-      "hints": ["O barco começa preso na margem."]
+      "answer": {"order": ["l1", "l2", "l3", "l4"], "alternatives": [["l2", "l1", "l3", "l4"]]},
+      "explanation": "Desamarrar e entrar podem vir em qualquer ordem, mas os dois vêm antes de remar; e só dá para descer depois de remar até a outra margem.",
+      "hints": ["Remar só funciona com o barco solto e com você dentro dele."]
     },
     {
       "id": "lg.tutorial.duelo_caio.002",

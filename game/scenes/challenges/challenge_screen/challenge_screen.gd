@@ -207,9 +207,10 @@ func _wrong(answer: Dictionary) -> void:
 	_wrong_answer = answer.duplicate(true)
 	var why := widget.wrong_text(answer) if widget else ""
 	if duel_mode:
-		# O primeiro erro decide o golpe: o rival acerta e a explicação aparece.
+		# O primeiro erro decide o golpe: o rival acerta. Sem a explicação, porque o
+		# mesmo desafio volta em seguida (Módulo 10c, M10C-01); ela aparece no acerto.
 		duel_outcome = "wrong"
-		var parts := [ContentDB.text("duel_wrong") % [_duel_rival], why, challenge["explanation"]]
+		var parts := [ContentDB.text("duel_wrong") % [_duel_rival], why]
 		_show_message(ChallengeWidget.ICON_WRONG, "", " ".join(parts.filter(func(p): return not str(p).is_empty())))
 		exit_button.visible = false
 		check_button.visible = false

@@ -221,3 +221,11 @@ func test_parse_desafios() -> void:
 	assert_eq(_parse_one({"challenges": six}), [], "6 é o máximo")
 	assert_eq(_parse_one({"challenges": six + ["a.b.c.099"]}).size(), 1, "7 desafios")
 	assert_eq(_parse_one({"id": "X Vila"}).size(), 1, "id inválido")
+
+
+func test_caio_aceita_entrar_ou_desamarrar_primeiro() -> void:
+	# M10C-02: as duas ordens plausíveis valem (no duelo, cada erro custa energia).
+	var c := ContentDB.get_challenge("lg.tutorial.duelo_caio.001")
+	assert_true(OrderLinesValidator.is_correct(c, {"order": ["l1", "l2", "l3", "l4"]}))
+	assert_true(OrderLinesValidator.is_correct(c, {"order": ["l2", "l1", "l3", "l4"]}))
+	assert_false(OrderLinesValidator.is_correct(c, {"order": ["l1", "l3", "l2", "l4"]}), "remar antes de entrar não vale")

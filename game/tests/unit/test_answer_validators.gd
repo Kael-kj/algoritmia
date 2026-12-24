@@ -103,7 +103,9 @@ func test_todo_desafio_do_conteudo_real() -> void:
 			assert_false(AnswerValidator.is_correct(c, {"program": cut}), id)
 			n += 1
 			continue
-		assert_true(AnswerValidator.is_correct(c, c["answer"]), id)
+		var given: Dictionary = c["answer"].duplicate(true)
+		given.erase("alternatives")  # a resposta do jogador não traz as alternativas
+		assert_true(AnswerValidator.is_correct(c, given), id)
 		match c["type"]:
 			"fill_blanks":
 				var b: Array = c["answer"]["blanks"].duplicate()

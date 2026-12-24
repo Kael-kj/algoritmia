@@ -88,6 +88,7 @@ func _strike(right: bool) -> void:
 	assert_true(world.challenge_screen.duel_mode)
 	var answer: Dictionary = {"program": c["solution"].duplicate(true)} if c.has("solution") \
 		else c["answer"].duplicate(true)
+	answer.erase("alternatives")
 	if not right and answer.has("program"):
 		answer["program"] = [{"do": "andar"}]
 	elif not right:
@@ -232,7 +233,8 @@ func test_descanso_invalido_volta_ao_inicio() -> void:
 	assert_eq(world.player.cell(), world.current.spawns[world.start_spawn])
 	assert_true(world.player.controls_enabled)
 
-func test_erro_mostra_a_explicacao_e_dica_custa_a_vez() -> void:
+func test_erro_sem_a_explicacao_e_dica_custa_a_vez() -> void:
+	# M10C-01: o mesmo desafio volta depois do erro, então a explicação só sai no acerto.
 	var ds := await _duel_lia()
 	var c := ContentDB.get_challenge(ds.rules.current_challenge())
 	ds.program()
@@ -240,7 +242,8 @@ func test_erro_mostra_a_explicacao_e_dica_custa_a_vez() -> void:
 	assert_false(world.challenge_screen.hint_button.visible, "no duelo, a dica é a ação do duelo")
 	var wrong := "a" if c["answer"]["option"] != "a" else "b"
 	world.challenge_screen.choose({"option": wrong})
-	assert_true(world.challenge_screen.message_label.text.contains(c["explanation"]), "a explicação aparece no erro")
+	assert_false(world.challenge_screen.message_label.text.contains(c["explanation"]), "sem a explicação no erro")
+	assert_true(world.challenge_screen.message_label.text.contains(ContentDB.text("duel_wrong") % [ContentDB.get_duel("lia_vila")["name"]]), "mostra o golpe")
 	assert_true(world.challenge_screen.continue_button.visible)
 	world.challenge_screen.choose(c["answer"])
 	assert_eq(world.challenge_screen.duel_outcome, "wrong", "uma tentativa só")
@@ -253,6 +256,15 @@ func test_erro_mostra_a_explicacao_e_dica_custa_a_vez() -> void:
 	assert_true(ds.message_label.text.contains(hints[0]), "mostra a dica")
 	assert_eq(ds.rules.hero, 4, "e o rival acerta")
 	assert_true(ds.hint_button.disabled, "sem mais dicas deste desafio")
+	# De novo o mesmo desafio; agora certo, e a explicação aparece.
+	assert_eq(ds.rules.current_challenge(), c["id"])
+	ds.program()
+	await wait_process_frames(2)
+	world.challenge_screen.choose(c["answer"])
+	assert_eq(world.challenge_screen.duel_outcome, "right")
+	assert_true(world.challenge_screen.message_label.text.contains(c["explanation"]), "a explicação vem no acerto")
+	world.challenge_screen.close()
+	await _settle()
 
 
 func test_sair_do_desafio_sem_responder_nao_conta() -> void:

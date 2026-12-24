@@ -214,7 +214,8 @@ func test_duelo_numa_cena() -> void:
 	var c := ContentDB.get_challenge(ds.rules.current_challenge())
 	ds.program()
 	await wait_process_frames(2)
-	var answer: Dictionary = {"program": c["solution"]} if c.has("solution") else c["answer"]
+	var answer: Dictionary = {"program": c["solution"]} if c.has("solution") else c["answer"].duplicate(true)
+	answer.erase("alternatives")
 	world.challenge_screen.choose(answer)
 	world.challenge_screen.close()
 	assert_true(await _wait_until(func(): return ds.continue_button.visible))
