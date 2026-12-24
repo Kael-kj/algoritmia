@@ -53,10 +53,11 @@
   - `definir`/chamada (sem chamada nem `para cada` dentro de definição), `para cada` com `repita pedido vezes`, `entregar` e fila de pessoas com lista por cenário;
   - definição fixa no topo, animação entrando na definição, lista com o item da vez, "recebido/pedido" na grade; paleta com regra de largura (2 linhas automáticas);
   - fecha M8B-04; correções da auditoria M8C-01 a M8C-05; no tablet, procedimento e fila montados só com toques (60 FPS).
+- **Módulo 9 (duelos de lógica): APROVADO** na re-auditoria (`docs/AUDIT_MODULE_9.md`, `docs/RESULTS_MODULE_9.md`). Versão 0.9.0, 389 testes. Tablet: rival, guardiã, erro, acerto, fuga e Voltar na animação conferidos (60 FPS). CI 51496658979 (389/389) e deploy 51497127218 verdes; site v0.9.0 publicado. iPhone: funcionando (usuário). Tag **`m-9`**.
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Módulo 9 (duelos de lógica): **APROVADO** na re-auditoria (`docs/AUDIT_MODULE_9.md`, `docs/RESULTS_MODULE_9.md`). Versão 0.9.0, 389 testes. Tablet: rival, guardiã, erro, acerto, fuga e Voltar na animação conferidos (60 FPS). CI 51496658979 (389/389) e deploy 51497127218 verdes; site v0.9.0 publicado. Falta o teste no iPhone para a tag `m-9`.
+Módulo 10 (mundo da jornada): plano aprovado (`docs/PLAN_MODULE_10.md`), em duas partes; implementando a **10a** (eventos e rotas).
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
@@ -66,9 +67,8 @@ Módulo 9 (duelos de lógica): **APROVADO** na re-auditoria (`docs/AUDIT_MODULE_
 - Pendentes do Auditor: M8C-06 (estimativa de largura 1 px abaixo em rótulos de 12 letras; rever se o limite ou a fonte mudar), M8B-05 (aviso no verificador para o pior caso de layout → Módulos 11–13), reordenar linhas arrastando (desvio do 8a, ainda em aberto), M5C-04 (leitor de tela e texto grande com a cor por cima → Módulo 15), M7-09 (no navegador, fechar a aba logo depois de salvar pode perder a última gravação; não observado no iPhone), M6-R2 (parado na porta segurando não vira; sem efeito prático), M6-06 (NPC descartado vira parede; o verificador pega), M5B-04 (vetores de `alternatives` e achar o bug sem conserto → Módulo 8b), M5B-R3 (bloqueio de 150 ms depois de rolar: rever se perder toque), M5B-S1 (teste da barra pode provar o sentido; o usuário preferiu manter), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
 
 ### Próxima tarefa
-1. Teste do Módulo 9 no iPhone (usuário) e tag `m-9`.
-2. Planejar o **Módulo 10** (mundo da jornada).
-3. Informar a versão do iOS para liberar a tag `m-1`.
+1. Implementar o **Módulo 10a** (eventos e rotas).
+2. Informar a versão do iOS para liberar a tag `m-1`.
 
 ### Testes executados nesta sessão
 - GUT 242/242 local e no CI (Módulo 5c); 11 mutações reprovam (7 + 4 das correções); fuzz do tokenizador (300 × 4 linguagens; o Auditor rodou 16.000).
