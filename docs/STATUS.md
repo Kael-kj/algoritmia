@@ -59,7 +59,7 @@
 - **Módulo 10 (mundo da jornada): APROVADO** em duas partes (`docs/PLAN_MODULE_10.md`). 10a (eventos e rotas, v0.10.0, `docs/RESULTS_MODULE_10A.md`, tag `m-10a`) e 10b (menu da jornada: Selos, Conquistas e Diário, v0.10.1, `docs/RESULTS_MODULE_10B.md`). 437 testes; CI 51640130008 e deploy 51640766013 verdes. iPhone: funcionando (usuário). Tag **`m-10b`**.
 
 ### Em andamento
-Módulo 10c (desafios próprios por duelo, v0.10.2): plano aprovado (`docs/PLAN_MODULE_10C.md`); implementado e **aprovado na re-auditoria** (M10C-01 a 04 corrigidos) (`docs/RESULTS_MODULE_10C.md`). Depois: publicar com autorização, iPhone e tag `m-10c`.
+Módulo 10c (desafios próprios por duelo, v0.10.2): plano aprovado (`docs/PLAN_MODULE_10C.md`); implementado, **aprovado na re-auditoria** (M10C-01 a 04 corrigidos) e publicado (CI 51670207274, deploy 51670782027) (`docs/RESULTS_MODULE_10C.md`). Falta conferir no iPhone para a tag `m-10c`.
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
