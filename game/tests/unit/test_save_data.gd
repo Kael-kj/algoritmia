@@ -103,3 +103,38 @@ func test_v0_com_tipos_errados_e_recusada() -> void:
 		var v0: Dictionary = bad.duplicate()
 		v0["schema_version"] = 0
 		assert_eq(SaveMigrator.migrate(v0)["result"], SaveMigrator.Result.INVALID, str(bad))
+
+
+# --- schema 2 (Módulo 9) --------------------------------------------------------
+
+func test_schema_2_guarda_experiencia_e_descanso() -> void:
+	var d := SaveData.build("village", Vector2i(14, 12), "down", [], 10, 70, "house", "entry")
+	assert_eq(SaveData.validate(d), "")
+	assert_eq([d["xp"], d["rest_map"], d["rest_spawn"]], [70, "house", "entry"])
+	assert_eq(SaveData.build("village", Vector2i(1, 1), "down", [], 0, Progression.MAX_XP + 5)["xp"], Progression.MAX_XP, "teto")
+
+
+func test_schema_2_campos_invalidos() -> void:
+	var cases := {
+		"xp negativa": {"xp": -1}, "xp acima do teto": {"xp": Progression.MAX_XP + 1}, "xp texto": {"xp": "10"},
+		"rest_map inválido": {"rest_map": "../x", "rest_spawn": "entry"},
+		"rest_spawn sem rest_map": {"rest_spawn": "entry"},
+		"rest_map sem rest_spawn": {"rest_map": "house"},
+		"rest_map número": {"rest_map": 3, "rest_spawn": "entry"},
+	}
+	for k in cases:
+		var d := _ok()
+		d.merge(cases[k], true)
+		assert_ne(SaveData.validate(d), "", k)
+
+
+func test_v1_vira_v2() -> void:
+	var v1 := _ok()
+	v1["schema_version"] = 1
+	for k in ["xp", "rest_map", "rest_spawn"]:
+		v1.erase(k)
+	var r := SaveMigrator.migrate(v1)
+	assert_eq(r["result"], SaveMigrator.Result.OK)
+	assert_eq(SaveData.validate(r["data"]), "")
+	assert_eq([r["data"]["xp"], r["data"]["rest_map"], r["data"]["rest_spawn"]], [0, "", ""])
+	assert_eq(r["data"]["flags"], v1["flags"], "o resto fica igual")

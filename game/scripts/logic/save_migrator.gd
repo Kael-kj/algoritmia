@@ -8,7 +8,7 @@ enum Result { OK, TOO_NEW, INVALID }
 
 ## Versão 0: formato fictício dos testes (pré-lançamento), com "position" em
 ## pixels e flags num dicionário. Serve para provar o caminho de migração.
-const STEPS := {0: "_v0_to_v1"}
+const STEPS := {0: "_v0_to_v1", 1: "_v1_to_v2"}
 
 
 ## Devolve {"result": Result, "data": Dictionary}. TOO_NEW: save de uma versão
@@ -52,4 +52,13 @@ static func _v0_to_v1(d: Dictionary) -> Dictionary:
 		"facing": str(d.get("facing", "down")),
 		"flags": flags.keys().filter(func(k): return flags[k] == true),
 	}
+	return out
+
+
+## Schema 2 (Módulo 9): sem experiência nem descanso ainda.
+static func _v1_to_v2(d: Dictionary) -> Dictionary:
+	var out := d.duplicate(true)
+	out["xp"] = 0
+	out["rest_map"] = ""
+	out["rest_spawn"] = ""
 	return out

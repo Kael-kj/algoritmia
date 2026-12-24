@@ -554,3 +554,82 @@ func test_paleta_que_nao_cabe() -> void:
 	c["solution"][0]["name"] = "contorne_ali"
 	c["solution"][1]["body"][4]["name"] = "contorne_ali"
 	assert_eq(_check(c), ["bad_type"], "nome longo demais para a paleta")
+
+
+# --- duelos (Módulo 9) --------------------------------------------------------
+
+## O conteúdo real sem os scripts (mais rápido); cada caso muda uma coisa.
+func _duel_bundle() -> Dictionary:
+	var b := ContentLinter.load_project()
+	b.erase("sources")
+	return b
+
+
+func _duel_codes(b: Dictionary) -> Array:
+	return _codes(ContentLinter.new().lint_bundle(b))
+
+
+func test_duelos() -> void:
+	var base := _duel_bundle()
+	assert_eq(_duel_codes(base), [], "o conteúdo real passa")
+	var lia := func(b: Dictionary) -> Dictionary: return b["duels"]["duels"][0]
+	var iris := func(b: Dictionary) -> Dictionary: return b["duels"]["duels"][1]
+	var cases := {
+		"kind": func(b): lia.call(b)["kind"] = "chefe",
+		"energia baixa": func(b): lia.call(b)["energy"] = 7,
+		"energia alta": func(b): lia.call(b)["energy"] = 31,
+		"ataque baixo": func(b): lia.call(b)["attack"] = 1,
+		"herói não aguenta 2 erros": func(b): lia.call(b)["attack"] = 5,
+		"rival sem sight": func(b): lia.call(b).erase("sight"),
+		"sight longe demais": func(b): lia.call(b)["sight"] = 6,
+		"rival com Selo": func(b): lia.call(b)["seal"] = 2,
+		"guardião com sight": func(b): iris.call(b)["sight"] = 2,
+		"guardião sem Selo": func(b): iris.call(b).erase("seal"),
+		"Selo 9": func(b): iris.call(b)["seal"] = 9,
+		"um desafio só": func(b): lia.call(b)["challenges"] = ["lg.tutorial.sequencia.001"],
+		"desafio repetido": func(b): lia.call(b)["challenges"] = ["lg.tutorial.sequencia.001", "lg.tutorial.sequencia.001"],
+		"desafio inexistente": func(b): lia.call(b)["challenges"][0] = "lg.tutorial.nada.001",
+		"fala vazia": func(b): lia.call(b)["intro"] = " ",
+		"fala longa": func(b): lia.call(b)["win"] = "a".repeat(181),
+		"nome longo": func(b): lia.call(b)["name"] = "Lia da Silva Souza",
+		"ação desconhecida": func(b): iris.call(b)["on_win"] = [{"start_challenge": "lg.tutorial.sequencia.001"}],
+		"valor de ação inválido": func(b): iris.call(b)["on_win"] = [{"set_flag": "Com Espaço"}],
+		"campo estranho": func(b): lia.call(b)["vida"] = 3,
+		"sprite inexistente": func(b): lia.call(b)["sprite"] = "sem_folha",
+		"id repetido": func(b): iris.call(b)["id"] = "lia_vila",
+		"duelo sem NPC": func(b): b["duels"]["duels"].append(lia.call(b).merged({"id": "outra"}, true)),
+	}
+	for k in cases:
+		var b: Dictionary = base.duplicate(true)
+		cases[k].call(b)
+		assert_true("bad_duel" in _duel_codes(b), k + ": " + str(_duel_codes(b)))
+	# Selo repetido entre guardiões.
+	var b2: Dictionary = base.duplicate(true)
+	var other: Dictionary = iris.call(b2).duplicate(true)
+	other["id"] = "outra_guardia"
+	b2["duels"]["duels"].append(other)
+	b2["maps"]["village"]["npcs"].append({"id": "outra", "sprite": "iris", "cell": [5, 15], "facing": "up", "duel": "outra_guardia"})
+	# O duelo recusado também deixa o NPC dele sem duelo (bad_map).
+	assert_true("bad_duel" in _duel_codes(b2), "Selo 1 dado duas vezes")
+
+
+func test_npcs_de_duelo_no_mapa() -> void:
+	var base := _duel_bundle()
+	var npc := func(b: Dictionary, id: String) -> Dictionary:
+		return b["maps"]["village"]["npcs"].filter(func(n): return n["id"] == id)[0]
+	var cases := {
+		"duelo inexistente": func(b): npc.call(b, "lia")["duel"] = "ninguem",
+		"sprite diferente do duelo": func(b): npc.call(b, "lia")["sprite"] = "hero",
+		"rival sem facing": func(b): npc.call(b, "lia").erase("facing"),
+		"duelo e diálogo juntos": func(b): npc.call(b, "lia")["dialogue"] = "gabriel_intro",
+		"rest que não é spawn": func(b): b["maps"]["house"]["rest"] = "porta",
+	}
+	for k in cases:
+		var b: Dictionary = base.duplicate(true)
+		cases[k].call(b)
+		assert_true("bad_map" in _duel_codes(b), k + ": " + str(_duel_codes(b)))
+	var b2: Dictionary = base.duplicate(true)
+	npc.call(b2, "iris").erase("facing")
+	assert_eq(_duel_codes(b2), [], "guardião pode ficar sem facing")
+	b2["maps"]["village"]["npcs"].append(npc.call(b2, "lia").merged({"id": "lia2", "cell": [5, 15]}, true))
+	assert_eq(_duel_codes(b2), ["bad_duel"], "dois NPCs com o mesmo duelo")

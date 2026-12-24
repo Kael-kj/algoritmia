@@ -11,6 +11,8 @@ var ui: Dictionary = {}
 
 var _challenges: Dictionary = {}  # id → desafio
 var _by_region: Dictionary = {}   # região → Array de ids, na ordem do arquivo
+var _duels: Dictionary = {}       # id → duelo (Módulo 9)
+const _SERVICE := preload("res://scripts/autoload/challenge_service.gd")
 
 
 func _ready() -> void:
@@ -21,6 +23,7 @@ func _ready() -> void:
 func load_from(root: String) -> int:
 	_challenges = {}
 	_by_region = {}
+	_duels = {}
 	content_version = 0
 	var ui_data = _read(root + "ui.json")
 	ui = ui_data if ui_data is Dictionary else {}
@@ -61,6 +64,7 @@ func load_from(root: String) -> int:
 			if not _by_region.has(name):
 				_by_region[name] = []
 			_by_region[name].append(id)
+	_load_duels(root)
 	if OS.is_debug_build():
 		print("[content] ContentDB: %d desafios (conteúdo v%d)" % [_challenges.size(), content_version])
 	return _challenges.size()
@@ -93,6 +97,30 @@ func get_challenge(id: String) -> Dictionary:
 func challenges_in_region(region: String) -> Array:
 	return (_by_region.get(region, []) as Array).duplicate()
 
+
+func has_duel(id: String) -> bool:
+	return _duels.has(id)
+
+
+## Cópia do duelo; {} se não existir.
+func get_duel(id: String) -> Dictionary:
+	return (_duels[id] as Dictionary).duplicate(true) if _duels.has(id) else {}
+
+
+## Tipo do desafio [param id] ("" se não existe).
+func challenge_type(id: String) -> String:
+	return str(_challenges[id]["type"]) if _challenges.has(id) else ""
+
+
+## Duelos válidos de duels.json (sem o arquivo, nenhum duelo).
+func _load_duels(root: String) -> void:
+	var data = _read(root + "duels.json")
+	if data == null:
+		return
+	var parsed := DuelData.parse(data, challenge_type, _SERVICE.SUPPORTED.keys())
+	for e in parsed["errors"]:
+		push_error("ContentDB: duels.json: %s: %s" % [e["id"], e["message"]])
+	_duels = parsed["duels"]
 
 func count() -> int:
 	return _challenges.size()

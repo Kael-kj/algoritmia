@@ -35,6 +35,19 @@ var _talking_to: Node2D = null
 ## id da porta trancada → dados da porta (o tile dela fica bloqueado)
 var _locks: Dictionary = {}
 
+# --- Duelos (Módulo 9) ---
+var duel_screen: DuelScreen
+## Rival ou guardião do duelo em andamento (do diálogo de desafio até a fala final).
+var _duel_npc: Npc = null
+## "" (sem duelo), "intro" (diálogo de desafio), "duel" (tela aberta), "win" ou
+## "lose" (fala final).
+var _duel_phase := ""
+## Tiles que o rival andou até o herói (para voltar depois).
+var _duel_walk: Array = []
+## id do rival → true enquanto o herói continua na linha de visão depois de fugir:
+## ele só desafia de novo quando o herói sair e voltar.
+var _ignored: Dictionary = {}
+
 @onready var player: Player = $Player
 @onready var hud = $Hud
 @onready var fade: ColorRect = %Fade
@@ -48,7 +61,8 @@ func _ready() -> void:
 	GameState.flag_changed.connect(func(_f: String, _v: bool) -> void: _refresh_locks())
 	get_viewport().size_changed.connect(_update_camera_limits)
 	player.mover.is_free = is_free
-	player.mover.stops_at = func(c: Vector2i) -> bool: return not _door_data_at(c).is_empty()
+	# Para na porta e no tile em que um rival vê o herói (Módulo 9).
+	player.mover.stops_at = func(c: Vector2i) -> bool: return not _door_data_at(c).is_empty() or _rival_seeing(c) != null
 	player.arrived.connect(_on_player_arrived)
 	dialogue_box.finished.connect(_on_dialogue_finished)
 	challenge_screen.closed.connect(_on_challenge_closed)
@@ -60,6 +74,11 @@ func _ready() -> void:
 	pause_menu.closed.connect(_on_menu_closed)
 	pause_menu.save_requested.connect(_on_menu_save)
 	pause_menu.title_requested.connect(go_to_title)
+	duel_screen = DuelScreen.new()
+	duel_screen.name = "DuelScreen"
+	duel_screen.challenge_screen = challenge_screen
+	add_child(duel_screen)
+	duel_screen.finished.connect(_on_duel_finished)
 	hud.menu_pressed.connect(open_menu)
 	add_to_group(GameInput.BACK_FALLBACK)
 	fade.color.a = 1.0
@@ -72,6 +91,9 @@ func _ready() -> void:
 	else:
 		GameState.load_flags(save["flags"])
 		GameState.play_seconds = float(save["play_seconds"])
+		GameState.xp = int(save["xp"])
+		GameState.rest_map = str(save["rest_map"])
+		GameState.rest_spawn = str(save["rest_spawn"])
 		var look: int = MovementMath.FACING_NAMES.find(save["facing"])
 		await _load_map(save["map"], "", SaveData.cell_of(save), look)
 
@@ -113,6 +135,8 @@ func try_interact() -> bool:
 	var front := player.front_cell()
 	if _things.has(front):
 		var target: Node2D = _things[front]
+		if target is Npc and not target.duel_id.is_empty():
+			return _talk_to_duelist(target)
 		return start_dialogue(target.dialogue_id, target)
 	var door := _door_data_at(front)
 	if not door.is_empty() and _locks.has(door["id"]):
@@ -132,14 +156,17 @@ func _on_player_arrived(cell: Vector2i) -> void:
 	var door := _door_data_at(cell)
 	if not door.is_empty():
 		EventBus.door_entered.emit(door["to"], door["spawn"])
+		return
+	_check_rivals(cell)
 
 
 ## Abre o diálogo [param id] do mapa atual ([param target]: NPC, que vira para
-## o jogador, ou objeto).
-func start_dialogue(id: String, target: Node2D = null) -> bool:
-	if _busy or _in_overlay() or dialogues == null:
+## o jogador, ou objeto). [param runner]: outro diálogo (as falas de um duelo).
+func start_dialogue(id: String, target: Node2D = null, runner: DialogueRunner = null) -> bool:
+	var r := runner if runner != null else dialogues
+	if _busy or _in_overlay() or r == null:
 		return false
-	if not dialogue_box.open(dialogues, id):
+	if not dialogue_box.open(r, id):
 		return false
 	_log("diálogo %s" % id)
 	player.controls_enabled = false
@@ -151,6 +178,11 @@ func start_dialogue(id: String, target: Node2D = null) -> bool:
 
 
 func _on_dialogue_finished(actions: Array) -> void:
+	if not _duel_phase.is_empty():
+		_talking_to = null
+		await get_tree().process_frame  # o toque que fechou a fala não cai num botão
+		_duel_talk_done()
+		return
 	var challenge := ""
 	var state_actions := []
 	for a: Dictionary in actions:
@@ -199,6 +231,8 @@ func _notification(what: int) -> void:
 
 func _on_challenge_closed(id: String, completed: bool) -> void:
 	_log("desafio %s fechado (%s)" % [id, "resolvido" if completed else "sem resolver"])
+	if duel_screen.visible:
+		return  # golpe de um duelo: o duelo continua
 	# Um quadro depois, pelo mesmo motivo do diálogo.
 	await get_tree().process_frame
 	player.controls_enabled = true
@@ -208,7 +242,162 @@ func _on_challenge_closed(id: String, completed: bool) -> void:
 
 
 func _in_overlay() -> bool:
-	return dialogue_box.is_open() or challenge_screen.is_open() or pause_menu.is_open()
+	return dialogue_box.is_open() or challenge_screen.is_open() or pause_menu.is_open() or duel_screen.visible
+
+
+# --- Duelos (Módulo 9) ---------------------------------------------------------
+
+## Rival ainda não vencido, fora de _ignored, que vê o tile [param cell]; null se nenhum.
+func _rival_seeing(cell: Vector2i) -> Npc:
+	if current == null:
+		return null
+	for c: Vector2i in _things:
+		var n = _things[c]
+		if n is Npc and not _ignored.has(n.npc_id) and _sees(n, c, cell):
+			return n
+	return null
+
+
+## O rival [param n], parado em [param home], vê [param cell]? (guardião e rival já
+## vencido não veem ninguém)
+func _sees(n: Npc, home: Vector2i, cell: Vector2i) -> bool:
+	if n.duel_id.is_empty():
+		return false
+	var d := ContentDB.get_duel(n.duel_id)
+	if d.get("kind") != "rival" or GameState.has_flag(DuelData.won_flag(n.duel_id)):
+		return false
+	return SightMath.sees(home, MovementMath.vector_of(n.home_facing()), int(d["sight"]), cell, current.is_blocked)
+
+
+## Depois de cada passo: quem tinha sido deixado (fuga) volta a valer quando o herói
+## sai da linha de visão; um rival que vê o herói vem desafiar.
+func _check_rivals(cell: Vector2i) -> void:
+	for c: Vector2i in _things:
+		var n = _things[c]
+		if n is Npc and _ignored.has(n.npc_id) and not _sees(n, c, cell):
+			_ignored.erase(n.npc_id)
+	if _busy or _in_overlay() or not _duel_phase.is_empty():
+		return
+	var rival: Npc = _rival_seeing(cell)
+	if rival != null:
+		_rival_spotted(rival)
+
+
+## O rival viu o herói: balão de alerta, anda até o lado dele e o desafia.
+func _rival_spotted(n: Npc) -> void:
+	_busy = true
+	player.controls_enabled = false
+	hud.set_controls_visible(false)
+	_duel_npc = n
+	_duel_phase = "intro"
+	_log("rival %s viu o herói" % [n.npc_id])
+	var home := Vector2i((n.position / TileCatalog.TILE_SIZE).floor())
+	var dir := MovementMath.vector_of(n.home_facing())
+	await n.show_alert()
+	_duel_walk = SightMath.path_to(home, dir, player.cell()).map(func(c: Vector2i) -> Vector2: return MapData.cell_center(c))
+	_duel_walk.push_front(n.position)  # para a volta terminar em casa
+	await n.walk(_duel_walk.slice(1), n.home_facing())
+	player.teleport(MapData.cell_center(player.cell()), MovementMath.facing_of(-dir))
+	_busy = false
+	if not start_dialogue("intro", n, DuelData.runner(ContentDB.get_duel(n.duel_id))):
+		_end_duel(false)
+
+
+## A com um rival ou guardião na frente: desafia (ou só conversa, se já foi vencido).
+func _talk_to_duelist(n: Npc) -> bool:
+	var d := ContentDB.get_duel(n.duel_id)
+	if d.is_empty():
+		return false
+	var r := DuelData.runner(d)
+	if GameState.has_flag(DuelData.won_flag(n.duel_id)):
+		return start_dialogue("after", n, r)
+	if not start_dialogue("intro", n, r):
+		return false
+	_duel_npc = n
+	_duel_phase = "intro"
+	_duel_walk = []
+	return true
+
+
+## Terminou uma fala do duelo: depois do desafio vem o duelo; depois da fala final, o fim.
+func _duel_talk_done() -> void:
+	match _duel_phase:
+		"intro":
+			if _duel_npc == null or not is_instance_valid(_duel_npc):
+				_end_duel(false)
+				return
+			_duel_phase = "duel"
+			_log("duelo %s" % [_duel_npc.duel_id])
+			duel_screen.start(ContentDB.get_duel(_duel_npc.duel_id), GameState.level())
+		"lose":
+			_end_duel(true)
+		_:
+			_end_duel(false)
+
+
+## A tela do duelo fechou: aplica o resultado e mostra a fala final.
+func _on_duel_finished(id: String, state: int) -> void:
+	var d := ContentDB.get_duel(id)
+	var r := DuelData.runner(d)
+	_log("duelo %s: %s" % [id, DuelRules.State.keys()[state]])
+	match state:
+		DuelRules.State.WON:
+			GameState.set_flag(DuelData.won_flag(id))
+			if d.has("seal"):
+				GameState.set_flag(DuelData.seal_flag(int(d["seal"])))
+			GameState.apply_actions(d.get("on_win", []))
+			GameState.add_xp(int(Progression.DUEL_XP[d["kind"]]))
+			_duel_phase = "win"
+			if not start_dialogue("win", _duel_npc, r):
+				_end_duel(false)
+		DuelRules.State.LOST:
+			_duel_phase = "lose"
+			if not start_dialogue("lose", _duel_npc, r):
+				_end_duel(true)
+		_:
+			_end_duel(false)
+
+
+## Fim do duelo: o rival volta para o lugar dele; na derrota, o herói vai descansar.
+func _end_duel(lost: bool) -> void:
+	var n: Npc = _duel_npc
+	_duel_phase = ""
+	_duel_npc = null
+	if lost:
+		_duel_walk = []
+		await _go_to_rest()
+		return
+	if n != null and is_instance_valid(n):
+		if not GameState.has_flag(DuelData.won_flag(n.duel_id)):
+			_ignored[n.npc_id] = true  # fugiu: só desafia de novo depois de sair da vista
+		if _duel_walk.size() > 1:
+			var back := _duel_walk.duplicate()
+			back.reverse()
+			back.pop_front()
+			var dir := MovementMath.vector_of(n.home_facing())
+			await n.walk(back, MovementMath.facing_of(-dir))
+		n.restore_facing()
+	_duel_walk = []
+	player.controls_enabled = true
+	hud.set_controls_visible(true)
+	save_now()
+
+
+## Derrota: tela escura e o herói acorda no ponto de descanso, com tudo o que tinha.
+func _go_to_rest() -> void:
+	_busy = true
+	player.controls_enabled = false
+	hud.set_controls_visible(false)
+	await _fade_to(1.0)
+	var map_id := GameState.rest_map if not GameState.rest_map.is_empty() else start_map
+	var spawn := GameState.rest_spawn if not GameState.rest_spawn.is_empty() else start_spawn
+	if map_id != start_map and (not MapData.is_valid_id(map_id) \
+			or not MapData.load_file(map_pattern % [map_id, map_id]).spawns.has(spawn)):
+		push_warning("descanso inválido (%s:%s): volta ao início" % [map_id, spawn])
+		map_id = start_map
+		spawn = start_spawn
+	_log("descanso em %s:%s" % [map_id, spawn])
+	await _load_map(map_id, spawn)
 
 
 # --- Save e menu (Módulo 7) -------------------------------------------------
@@ -219,10 +408,13 @@ func _in_overlay() -> bool:
 func save_now(allow_challenge := false) -> bool:
 	if _busy or current == null or player.is_moving() or dialogue_box.is_open():
 		return false
+	# Durante um duelo não se salva: fechar o app no meio é como fugir (plano do 9, §6).
+	if duel_screen.visible or not _duel_phase.is_empty():
+		return false
 	if challenge_screen.is_open() and not allow_challenge:
 		return false
 	var data := SaveData.build(current.id, player.cell(), MovementMath.FACING_NAMES[player.facing],
-		GameState.flags(), GameState.play_seconds)
+		GameState.flags(), GameState.play_seconds, GameState.xp, GameState.rest_map, GameState.rest_spawn)
 	var ok := SaveManager.save_game(data)
 	_log("save %s" % ["ok" if ok else "falhou"])
 	return ok
@@ -303,8 +495,13 @@ func _load_map(map_id: String, spawn: String, at := Vector2i(-1, -1), look := -1
 		_map_root.queue_free()
 	_things.clear()
 	_locks.clear()
+	_ignored.clear()
 	current = data
 	dialogues = dlg
+	# Passar por um mapa com descanso guarda o ponto (Módulo 9, RF-84).
+	if not data.rest.is_empty():
+		GameState.rest_map = data.id
+		GameState.rest_spawn = data.rest
 	_map_root = _build_map(data)
 	add_child(_map_root)
 	move_child(_map_root, 0)
@@ -363,7 +560,7 @@ func _build_map(data: MapData) -> Node2D:
 		if not ResourceLoader.exists(path):
 			push_error("NPC %s: sprite inexistente %s" % [npc_data["id"], path])
 			continue
-		if not dialogues.has_dialogue(npc_data["dialogue"]):
+		if npc_data["duel"].is_empty() and not dialogues.has_dialogue(npc_data["dialogue"]):
 			push_error("NPC %s: diálogo inexistente '%s'" % [npc_data["id"], npc_data["dialogue"]])
 			continue
 		var npc: Npc = NPC_SCENE.instantiate()

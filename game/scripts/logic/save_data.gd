@@ -7,22 +7,27 @@ extends RefCounted
 ## {
 ##   "schema_version": 1, "game_version": "0.7.0", "saved_at": "2026-12-23T10:00:00",
 ##   "play_seconds": 754, "map": "village", "cell": [14, 12], "facing": "down",
-##   "flags": ["door_open.house", "done.lg.tutorial.sequencia.001", "house_key"]
+##   "flags": ["door_open.house", "done.lg.tutorial.sequencia.001", "house_key"],
+##   "xp": 70, "rest_map": "house", "rest_spawn": "entry"
 ## }
+## Schema 2 (Módulo 9): experiência e ponto de descanso ("" = o início do jogo novo).
+## O nível não é salvo: sai do xp (Progression).
 
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 const MAX_FLAGS := 2000
 const MAX_BYTES := 64 * 1024
 ## Flags: ids em minúsculas separados por ponto (house_key, door_open.house,
 ## done.lg.tutorial.ordem.001).
 const FLAG_PATTERN := "^[a-z0-9_]{1,40}(\\.[a-z0-9_]{1,40}){0,5}$"
-const FIELDS := ["schema_version", "game_version", "saved_at", "play_seconds", "map", "cell", "facing", "flags"]
+const FIELDS := ["schema_version", "game_version", "saved_at", "play_seconds", "map", "cell", "facing", "flags",
+	"xp", "rest_map", "rest_spawn"]
 
 static var _flag_re: RegEx
 
 
 ## Monta o save a partir do estado atual.
-static func build(map_id: String, cell: Vector2i, facing: String, flags: Array, play_seconds: float) -> Dictionary:
+static func build(map_id: String, cell: Vector2i, facing: String, flags: Array, play_seconds: float,
+		xp := 0, rest_map := "", rest_spawn := "") -> Dictionary:
 	var sorted := flags.duplicate()
 	sorted.sort()
 	return {
@@ -34,6 +39,9 @@ static func build(map_id: String, cell: Vector2i, facing: String, flags: Array, 
 		"cell": [cell.x, cell.y],
 		"facing": facing,
 		"flags": sorted,
+		"xp": Progression.clamp_xp(xp),
+		"rest_map": rest_map,
+		"rest_spawn": rest_spawn,
 	}
 
 
@@ -76,6 +84,13 @@ static func validate(d: Variant) -> String:
 	for flag in flags:
 		if not is_valid_flag(flag):
 			return "flag inválida: %s" % [flag]
+	if not _is_int(d["xp"]) or int(d["xp"]) < 0 or int(d["xp"]) > Progression.MAX_XP:
+		return "xp fora de 0..%d" % Progression.MAX_XP
+	for k in ["rest_map", "rest_spawn"]:
+		if not d[k] is String or (not d[k].is_empty() and not MapData.is_valid_id(d[k])):
+			return "%s inválido" % k
+	if d["rest_map"].is_empty() != d["rest_spawn"].is_empty():
+		return "rest_map e rest_spawn vêm juntos"
 	return ""
 # texto técnico: fim
 

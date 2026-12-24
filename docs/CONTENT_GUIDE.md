@@ -276,6 +276,19 @@ Formato no topo de `scripts/logic/map_data.gd`. Além das regras do `MapData`, o
 - o sprite de cada NPC existe.
 - objetos que se examinam (`props`: `{id, sprite, cell, dialogue}`, sprite de `TileCatalog.PROPS`) têm o diálogo no arquivo do mapa; o botão mostra "Examinar".
 
+## 6a. Duelos (Módulo 9)
+
+Arquivo `content/pt_BR/duels.json`, formato no topo de `scripts/logic/duel_data.gd`. Regras do verificador (código `bad_duel`, e `bad_map` no lado do mapa):
+- `kind`: `rival` (desafia ao ver o herói, precisa de `sight` de 1 a 5) ou `guardian` (o herói fala com ele, precisa de `seal` de 1 a 8, sem `sight`; cada Selo vem de um guardião só);
+- `energy` de 8 a 30 e `attack` de 2 a 5, com o herói de nível 1 aguentando **2 erros** (na prática, `attack` até 4);
+- `challenges`: de 2 a 6 desafios que existem e têm tela, sem repetir. São usados em ordem e voltam ao começo; prefira desafios curtos (um "montar o programa" longo cansa no meio de um duelo);
+- falas `intro`, `win`, `lose` e `after` (até 180 caracteres), ditas pelo próprio rival; `name` até 16 letras;
+- `on_win`: ações do diálogo (`set_flag`, `clear_flag`, `open_door`), sem `start_challenge`;
+- no mapa, o NPC usa `"duel": "<id>"` (sem `dialogue`), o mesmo `sprite` do duelo e, se for rival, um `facing` explícito (para onde ele olha). Cada duelo tem exatamente um NPC;
+- um mapa pode marcar o ponto de descanso com `"rest": "<spawn>"`: depois de uma derrota, o herói acorda no último descanso visitado.
+
+Números do duelo (golpe 4/6/8 por dificuldade, energia 10 + 2 por nível, experiência 30/60 por vitória) ficam em `duel_rules.gd` e `progression.gd`.
+
 ## 7. Códigos de erro
 
 | Código | Significa |

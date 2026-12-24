@@ -16,6 +16,14 @@ var play_seconds := 0.0
 var counting := false
 ## Save a carregar quando o mundo abrir ({} = novo jogo).
 var pending_save: Dictionary = {}
+## Experiência (Módulo 9; o nível sai dela: Progression).
+var xp := 0
+## Ponto de descanso: mapa e spawn ("" = o início do jogo novo).
+var rest_map := ""
+var rest_spawn := ""
+
+## O herói subiu para o nível [param level].
+signal level_up(level: int)
 
 
 func _process(delta: float) -> void:
@@ -82,9 +90,26 @@ func apply_actions(actions: Array) -> void:
 			push_error("Ação desconhecida: %s" % action)
 
 
+func level() -> int:
+	return Progression.level_of(xp)
+
+
+## Soma [param amount] de experiência; avisa se o nível subiu. Devolve o nível.
+func add_xp(amount: int) -> int:
+	var before := level()
+	xp = Progression.clamp_xp(xp + maxi(0, amount))
+	var now := level()
+	if now > before:
+		level_up.emit(now)
+	return now
+
+
 ## Volta ao estado inicial (nova partida e testes).
 func reset() -> void:
 	_flags.clear()
 	play_seconds = 0.0
 	counting = false
 	pending_save = {}
+	xp = 0
+	rest_map = ""
+	rest_spawn = ""

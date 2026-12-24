@@ -59,7 +59,9 @@ const UI_KEYS := ["hint", "continue", "exit", "right", "wrong", "no_more_hints",
 	"warn_save_lost", "warn_save_too_new", "save_read_only",
 	"prog_run", "prog_skip", "prog_delete", "prog_count", "prog_hint", "prog_bump", "prog_nothing",
 	"prog_too_many", "prog_not_at_goal", "prog_keys_left", "prog_too_many_blocks", "prog_invalid",
-	"prog_wrong_value", "prog_on_map", "prog_map", "prog_condition", "prog_done", "prog_back", "prog_too_big", "prog_no_one", "prog_missing", "prog_wrong_delivery", "prog_call_in_def", "prog_for_in_def", "prog_unused", "prog_yes", "prog_no"]
+	"prog_wrong_value", "prog_on_map", "prog_map", "prog_condition", "prog_done", "prog_back", "prog_too_big", "prog_no_one", "prog_missing", "prog_wrong_delivery", "prog_call_in_def", "prog_for_in_def", "prog_unused", "prog_yes", "prog_no",
+	"duel_program", "duel_hint", "duel_flee", "duel_you", "duel_level", "duel_start", "duel_you_hit", "duel_rival_hit",
+	"duel_wrong", "duel_hint_text", "duel_won", "duel_level_up", "duel_seal", "duel_lost", "duel_no_flee"]
 const MAX_UI_TEXT := 80
 const MANIFEST_FIELDS := ["schema_version", "content_version", "regions", "dialogues"]
 
@@ -79,7 +81,7 @@ const COPY_PREFIX := 24
 const CODES := ["bad_json", "bad_manifest", "schema_version", "bad_id", "duplicate_id",
 	"unknown_type", "unknown_field", "missing_field", "bad_type", "bad_answer", "blank_count",
 	"bad_points", "empty_text", "text_too_long", "bad_code", "missing_challenge",
-	"bad_dialogue", "bad_map", "text_in_code", "bad_program"]
+	"bad_dialogue", "bad_map", "text_in_code", "bad_program", "bad_duel"]
 
 var errors: Array = []
 
@@ -97,6 +99,7 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 	var regions: Dictionary = bundle.get("regions", {})
 	var dialogues: Dictionary = bundle.get("dialogues", {})
 	var maps: Dictionary = bundle.get("maps", {})
+	var duels := {}  # id → duelo válido (Módulo 9)
 
 	if bundle.has("manifest"):
 		_check_manifest(bundle["manifest"], regions, dialogues)
@@ -134,13 +137,19 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 					for line in v["lines"]:
 						texts.append(line["text"])
 
+	if bundle.has("duels"):
+		duels = _check_duels(bundle["duels"], seen, sprite_exists, texts)
+	var duel_users := {}  # id do duelo → quantos NPCs usam
 	for id in maps:
 		var m = maps[id]
 		var where := "maps/%s.json" % [id]
 		if not m is Dictionary:
 			_err("bad_json", where, "JSON inválido ou não é um objeto")
 			continue
-		_check_map(m, where, maps, runners, bundle.has("dialogues"), sprite_exists)
+		_check_map(m, where, maps, runners, bundle.has("dialogues"), sprite_exists, duels if bundle.has("duels") else null, duel_users)
+	for id in duels:
+		if duel_users.get(id, 0) != 1 and not maps.is_empty():
+			_err("bad_duel", "duels.json", "%s: o duelo precisa de exatamente um NPC num mapa (tem %d)" % [id, duel_users.get(id, 0)])
 
 	if bundle.has("ui"):
 		check_ui(bundle["ui"], sprite_exists)
@@ -162,6 +171,7 @@ static func load_project() -> Dictionary:
 		"regions": _read_dir(CONTENT_ROOT + "regions/"),
 		"dialogues": _read_dir(CONTENT_ROOT + "dialogues/"),
 		"ui": _read_json(CONTENT_ROOT + "ui.json"),
+		"duels": _read_json(CONTENT_ROOT + "duels.json"),
 		"maps": {},
 		"sources": {},
 	}
@@ -696,11 +706,24 @@ func _check_dialogue_file(d: Dictionary, where: String, challenges: Dictionary, 
 
 # ---------------------------------------------------------------- mapas
 
-func _check_map(d: Dictionary, where: String, maps: Dictionary, runners: Dictionary, check_refs: bool, sprite_exists: Callable) -> void:
+func _check_map(d: Dictionary, where: String, maps: Dictionary, runners: Dictionary, check_refs: bool,
+		sprite_exists: Callable, duels: Variant = null, duel_users: Dictionary = {}) -> void:
 	var m := MapData.parse(d)
 	if not m.error.is_empty():
 		_err("bad_map", where, m.error)
 		return
+	for npc in m.npcs:
+		if npc["duel"].is_empty() or duels == null:
+			continue
+		var duel_id: String = npc["duel"]
+		duel_users[duel_id] = duel_users.get(duel_id, 0) + 1
+		if not duels.has(duel_id):
+			_err("bad_map", where, "NPC '%s' usa o duelo '%s', que não existe" % [npc["id"], duel_id])
+			continue
+		if duels[duel_id]["sprite"] != npc["sprite"]:
+			_err("bad_map", where, "NPC '%s': o sprite deve ser o do duelo (%s)" % [npc["id"], duels[duel_id]["sprite"]])
+		if duels[duel_id]["kind"] == "rival" and not npc["facing_given"]:
+			_err("bad_map", where, "NPC '%s': rival precisa de 'facing' (para onde ele olha)" % [npc["id"]])
 	for door in m.doors:
 		if maps.has(door["to"]):
 			var target = maps[door["to"]]
@@ -719,6 +742,8 @@ func _check_map(d: Dictionary, where: String, maps: Dictionary, runners: Diction
 		return
 	var r: DialogueRunner = runners[m.dialogue_file]
 	for npc in m.npcs:
+		if npc["dialogue"].is_empty():
+			continue
 		if not r.has_dialogue(npc["dialogue"]):
 			_err("bad_map", where, "NPC '%s' usa o diálogo '%s', que não existe" % [npc["id"], npc["dialogue"]])
 	for door in m.doors:
@@ -920,3 +945,23 @@ func _names(list: Variant, known: Array, max_n: int, field: String, where: Strin
 			return [null]
 		out.append(n)
 	return out
+
+
+# ---------------------------------------------------------------- duelos
+
+## Confere duels.json (Módulo 9); devolve os duelos válidos.
+func _check_duels(data: Variant, seen: Dictionary, sprite_exists: Callable, texts: Array) -> Dictionary:
+	var type_of := func(id: String) -> String: return str(seen.get(id, ""))
+	var parsed := DuelData.parse(data, type_of, _SERVICE.SUPPORTED.keys())
+	for e in parsed["errors"]:
+		_err("bad_duel", "duels.json", "%s: %s" % [e["id"], e["message"]])
+	var ok := {}
+	for id in parsed["duels"]:
+		var d: Dictionary = parsed["duels"][id]
+		if not sprite_exists.call(str(d["sprite"])):
+			_err("bad_duel", "duels.json", "%s: o sprite '%s' não existe" % [id, d["sprite"]])
+			continue
+		for k in DuelData.TEXTS:
+			texts.append(d[k])
+		ok[id] = d
+	return ok

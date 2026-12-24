@@ -11,6 +11,8 @@ extends RefCounted
 ##   "dialogues": "village",   (arquivo em content/pt_BR/dialogues/)
 ##   "npcs": [{"id": "gabriel", "sprite": "mentor", "cell": [x, y],
 ##             "facing": "left", "dialogue": "gabriel_intro"}],
+##   (NPC com "duel": id do duels.json, sem "dialogue"; Módulo 9)
+##   "rest": spawn do ponto de descanso (opcional, Módulo 9),
 ##   "props": [{"id": "seal", "sprite": "seal_stone", "cell": [x, y], "dialogue": "seal"}]
 ## }
 ## Porta com "locked" fica fechada até GameState.is_door_open(id); NPCs e objetos
@@ -35,6 +37,8 @@ var dialogue_file: String = ""
 var npcs: Array = []
 ## Array de {"id", "sprite", "cell": Vector2i, "dialogue"} (objetos que se examinam)
 var props: Array = []
+## Spawn do ponto de descanso (Módulo 9; "" = o mapa não tem).
+var rest: String = ""
 var _npc_cells: Dictionary = {}
 var error: String = ""
 
@@ -163,11 +167,18 @@ static func parse(d: Dictionary) -> MapData:
 			return _fail("%s: NPC '%s' com direção inválida" % [m.id, nid])
 		var sprite := str(npc.get("sprite", ""))
 		var dlg := str(npc.get("dialogue", ""))
-		if not is_valid_id(sprite) or not is_valid_id(dlg):
+		# Rival ou guardião (Módulo 9): as falas vêm do duels.json, não do diálogo.
+		var duel := str(npc.get("duel", ""))
+		if npc.has("duel") and not is_valid_id(duel):
+			return _fail("%s: NPC '%s' com 'duel' inválido" % [m.id, nid])
+		if not is_valid_id(sprite) or (duel.is_empty() and not is_valid_id(dlg)):
 			return _fail("%s: NPC '%s' precisa de 'sprite' e 'dialogue'" % [m.id, nid])
-		if m.dialogue_file.is_empty():
+		if not dlg.is_empty() and not duel.is_empty():
+			return _fail("%s: NPC '%s' com duelo não usa 'dialogue'" % [m.id, nid])
+		if duel.is_empty() and m.dialogue_file.is_empty():
 			return _fail("%s: NPC '%s' exige 'dialogues' no mapa" % [m.id, nid])
-		m.npcs.append({"id": nid, "sprite": sprite, "cell": ncell, "facing": facing, "dialogue": dlg})
+		m.npcs.append({"id": nid, "sprite": sprite, "cell": ncell, "facing": facing, "dialogue": dlg,
+			"duel": duel, "facing_given": npc.has("facing")})
 		m._npc_cells[ncell] = true
 	var prop_list = d.get("props", [])
 	if not prop_list is Array:
@@ -196,6 +207,9 @@ static func parse(d: Dictionary) -> MapData:
 		m._npc_cells[pcell] = true
 	if m.doors.any(func(o): return not o["locked_dialogue"].is_empty()) and m.dialogue_file.is_empty():
 		return _fail("%s: porta trancada exige 'dialogues' no mapa" % m.id)
+	m.rest = str(d.get("rest", ""))
+	if not m.rest.is_empty() and not m.spawns.has(m.rest):
+		return _fail("%s: 'rest' deve ser um spawn do mapa" % m.id)
 	return m
 
 

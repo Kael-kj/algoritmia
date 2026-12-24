@@ -1,0 +1,149 @@
+extends GutTest
+## Módulo 9: regra do duelo (DuelRules), experiência e nível (Progression) e linha
+## de visão (SightMath).
+
+const RIVAL := {"id": "r", "kind": "rival", "energy": 12, "attack": 3, "challenges": ["a.b", "c.d", "e.f"]}
+
+
+func _guardian() -> Dictionary:
+	var g := RIVAL.duplicate(true)
+	g["kind"] = "guardian"
+	return g
+
+
+# --- duelo --------------------------------------------------------------------
+
+func test_comeca_com_energia_cheia() -> void:
+	var d := DuelRules.start(RIVAL, 1)
+	assert_eq([d.hero, d.hero_max, d.rival, d.rival_max], [10, 10, 12, 12])
+	assert_eq(DuelRules.start(RIVAL, 3).hero, 14, "nível 3: 10 + 2 × 2")
+	assert_eq(d.state, DuelRules.State.PLAYING)
+
+
+func test_vitoria_pelo_golpe_por_dificuldade() -> void:
+	var d := DuelRules.start(RIVAL, 1)
+	assert_eq(d.answer(true, 1), {"target": "rival", "damage": 4})
+	assert_eq(d.rival, 8)
+	assert_eq(d.answer(true, 3), {"target": "rival", "damage": 8})
+	assert_eq(d.rival, 0)
+	assert_eq(d.state, DuelRules.State.WON)
+	assert_true(d.is_over())
+	assert_eq(d.answer(true, 1), {}, "depois do fim, nada muda")
+	assert_eq(d.rival, 0)
+
+
+func test_golpes_da_tabela() -> void:
+	for diff in [1, 2, 3]:
+		var d := DuelRules.start(RIVAL, 1)
+		d.answer(true, diff)
+		assert_eq(d.rival, 12 - [4, 6, 8][diff - 1], "dificuldade %d" % diff)
+
+
+func test_derrota_e_nunca_abaixo_de_zero() -> void:
+	var d := DuelRules.start(RIVAL, 1)
+	assert_eq(d.answer(false, 1), {"target": "hero", "damage": 3})
+	assert_eq(d.hero, 7)
+	d.answer(false, 2)
+	d.answer(false, 1)
+	assert_eq(d.hero, 1)
+	assert_eq(d.state, DuelRules.State.PLAYING, "aguenta 3 erros com ataque 3")
+	d.answer(false, 1)
+	assert_eq(d.hero, 0)
+	assert_eq(d.state, DuelRules.State.LOST)
+	assert_eq(d.hint(), {}, "depois do fim, nem dica")
+
+
+func test_dica_da_a_vez_ao_rival() -> void:
+	var d := DuelRules.start(RIVAL, 1)
+	var first := d.current_challenge()
+	assert_eq(d.hint(), {"target": "hero", "damage": 3})
+	assert_eq(d.hero, 7)
+	assert_eq(d.hints_seen, 1)
+	assert_eq(d.current_challenge(), first, "a dica é do mesmo desafio")
+	d.hint()
+	assert_eq(d.hints_seen, 2)
+	d.answer(true, 1)
+	assert_eq(d.hints_seen, 0, "o próximo desafio começa sem dica")
+
+
+func test_desafios_em_ordem_e_em_volta() -> void:
+	var d := DuelRules.start(RIVAL, 9)
+	var seen := []
+	for i in 5:
+		seen.append(d.current_challenge())
+		d.answer(i % 2 == 0, 1)
+	assert_eq(seen, ["a.b", "c.d", "e.f", "a.b", "c.d"], "depois de errar vem o próximo")
+
+
+func test_fuga() -> void:
+	var d := DuelRules.start(RIVAL, 1)
+	assert_true(d.can_flee())
+	assert_true(d.flee())
+	assert_eq(d.state, DuelRules.State.FLED)
+	assert_false(d.flee(), "já acabou")
+
+
+func test_fuga_proibida_contra_o_guardiao() -> void:
+	var d := DuelRules.start(_guardian(), 1)
+	assert_true(d.is_guardian())
+	assert_false(d.can_flee())
+	assert_false(d.flee())
+	assert_eq(d.state, DuelRules.State.PLAYING)
+
+
+# --- experiência e nível ------------------------------------------------------
+
+func test_nivel_pela_experiencia() -> void:
+	assert_eq(Progression.level_of(0), 1)
+	assert_eq(Progression.level_of(39), 1)
+	assert_eq(Progression.level_of(40), 2)
+	assert_eq(Progression.level_of(100), 3)
+	assert_eq(Progression.level_of(Progression.MAX_XP), Progression.max_level())
+	assert_eq(Progression.to_next(0), 40)
+	assert_eq(Progression.to_next(45), 55)
+	assert_eq(Progression.to_next(Progression.MAX_XP), 0)
+
+
+func test_energia_por_nivel() -> void:
+	assert_eq(Progression.max_energy(1), 10)
+	assert_eq(Progression.max_energy(2), 12)
+	assert_eq(Progression.max_energy(0), 10, "nível inválido vira 1")
+	assert_eq(Progression.max_energy(99), Progression.max_energy(Progression.max_level()))
+
+
+func test_teto_da_experiencia() -> void:
+	assert_eq(Progression.clamp_xp(-5), 0)
+	assert_eq(Progression.clamp_xp(Progression.MAX_XP + 1), Progression.MAX_XP)
+
+
+# --- linha de visão -----------------------------------------------------------
+
+func _wall(cells: Array) -> Callable:
+	return func(c: Vector2i) -> bool: return c in cells
+
+
+func test_ve_em_linha_reta_nas_4_direcoes() -> void:
+	var o := Vector2i(5, 5)
+	for dir: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		assert_true(SightMath.sees(o, dir, 3, o + dir * 3, _wall([])), str(dir))
+		assert_false(SightMath.sees(o, dir, 3, o + dir * 4, _wall([])), "fora do alcance " + str(dir))
+		assert_false(SightMath.sees(o, dir, 3, o - dir, _wall([])), "atrás " + str(dir))
+
+
+func test_nao_ve_de_lado_nem_a_si_mesmo() -> void:
+	var o := Vector2i(5, 5)
+	assert_false(SightMath.sees(o, Vector2i.RIGHT, 5, Vector2i(7, 6), _wall([])))
+	assert_false(SightMath.sees(o, Vector2i.RIGHT, 5, o, _wall([])))
+
+
+func test_bloqueio_corta_a_visao() -> void:
+	var o := Vector2i(0, 0)
+	assert_false(SightMath.sees(o, Vector2i.RIGHT, 5, Vector2i(3, 0), _wall([Vector2i(2, 0)])))
+	assert_true(SightMath.sees(o, Vector2i.RIGHT, 5, Vector2i(2, 0), _wall([Vector2i(3, 0)])),
+		"o que está depois do herói não importa")
+
+
+func test_caminho_ate_o_heroi() -> void:
+	assert_eq(SightMath.path_to(Vector2i(0, 0), Vector2i.RIGHT, Vector2i(4, 0)),
+		[Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)] as Array[Vector2i])
+	assert_eq(SightMath.path_to(Vector2i(0, 0), Vector2i.DOWN, Vector2i(0, 1)), [] as Array[Vector2i], "já ao lado")

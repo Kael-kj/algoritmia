@@ -52,5 +52,7 @@ func complete(id: String, answer: Dictionary) -> bool:
 	if GameState.is_done(id):
 		return true
 	GameState.mark_done(id)
+	# Experiência só na primeira vez (Módulo 9, RF-85): ninguém farma repetindo.
+	GameState.add_xp(int(ContentDB.get_challenge(id).get("points", 0)))
 	challenge_completed.emit(id, answer.duplicate(true))
 	return true

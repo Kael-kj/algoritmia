@@ -1,0 +1,25 @@
+{
+  "about": "Duelo com um desafio só (o mínimo é 2).",
+  "regions": {
+    "fx_ok": {
+      "schema_version": 1, "region": "fx_ok",
+      "challenges": [
+        {
+          "id": "py.fx_ok.print.001", "rev": 1, "language": "python", "type": "multiple_choice",
+          "difficulty": 1, "points": 10, "ranked": true, "concepts": ["print"],
+          "prompt": "Qual comando mostra um texto na tela?",
+          "code": "print(\"oi\")",
+          "options": [{"id": "a", "text": "print"}, {"id": "b", "text": "input"}],
+          "answer": {"option": "a"},
+          "explanation": "print escreve na tela.",
+          "hints": ["Pense em imprimir."]
+        }
+      ]
+    }
+  },
+  "duels": {"duels": [{
+    "id": "fx_rival", "kind": "rival", "name": "Rival", "sprite": "hero", "energy": 10, "attack": 3, "sight": 3,
+    "challenges": ["py.fx_ok.print.001"],
+    "intro": "Vamos duelar agora.", "win": "Você venceu o duelo.", "lose": "Você perdeu o duelo.", "after": "Já duelamos antes."
+  }]}
+}

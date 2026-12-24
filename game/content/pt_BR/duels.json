@@ -1,0 +1,33 @@
+{
+  "duels": [
+    {
+      "id": "lia_vila",
+      "kind": "rival",
+      "name": "Lia",
+      "sprite": "lia",
+      "energy": 12,
+      "attack": 3,
+      "sight": 4,
+      "challenges": ["lg.tutorial.sequencia.001", "py.tutorial.print.001", "lg.tutorial.ordem.001"],
+      "intro": "Ei, aprendiz! Também está estudando lógica? Vamos ver quem resolve mais rápido!",
+      "win": "Você me venceu! Vou praticar mais e a gente se enfrenta outro dia.",
+      "lose": "Dessa vez eu ganhei. Descanse um pouco e tente de novo!",
+      "after": "Ainda estou treinando aquela sequência. Da próxima vez eu ganho!"
+    },
+    {
+      "id": "iris_vila",
+      "kind": "guardian",
+      "name": "Mestra Íris",
+      "sprite": "iris",
+      "energy": 16,
+      "attack": 3,
+      "seal": 1,
+      "on_win": [{"set_flag": "route_1_open"}],
+      "challenges": ["py.tutorial.variavel.001", "py.tutorial.bug.001", "lg.tutorial.caminho.001", "lg.tutorial.desvio.001"],
+      "intro": "Sou a guardiã do Selo da Sequência. Mostre que sabe seguir os passos certos.",
+      "win": "Muito bem! Você mereceu o Selo da Sequência. A estrada agora está aberta.",
+      "lose": "Ainda não. Descanse, reveja o que errou e volte quando quiser.",
+      "after": "O Selo da Sequência é seu. Siga em frente, há muito mais para aprender."
+    }
+  ]
+}

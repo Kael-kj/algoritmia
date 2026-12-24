@@ -3,11 +3,12 @@
 # Saida: PNG 48x64. Colunas: parado, passo A, passo B. Linhas: baixo, cima, esquerda, direita.
 # Arte original do projeto (CC BY 4.0, LICENSE-CONTENT.md).
 # Uso: powershell -NoProfile -ExecutionPolicy Bypass -File tools\art\make-character.ps1 -Preset mentor -Out game\assets\art\characters\mentor.png
+# Presets: lia (rival da vila) e iris (Mestra Iris, guardia), Modulo 9.
 # Presets: hero (o aprendiz) e mentor (Conselheiro Gabriel, ADR-015: versao estilizada
 # a partir de descricao; nenhuma foto e usada ou guardada).
 param(
     [Parameter(Mandatory = $true)][string]$Out,
-    [ValidateSet('hero', 'mentor')][string]$Preset = 'hero',
+    [ValidateSet('hero', 'mentor', 'lia', 'iris')][string]$Preset = 'hero',
     [int]$PreviewScale = 0,
     [string]$Preview = ''
 )
@@ -57,6 +58,24 @@ $presets = @{
         headLeft  = @($blank, $blank, $top, (W8 'ssLsssss'), (W8 'gggggsss'), (W8 'ssssssss'), (W8 'sWBsssss'), (W8 'BBBsssss'), (W6 'GBBsss'))
         bodyFront = @((W8 'tttttttt'), (W8 'stttttts'), (W8 'sTTTTTTs'), (W6 'pppppp'))
         bodySide  = @((W6 'tttttt'), (W6 'ttsttt'), (W6 'TTTTTT'), (W6 'pppppp'))
+    }
+    # Lia, rival da vila: cabelo escuro comprido dos lados, tunica laranja.
+    lia    = @{
+        palette   = New-Palette @('o=3F2631', 'h=2B1B17', 'H=5A3A2E', 's=E0A47A', 'e=3F2631', 't=D9563B', 'b=7A2E22', 'p=3B3A4A')
+        headDown  = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'hHhhhhhh'), (W8 'hssssssh'), (W8 'hesssseh'), (W8 'hssssssh'), $top)
+        headUp    = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'hHhhhhhh'), (W8 'hhhhhhhh'), (W8 'hhhhhhhh'), (W8 'hhhhhhhh'), $top)
+        headLeft  = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'Hhhhhhhh'), (W8 'sshhhhhh'), (W8 'esshhhhh'), (W8 'sssshhhh'), $top)
+        bodyFront = @((W8 'tttttttt'), (W8 'stttttts'), (W8 'sbbbbbbs'), (W6 'pppppp'))
+        bodySide  = @((W6 'tttttt'), (W6 'ttsttt'), (W6 'bbbbbb'), (W6 'pppppp'))
+    }
+    # Mestra Iris, guardia: cabelo prateado, manto roxo com faixa dourada.
+    iris   = @{
+        palette   = New-Palette @('o=3F2631', 'h=C9C4D6', 'H=EDEAF2', 's=C68B5E', 'e=3F2631', 't=6A4C9C', 'T=8B6CC0', 'b=E3B341', 'p=553C80')
+        headDown  = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'hHhhhhhh'), (W8 'hssssssh'), (W8 'sesssses'), (W8 'ssssssss'), $top)
+        headUp    = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'hHhhhhhh'), (W8 'hhhhhhhh'), (W8 'hhhhhhhh'), (W8 'shhhhhhs'), $top)
+        headLeft  = @($blank, $blank, $top, (W8 'hhhhhhhh'), (W8 'Hhhhhhhh'), (W8 'sshhhhhh'), (W8 'esshhhhh'), (W8 'sssssssh'), $top)
+        bodyFront = @((W8 'tTttttTt'), (W8 'stttttts'), (W8 'sbbbbbbs'), (W6 'pppppp'))
+        bodySide  = @((W6 'tttttt'), (W6 'ttsttt'), (W6 'bbbbbb'), (W6 'pppppp'))
     }
 }
 $p = $presets[$Preset]

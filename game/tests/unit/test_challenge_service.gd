@@ -40,3 +40,21 @@ func test_concluir_com_resposta_errada_recusa() -> void:
 	assert_push_error("resposta não confere")
 	assert_false(GameState.is_done(ID))
 	assert_signal_not_emitted(ChallengeService, "challenge_completed")
+
+
+func test_experiencia_so_na_primeira_vez() -> void:
+	GameState.reset()
+	var levels := []
+	GameState.level_up.connect(func(l: int) -> void: levels.append(l))
+	var id := "lg.tutorial.desvio.001"  # dificuldade 2: 20 pontos
+	var c := ContentDB.get_challenge(id)
+	assert_true(ChallengeService.complete(id, {"program": c["solution"]}))
+	assert_eq(GameState.xp, 20)
+	assert_true(ChallengeService.complete(id, {"program": c["solution"]}))
+	assert_eq(GameState.xp, 20, "repetir não dá mais")
+	GameState.add_xp(20)
+	assert_eq(levels, [2], "40: subiu para o nível 2")
+	GameState.add_xp(-50)
+	assert_eq(GameState.xp, 40, "nunca tira experiência")
+	GameState.reset()
+	assert_eq([GameState.xp, GameState.rest_map, GameState.level()], [0, "", 1])

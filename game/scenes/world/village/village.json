@@ -49,6 +49,8 @@
   ],
   "dialogues": "village",
   "npcs": [
-    {"id": "gabriel", "sprite": "mentor", "cell": [17, 6], "facing": "left", "dialogue": "gabriel_intro"}
+    {"id": "gabriel", "sprite": "mentor", "cell": [17, 6], "facing": "left", "dialogue": "gabriel_intro"},
+    {"id": "lia", "sprite": "lia", "cell": [20, 8], "facing": "down", "duel": "lia_vila"},
+    {"id": "iris", "sprite": "iris", "cell": [22, 15], "facing": "left", "duel": "iris_vila"}
   ]
 }

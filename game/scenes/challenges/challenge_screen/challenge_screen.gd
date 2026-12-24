@@ -49,6 +49,11 @@ var challenge: Dictionary = {}
 var solved := false
 var errors := 0
 var hint_index := 0
+## Modo duelo (Módulo 9): uma tentativa, sem Dica, sem marcar o desafio como
+## concluído. [member duel_outcome]: "" (saiu sem responder), "right" ou "wrong".
+var duel_mode := false
+var duel_outcome := ""
+var _duel_rival := ""
 
 var _open_frame := -1
 var _closed_msec := -100000
@@ -110,11 +115,23 @@ func open(id: String) -> bool:
 	return true
 
 
+## Abre [param id] como golpe de um duelo contra [param rival_name] (Módulo 9).
+func open_duel(id: String, rival_name: String) -> bool:
+	if not open(id):
+		return false
+	duel_mode = true
+	duel_outcome = ""
+	_duel_rival = rival_name
+	return true
+
+
 ## Mostra [param c] (desafio já validado pelo linter). Público para testes de layout.
 func show_challenge(id: String, c: Dictionary, kind: String = "choice") -> void:
 	challenge_id = id
 	challenge = c
 	solved = false
+	duel_mode = false
+	duel_outcome = ""
 	errors = 0
 	hint_index = 0
 	_open_frame = Engine.get_process_frames()
@@ -145,11 +162,14 @@ func show_challenge(id: String, c: Dictionary, kind: String = "choice") -> void:
 
 ## Escolhe uma resposta (os botões chamam isto; público para testes).
 func choose(answer: Dictionary) -> void:
-	if not visible or solved or Engine.get_process_frames() == _open_frame:
+	if not visible or solved or not duel_outcome.is_empty() or Engine.get_process_frames() == _open_frame:
 		return
 	if ChallengeService.validate(challenge_id, answer):
-		solved = true
-		ChallengeService.complete(challenge_id, answer)
+		if duel_mode:
+			duel_outcome = "right"
+		else:
+			solved = true
+			ChallengeService.complete(challenge_id, answer)
 		widget.show_right(answer)
 		_show_message(ChallengeWidget.ICON_RIGHT, "", "%s %s" % [ContentDB.text("right"), challenge["explanation"]])
 		hint_button.visible = false
@@ -171,7 +191,7 @@ func check() -> void:
 
 ## Etapa do widget (achar o bug: a linha antes do conserto).
 func on_step(partial: Dictionary) -> void:
-	if not visible or solved or Engine.get_process_frames() == _open_frame:
+	if not visible or solved or not duel_outcome.is_empty() or Engine.get_process_frames() == _open_frame:
 		return
 	var ok := ChallengeService.check_step(challenge_id, partial)
 	widget.show_step(partial, ok)
@@ -186,6 +206,15 @@ func _wrong(answer: Dictionary) -> void:
 	errors += 1
 	_wrong_answer = answer.duplicate(true)
 	var why := widget.wrong_text(answer) if widget else ""
+	if duel_mode:
+		# O primeiro erro decide o golpe: o rival acerta e a explicação aparece.
+		duel_outcome = "wrong"
+		var parts := [ContentDB.text("duel_wrong") % [_duel_rival], why, challenge["explanation"]]
+		_show_message(ChallengeWidget.ICON_WRONG, "", " ".join(parts.filter(func(p): return not str(p).is_empty())))
+		exit_button.visible = false
+		check_button.visible = false
+		continue_button.visible = true
+		return
 	_show_message(ChallengeWidget.ICON_WRONG, "", why if not why.is_empty() else ContentDB.text("wrong"))
 	hint_button.visible = true
 
@@ -194,7 +223,7 @@ func _wrong(answer: Dictionary) -> void:
 func _update_check() -> void:
 	if not check_button or not widget:
 		return
-	check_button.disabled = solved or not widget.can_check() \
+	check_button.disabled = solved or not duel_outcome.is_empty() or not widget.can_check() \
 		or (widget.uses_check() and widget.current_answer() == _wrong_answer)
 
 

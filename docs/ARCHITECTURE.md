@@ -348,3 +348,10 @@ Reconfirmar limites em supabase.com/pricing no Módulo 8a.
 | R14 | Perda de dados do banco | Baixa | Alto | Dump mensal local cifrado; restauração testada |
 | R15 | GUT incompatível com Godot 4.8 | Baixa | Baixo | Verificar no M1; alternativa gdUnit4 |
 | R16 | Docker Desktop pesado/instável com Hyper-V/WSL2 (**ocorrido**, ver ADR-013) | Média | Médio | 32 GB de RAM suficientes; fallback: testar no projeto de nuvem staging |
+
+## Duelos (Módulo 9)
+- **Regra pura:** `DuelRules` (energia, golpes, dica, fuga, fim), `Progression` (experiência → nível → energia máxima) e `SightMath` (linha de visão em linha reta, cortada pelo primeiro tile bloqueado). Sem tela nem estado global: testadas em `test_duel_rules.gd`.
+- **Conteúdo:** `DuelData` lê e confere `duels.json`; o `ContentDB` guarda os duelos válidos; o verificador liga duelo e NPC do mapa.
+- **Tela:** `DuelScreen` (camada 5) mostra o duelo; cada Programar abre a `ChallengeScreen` (camada 6) em **modo duelo**: uma tentativa, sem Dica, sem concluir o desafio. O Voltar vai para a tela da frente.
+- **Mundo:** o `World` para o herói no tile em que um rival o vê (`stops_at`), mostra o alerta, faz o rival andar até ele e conduz desafio → duelo → fala final. Vitória liga `duel.won.<id>` (e `seal.<n>`), soma a experiência e roda o `on_win`; derrota leva ao descanso; fuga deixa o rival esperar o herói sair da vista. Durante o duelo não se salva.
+- **Save (schema 2):** `xp`, `rest_map` e `rest_spawn`; o nível sai da experiência. Migração 1 → 2 em `SaveMigrator`.
