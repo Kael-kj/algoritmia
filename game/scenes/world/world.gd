@@ -106,6 +106,7 @@ func _ready() -> void:
 		GameState.xp = int(save["xp"])
 		GameState.rest_map = str(save["rest_map"])
 		GameState.rest_spawn = str(save["rest_spawn"])
+		_reopen_won_doors()
 		var look: int = MovementMath.FACING_NAMES.find(save["facing"])
 		await _load_map(save["map"], "", SaveData.cell_of(save), look)
 
@@ -471,6 +472,18 @@ func event_duel(n: Npc) -> bool:
 	_duel_phase = "intro"
 	_duel_walk = []
 	return true
+
+
+## Save antigo (M10A-01): toda porta que o "on_win" de um duelo já vencido abre
+## fica aberta, mesmo que o conteúdo tenha mudado depois da vitória (ex.: a 0.9.0
+## ligava "route_1_open"; a 0.10.0 abre a porta "route_1"). Só portas: abrir é
+## idempotente e nenhuma porta volta a trancar; flags o enredo pode desligar.
+func _reopen_won_doors() -> void:
+	for id: String in ContentDB.duel_ids():
+		if not GameState.has_flag(DuelData.won_flag(id)):
+			continue
+		var doors: Array = ContentDB.get_duel(id).get("on_win", []).filter(func(a): return a.has("open_door"))
+		GameState.apply_actions(doors)
 
 ## Derrota: tela escura e o herói acorda no ponto de descanso, com tudo o que tinha.
 func _go_to_rest() -> void:

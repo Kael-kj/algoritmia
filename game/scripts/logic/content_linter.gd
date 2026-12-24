@@ -152,7 +152,7 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 			_err("bad_duel", "duels.json", "%s: o duelo precisa de exatamente um NPC num mapa (tem %d)" % [id, duel_users.get(id, 0)])
 
 	if bundle.has("events"):
-		_check_events(bundle["events"], maps, runners)
+		_check_events(bundle["events"], maps, runners, duels)
 
 	if bundle.has("ui"):
 		check_ui(bundle["ui"], sprite_exists)
@@ -954,14 +954,14 @@ func _names(list: Variant, known: Array, max_n: int, field: String, where: Strin
 # ---------------------------------------------------------------- duelos
 
 ## Confere events.json (Módulo 10a) contra os mapas e os diálogos.
-func _check_events(data: Variant, maps: Dictionary, runners: Dictionary) -> void:
+func _check_events(data: Variant, maps: Dictionary, runners: Dictionary, duels: Dictionary) -> void:
 	var parsed_maps := {}
 	for id in maps:
 		if maps[id] is Dictionary:
 			var m := MapData.parse(maps[id])
 			if m.error.is_empty():
 				parsed_maps[str(id)] = m
-	var parsed := EventData.parse(data, parsed_maps, runners)
+	var parsed := EventData.parse(data, parsed_maps, runners, duels.keys())
 	for e in parsed["errors"]:
 		_err("bad_event", "events.json", "%s: %s" % [e["id"], e["message"]])
 

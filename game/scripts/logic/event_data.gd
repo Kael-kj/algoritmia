@@ -34,9 +34,10 @@ const DONE_PREFIX := "event."
 
 ## [param d]: o JSON. [param maps]: id → MapData válido; [param runners]: arquivo de
 ## diálogos → DialogueRunner válido. Com [param maps] vazio, só confere o formato
-## (o jogo carrega assim; o verificador passa tudo).
+## (o jogo carrega assim; o verificador passa tudo). [param duel_ids]: duelos que
+## existem (confere "won"/"not_won"; vazio = não confere).
 ## Devolve {"events": {id_do_mapa: [evento, ...]}, "errors": [{"id", "message"}]}.
-static func parse(d: Variant, maps: Dictionary = {}, runners: Dictionary = {}) -> Dictionary:
+static func parse(d: Variant, maps: Dictionary = {}, runners: Dictionary = {}, duel_ids: Array = []) -> Dictionary:
 	var out := {"events": {}, "errors": []}
 	var list = d.get("events") if d is Dictionary else null
 	if not list is Array:
@@ -45,11 +46,18 @@ static func parse(d: Variant, maps: Dictionary = {}, runners: Dictionary = {}) -
 	for k in d:
 		if k != "events":
 			out["errors"].append({"id": "", "message": "campo desconhecido: %s" % [k]})
+	# Tiles que disparam cenas (por mapa): o "move" não pode terminar neles (M10A-02).
+	var step_cells := {}
+	for item in list:
+		if item is Dictionary and item.get("trigger") is Dictionary and item["trigger"].has("step"):
+			var c = MapData._cell(item["trigger"]["step"])
+			if c != null:
+				step_cells[[str(item.get("map", "")), c]] = true
 	var seen := {}
 	for i in list.size():
 		var item = list[i]
 		var id: String = str(item.get("id", "")) if item is Dictionary else ""
-		var why := _check(item, seen, maps, runners)
+		var why := _check(item, seen, maps, runners, duel_ids, step_cells)
 		if why.is_empty():
 			seen[id] = true
 			var ev := _normalize(item)
@@ -102,7 +110,8 @@ static func _normalize(item: Dictionary) -> Dictionary:
 		"steps": item["steps"].duplicate(true)}
 
 
-static func _check(item: Variant, seen: Dictionary, maps: Dictionary, runners: Dictionary) -> String:
+static func _check(item: Variant, seen: Dictionary, maps: Dictionary, runners: Dictionary,
+		duel_ids: Array = [], step_cells: Dictionary = {}) -> String:
 	if not item is Dictionary:
 		return "evento deve ser um objeto"
 	for k in item:
@@ -136,6 +145,10 @@ static func _check(item: Variant, seen: Dictionary, maps: Dictionary, runners: D
 	var why := check_condition(item.get("if", {}))
 	if not why.is_empty():
 		return why
+	if not duel_ids.is_empty():
+		for k in ["won", "not_won"]:
+			if item.get("if", {}).has(k) and not item["if"][k] in duel_ids:
+				return "duelo inexistente na condição '%s': %s" % [k, item["if"][k]]
 	if item.has("repeat") and not item["repeat"] is bool:
 		return "'repeat' deve ser true ou false"
 	var steps = item.get("steps")
@@ -148,6 +161,8 @@ static func _check(item: Variant, seen: Dictionary, maps: Dictionary, runners: D
 			at[npc["id"]] = npc["cell"]
 	for i in steps.size():
 		why = _check_step(steps[i], m, runners, at)
+		if why.is_empty() and m != null and steps[i] is Dictionary and steps[i].has("move"):
+			why = _check_stop(m, map_id, at.get(str(steps[i]["move"])), step_cells)
 		if not why.is_empty():
 			return "passo %d: %s" % [i + 1, why]
 	return ""
@@ -220,7 +235,22 @@ static func _check_step(s: Variant, m: MapData, runners: Dictionary, at: Diction
 	return ""
 
 
-## Tile que se pisa (sem contar os NPCs, que podem andar).
+## Tile que se pisa: sem terreno sólido nem objeto examinável (M10A-03). Os NPCs
+## não contam, porque podem andar ou não estar no mapa.
 static func _walkable(m: MapData, cell: Vector2i) -> bool:
-	return not m.blocks_terrain(cell)
+	return not m.blocks_terrain(cell) and not m.props.any(func(p): return p["cell"] == cell)
+
+
+## Onde um NPC pode parar depois de andar: nunca numa porta, num ponto de chegada
+## nem num tile que dispara uma cena (o herói ficaria preso; M10A-02).
+static func _check_stop(m: MapData, map_id: String, cell: Variant, step_cells: Dictionary) -> String:
+	if cell == null:
+		return ""
+	if m.doors.any(func(o): return o["cell"] == cell):
+		return "o caminho termina numa porta em %s" % [cell]
+	if m.spawns.values().has(cell):
+		return "o caminho termina num ponto de chegada em %s" % [cell]
+	if step_cells.has([map_id, cell]):
+		return "o caminho termina no tile de uma cena em %s" % [cell]
+	return ""
 # texto técnico: fim

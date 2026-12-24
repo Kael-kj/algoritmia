@@ -150,3 +150,8 @@ func _load_events(root: String) -> void:
 ## Eventos do mapa [param map_id], na ordem do arquivo (cópias).
 func events_for(map_id: String) -> Array:
 	return (_events.get(map_id, []) as Array).duplicate(true)
+
+
+## Ids dos duelos válidos.
+func duel_ids() -> Array:
+	return _duels.keys()

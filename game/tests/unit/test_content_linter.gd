@@ -634,3 +634,15 @@ func test_npcs_de_duelo_no_mapa() -> void:
 	assert_eq(_duel_codes(b2), [], "guardião pode ficar sem facing")
 	b2["maps"]["village"]["npcs"].append(npc.call(b2, "lia").merged({"id": "lia2", "cell": [5, 15]}, true))
 	assert_eq(_duel_codes(b2), ["bad_duel"], "dois NPCs com o mesmo duelo")
+
+
+func test_eventos_com_o_conteudo_real() -> void:
+	# Módulo 10a: o verificador confere os eventos contra mapas, diálogos e duelos reais.
+	var base := _duel_bundle()
+	assert_false("bad_event" in _duel_codes(base), "o conteúdo real passa")
+	var b: Dictionary = base.duplicate(true)
+	b["events"]["events"][0]["if"] = {"won": "duelo_que_nao_existe"}
+	assert_true("bad_event" in _duel_codes(b), "duelo inexistente na condição (M10A-04)")
+	b = base.duplicate(true)
+	b["events"]["events"][0]["steps"].append({"say": "fala_que_nao_existe"})
+	assert_true("bad_event" in _duel_codes(b), "diálogo inexistente no mapa")

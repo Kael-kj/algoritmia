@@ -142,3 +142,39 @@ func test_npc_com_condicao_no_mapa() -> void:
 	assert_ne(MapData.parse(d).error, "", "condição inválida no NPC")
 	d["npcs"][0]["if"] = "x"
 	assert_ne(MapData.parse(d).error, "", "'if' não é objeto")
+
+
+func test_onde_o_npc_pode_parar() -> void:
+	# M10A-02: nunca numa porta, num ponto de chegada nem no tile de uma cena.
+	var cena_tile := {"id": "tile", "map": "route_1", "trigger": {"step": [10, 6]}, "steps": [{"wait": 0.1}]}
+	var cases := {
+		"termina na porta": ["down", "down", "left", "left", "left", "left", "left", "left"],
+		"termina no ponto de chegada": ["down", "down", "left", "left", "left", "left", "left"],
+		"termina no tile da cena": ["down", "down", "right", "right", "right", "right"],
+	}
+	for k in cases:
+		var e := _ok()
+		e["steps"] = [{"move": "gabriel", "path": cases[k]}]
+		assert_eq(EventData.parse({"events": [e, cena_tile]}, maps, runners)["errors"].size(), 1, k)
+	# Passar pela porta e seguir é proibido pelo terreno? Não: só o fim conta.
+	var e := _ok()
+	e["steps"] = [{"move": "gabriel", "path": ["down", "down", "left", "left", "left"]}]
+	assert_eq(EventData.parse({"events": [e, cena_tile]}, maps, runners)["errors"], [], "para em (3, 6): pode")
+
+
+func test_caminho_nao_atravessa_objeto_examinavel() -> void:
+	# M10A-03: a placa da Rota 1 fica em (22, 6).
+	var e := _ok()
+	e["steps"] = [{"move": "caio", "path": ["down", "down", "down", "right", "right", "right", "right", "right", "right", "right", "right"]}]
+	assert_eq(_errors(e).size(), 1, "pela estrada até a placa")
+	e["steps"] = [{"move": "caio", "path": ["down", "down", "down", "right", "right", "right", "right", "right", "right", "right"]}]
+	assert_eq(_errors(e), [], "parando antes da placa: pode")
+
+
+func test_condicao_de_duelo_existe() -> void:
+	# M10A-04: com a lista de duelos, "won"/"not_won" precisam citar um que existe.
+	var e := _ok()
+	e["if"] = {"won": "caio_rota_1"}
+	assert_eq(EventData.parse({"events": [e]}, maps, runners, ["caio_rota_1"])["errors"], [])
+	e["if"] = {"not_won": "caio_rota_9"}
+	assert_eq(EventData.parse({"events": [e]}, maps, runners, ["caio_rota_1"])["errors"].size(), 1)

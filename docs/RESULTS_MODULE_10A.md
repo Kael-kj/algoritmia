@@ -43,6 +43,15 @@
 - **Tablet** (APK 0.10.0, toques): o save de antes abriu; a passagem trancada para o herói e mostra o aviso; **60 FPS**. A rota em si não foi jogada no tablet, porque o save de teste ainda não venceu a Mestra Íris; ela está coberta pelos testes e pelas capturas.
 - **iPhone:** com o usuário, depois da publicação.
 
+## 3b. Correções da auditoria (M10A-01 a M10A-05)
+- **M10A-01 (ALTO):** um save da 0.9.0 que venceu a Mestra Íris ficava com a passagem trancada para sempre, porque o `on_win` mudou de `set_flag` para `open_door`. Agora, ao carregar o save, toda porta do `on_win` de um duelo já vencido é aberta de novo. Só portas: abrir é idempotente e nenhuma porta volta a trancar, mas o enredo pode desligar flags. Teste com um save "da 0.9.0" passando pela passagem.
+- **M10A-02:** o `move` não pode terminar numa porta, num ponto de chegada nem no tile de outra cena, que prenderiam o herói.
+- **M10A-03:** o caminho do `move` não atravessa objeto examinável (a placa).
+- **M10A-04:** `won`/`not_won` citam um duelo que existe, conferido pelo verificador com o `duels.json`.
+- **M10A-05 (desvio do plano §8):** o tempo máximo por passo existe só no `wait`. Os outros passos têm fim garantido: o `move` é limitado pelo caminho e para se o tile estiver ocupado, o `say` depende do toque, e o `duel` sempre termina em `_end_duel`, que emite `duel_ended` em todos os ramos.
+- **Mutações das correções:** F1–F7, 7 de 7 pegas (F7, o verificador sem os duelos, virou teste com o conteúdo real).
+- **GUT:** 411 testes passando.
+
 ## 4. Limites conhecidos
 - A passagem trancada aparece como estrada aberta; só a fala diz que está fechada. A arte de portão fica para os capítulos.
 - O mapa da rota é menor que a tela do tablet, como a casa: aparece a borda cinza.

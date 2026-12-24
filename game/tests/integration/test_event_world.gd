@@ -262,3 +262,17 @@ func test_chegar_por_porta_lateral_olha_para_dentro() -> void:
 	EventBus.door_entered.emit("village", "route_exit")
 	await wait_for_signal(EventBus.map_loaded, 3)
 	assert_eq(world.player.facing, F.LEFT, "porta à direita: olha para a esquerda")
+
+
+func test_save_da_090_que_venceu_a_iris_passa_pela_rota() -> void:
+	# M10A-01: a 0.9.0 ligava "route_1_open" na vitória; a 0.10.0 abre a porta.
+	var old := SaveData.build("village", ROUTE_EXIT, "right",
+		["duel.won.iris_vila", "seal.1", "route_1_open", "event.gabriel_rota", "rota_1_conselho"], 100, 60)
+	world.queue_free()
+	GameState.reset()
+	await _open(old)
+	assert_false(world.is_door_locked("route_1"), "a passagem abre ao carregar")
+	Input.action_press("move_right")
+	await wait_for_signal(EventBus.map_loaded, 3)
+	Input.action_release("move_right")
+	assert_eq(world.current.id, "route_1", "passou pela passagem")
