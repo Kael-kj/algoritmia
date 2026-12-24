@@ -49,6 +49,8 @@ const MAX_LIST := 6
 const PALETTE_CHAR_W := 7
 const PALETTE_PAD := 10
 const PALETTE_SEP := 3
+## Largura mínima de um botão da paleta: ChallengeWidget.BUTTON_HEIGHT (M8C-02).
+const PALETTE_MIN_W := 41
 const MAX_PALETTE_WIDTH := 460
 
 const BLOCKS := [
@@ -79,6 +81,9 @@ const INVALID := "invalid"
 const NO_CELL := Vector2i(-1, -1)
 ## Motivo do check_program que a tela explica com texto próprio (plano do 8c, §3).
 const CALL_IN_DEF := "um procedimento não chama outro"  # texto técnico
+## O para_cada não fica dentro de uma definição (M8C-03): o laço de dentro apagaria o
+## item do laço de fora.
+const FOR_IN_DEF := "para_cada dentro de procedimento"  # texto técnico
 
 
 # texto técnico: início (motivos de grade e programa inválidos: só para o verificador)
@@ -219,7 +224,8 @@ static func _check_list(list: Array, ctx: Dictionary, depth: int) -> String:
 					why = _check_body(b["else"], ctx, depth)
 			"definir":
 				keys.append_array(["name", "body"])
-				if depth != 1:
+				# Nem dentro de outra definição (M8C-01: o corpo começa de novo no nível 1).
+				if depth != 1 or ctx["in_def"]:
 					return "definição fora do topo do programa"
 				if b["name"] in ctx["defined"]:
 					return "procedimento definido duas vezes: %s" % [b["name"]]
@@ -240,6 +246,8 @@ static func _check_list(list: Array, ctx: Dictionary, depth: int) -> String:
 					return "para_cada sem lista no desafio"
 				if ctx["in_for"]:
 					return "para_cada dentro de outro"
+				if ctx["in_def"]:
+					return FOR_IN_DEF
 				ctx["in_for"] = true
 				why = _check_body(b.get("body"), ctx, depth)
 				ctx["in_for"] = false
@@ -347,7 +355,7 @@ static func _depth(list: Array) -> int:
 static func palette_width(labels: Array) -> int:
 	var w := maxi(0, labels.size() - 1) * PALETTE_SEP
 	for l in labels:
-		w += String(l).length() * PALETTE_CHAR_W + PALETTE_PAD
+		w += maxi(PALETTE_MIN_W, String(l).length() * PALETTE_CHAR_W + PALETTE_PAD)
 	return w
 
 

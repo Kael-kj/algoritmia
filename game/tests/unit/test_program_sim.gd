@@ -512,8 +512,19 @@ func test_regras_dos_procedimentos() -> void:
 	assert_eq(ProgramSim.check_program([_def([_rep(2, [CALL])])], [], [], [], PROCS), ProgramSim.CALL_IN_DEF,
 		"nem dentro de um repita da definição")
 	assert_ne(ProgramSim.check_program([_def([A])], [], [], [], {}), "", "sem procedures no desafio")
+	# M8C-01: nem dentro de outra definição (antes, isso abria a recursão).
+	var two := {"procedures": ["contornar", "pular"]}
+	assert_ne(ProgramSim.check_program([_def([_def([], "pular"), CALL]), CALL], [], [], [], two), "", "recursão")
+	assert_ne(ProgramSim.check_program([_def([_def([A], "pular")]), {"do": "chamar", "name": "pular"}], [], [], [], two), "",
+		"definição dentro de definição, chamada de fora")
 	assert_eq(ProgramSim.check_program([_def([A]), CALL], ["andar"], [], [], PROCS), "",
 		"definir e chamar não precisam estar em blocks")
+
+
+func test_largura_da_paleta() -> void:
+	assert_eq(ProgramSim.palette_width(["andar"]), 45)
+	assert_eq(ProgramSim.palette_width(["se"]), ProgramSim.PALETTE_MIN_W, "rótulo curto: largura mínima (M8C-02)")
+	assert_eq(ProgramSim.palette_width(["se", "andar"]), ProgramSim.PALETTE_MIN_W + 45 + ProgramSim.PALETTE_SEP)
 
 
 func test_definicao_conta_blocos_uma_vez() -> void:
@@ -568,6 +579,8 @@ func test_passos_do_para_cada() -> void:
 	assert_eq(loops.map(func(st): return st["item"]), [0, 1, 2])
 	assert_eq(loops.map(func(st): return st["vars"]["pedido"]), [1, 0, 2])
 	assert_false(r["vars"].has("pedido"), "fora do laço a variável some")
+	var after := ProgramSim.run(_entregas() + [E], _fila([1, 0, 2]), [], "pedido")
+	assert_eq(after["steps"][-1]["item"], -1, "depois do laço, nenhum item marcado (M8C-04)")
 	var gives: Array = r["steps"].filter(func(st): return st["do"] == "entregar")
 	assert_eq(gives.map(func(st): return st["given"]), [[1, 0, 0], [1, 0, 1], [1, 0, 2]])
 
@@ -609,6 +622,9 @@ func test_regras_do_para_cada() -> void:
 	var both := {"procedures": ["contornar"], "item": "pedido"}
 	assert_eq(ProgramSim.check_program([_def([GIVE]), _cada([CALL])], [], [], [], both), "")
 	assert_ne(ProgramSim.check_program([_def([_se(pedido_cmp, [GIVE])]), _cada([CALL])], [], [], [], both), "")
+	# M8C-03: nem o para_cada dentro de um procedimento.
+	assert_eq(ProgramSim.check_program([_def([_cada([GIVE])]), _cada([CALL])], [], [], [], both), ProgramSim.FOR_IN_DEF)
+	assert_eq(ProgramSim.check_program([_def([_rep(2, [_cada([])])]), CALL], [], [], [], both), ProgramSim.FOR_IN_DEF)
 
 
 func test_validador_8c() -> void:
@@ -627,6 +643,13 @@ func test_validador_8c() -> void:
 	var proc := {"blocks": ["andar"], "procedures": ["contornar"],
 		"scenarios": [{"rows": ["H...G"], "facing": "right"}]}
 	assert_eq(ProgramValidator.result(proc, {"program": [_def([CALL]), CALL]})["reason"], "call_in_def")
+	proc["blocks"] = ["andar", "para_cada"]
+	proc["item_name"] = "pedido"
+	proc["list_name"] = "pedidos"
+	assert_eq(ProgramValidator.result(proc, {"program": [_def([_cada([])]), CALL]})["reason"], "for_in_def")
+	proc.erase("item_name")
+	proc.erase("list_name")
+	proc["blocks"] = ["andar"]
 	assert_true(ProgramValidator.is_correct(proc, {"program": [_def([A, A]), CALL, CALL]}))
 	proc["max_blocks"] = 4
 	assert_true(ProgramValidator.is_correct(proc, {"program": [_def([A, A]), CALL, CALL]}), "2 + 2 = 4")

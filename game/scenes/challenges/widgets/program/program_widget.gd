@@ -114,7 +114,9 @@ func _build() -> void:
 	# Cada procedimento já vem definido no topo, vazio (8c).
 	for p in procedures:
 		program.append({"do": "definir", "name": p, "body": []})
-	compact = _palette_blocks().size() + _action_count() > ONE_ROW_MAX
+	# Duas linhas também quando a linha única (blocos + ações) não caberia (M8C-02).
+	compact = _palette_blocks().size() + _action_count() > ONE_ROW_MAX \
+		or _one_row_width() > ProgramSim.MAX_PALETTE_WIDTH
 	_top = HBoxContainer.new()
 	_top.name = "Top"
 	_top.add_theme_constant_override("separation", 6)
@@ -223,6 +225,20 @@ func _has_cond() -> bool:
 ## escolhida), Apagar e Rodar.
 func _action_count() -> int:
 	return 2 + int(_has_cond()) + int("se" in challenge["blocks"]) + int(challenge["scenarios"].size() > 1)
+
+
+## Largura estimada da paleta numa linha só: os blocos e as ações juntos
+## (mesma estimativa do verificador, ProgramSim.palette_width).
+func _one_row_width() -> int:
+	var labels: Array = PseudoLang.palette_labels(challenge["blocks"], procedures, variables)
+	if scenarios.size() > 1:
+		labels.append(ContentDB.text("prog_map") % [scenarios.size(), scenarios.size()])
+	if _has_cond():
+		labels.append(ContentDB.text("prog_condition"))
+	if "se" in challenge["blocks"]:
+		labels.append(PseudoLang.else_text())
+	labels.append_array([ContentDB.text("prog_delete"), ContentDB.text("prog_run")])
+	return ProgramSim.palette_width(labels)
 
 
 func _build_dock() -> void:

@@ -45,6 +45,7 @@
   "prog_missing": "Faltou entregar ao %dº da fila.",
   "prog_wrong_delivery": "O %dº da fila recebeu %d, mas pediu %d.",
   "prog_call_in_def": "Um comando que você criou não pode usar outro dentro dele.",
+  "prog_for_in_def": "O para cada não pode ficar dentro de um comando que você criou.",
   "prog_unused": "Dica: o comando %s não foi usado.",
   "prog_yes": "sim",
   "prog_no": "não",

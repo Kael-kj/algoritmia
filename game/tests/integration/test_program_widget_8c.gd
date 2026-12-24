@@ -197,6 +197,15 @@ func test_chamada_dentro_da_definicao_explica() -> void:
 	assert_eq(w.wrong_text(w.current_answer()), ContentDB.text("prog_call_in_def"))
 
 
+func test_para_cada_dentro_da_definicao_explica() -> void:
+	# M8C-03: na fila com árvores, a paleta tem o "para cada" e o procedimento.
+	var w := await _open(BOTH_ID)
+	await _tap_line(w, 0)
+	await _click(_btn(w, "Block_para_cada"))
+	assert_eq(w.program[0]["body"], [{"do": "para_cada", "body": []}])
+	assert_eq(w.wrong_text(w.current_answer()), ContentDB.text("prog_for_in_def"))
+
+
 func test_comando_nao_usado_avisa() -> void:
 	var w := await _open(PROC_ID)
 	w.program = [{"do": "definir", "name": "contornar", "body": [{"do": "andar"}]}, {"do": "andar"}]
@@ -346,3 +355,34 @@ func test_pior_caso_8c_cabe_em_480x270() -> void:
 	assert_true(view.encloses(w.status_label.get_global_rect()))
 	assert_lte(screen.body.get_v_scroll_bar().max_value, screen.body.size.y + 1.0, "a tela não precisa rolar")
 	assert_gte(w._scroll.size.y, 2.0 * ChallengeWidget.BUTTON_HEIGHT, "2 linhas do programa à vista")
+
+
+func test_linha_unica_que_nao_caberia_vira_duas() -> void:
+	# M8C-02 (a): 2 blocos, 2 procedimentos de 12 letras e 2 mapas cabem em 7 botões,
+	# mas numa linha só (com as ações) passariam de 480: a tela usa duas linhas.
+	var c := ContentDB.get_challenge(BOTH_ID)
+	c["prompt"] = "Entregue os pedidos."
+	c["blocks"] = ["entregar", "para_cada"]
+	c["procedures"] = ["contornar_ar", "atravessar_x"]
+	assert_lte(w_count(c), ProgramWidget.ONE_ROW_MAX, "7 botões: antes, uma linha só")
+	var w := await _show(c)
+	assert_gt(w._one_row_width(), ProgramSim.MAX_PALETTE_WIDTH)
+	assert_true(w.compact, "duas linhas")
+	await wait_process_frames(2)
+	var view := Rect2(Vector2.ZERO, screen.get_viewport().get_visible_rect().size)
+	for b in w._palette + [w.run_button, w.delete_button, w.map_button]:
+		assert_true(view.encloses(b.get_global_rect()), b.name + " dentro da tela")
+	# M8C-02 (b): rótulos curtos usam a largura mínima do botão, como na estimativa.
+	assert_eq(ProgramSim.PALETTE_MIN_W, ChallengeWidget.BUTTON_HEIGHT)
+	c["blocks"] = ["andar", "entregar", "para_cada"]
+	c["procedures"] = ["ir", "vo"]
+	w = await _show(c)
+	var real := (w._palette.size() - 1) * ProgramSim.PALETTE_SEP
+	for b in w._palette:
+		real += int(b.get_combined_minimum_size().x)
+	assert_eq(ProgramSim.palette_width(PseudoLang.palette_labels(c["blocks"], c["procedures"])), real,
+		"a estimativa conta a largura mínima dos rótulos curtos")
+
+
+func w_count(c: Dictionary) -> int:
+	return PseudoLang.palette_labels(c["blocks"], c["procedures"]).size() + 2 + int(c["scenarios"].size() > 1)

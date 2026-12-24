@@ -11,7 +11,7 @@ static func is_correct(challenge: Dictionary, answer: Variant) -> bool:
 
 ## Resultado do simulador para a resposta (a tela mostra o motivo do erro).
 ## Motivos além dos do ProgramSim: "too_many_blocks", "too_big" (M8B-03) e
-## "call_in_def" (8c: um procedimento chamando outro).
+## "call_in_def" (8c: um procedimento chamando outro) e "for_in_def" (M8C-03).
 static func result(challenge: Dictionary, answer: Variant) -> Dictionary:
 	if not answer is Dictionary:
 		return {"reason": ProgramSim.INVALID, "steps": []}
@@ -26,6 +26,8 @@ static func result(challenge: Dictionary, answer: Variant) -> Dictionary:
 			reason = "too_big"
 		elif why == ProgramSim.CALL_IN_DEF:
 			reason = "call_in_def"
+		elif why == ProgramSim.FOR_IN_DEF:
+			reason = "for_in_def"
 		return {"reason": reason, "steps": []}
 	var limit = challenge.get("max_blocks", 0)
 	if (limit is int or limit is float) and limit > 0 and ProgramSim.count_blocks(program) > limit:

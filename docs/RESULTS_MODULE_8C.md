@@ -70,6 +70,22 @@
 | L3 | nomes repetidos aceitos | reprova |
 | L4 | `chamar` aceito em `blocks` | reprova |
 
+## 3b. Correções da auditoria (M8C-01 a M8C-05)
+Auditoria: REPROVADO, com 3 achados MÉDIOS e 2 BAIXOS, sem CRÍTICO nem ALTO. Todos corrigidos:
+- **M8C-01:** um `definir` dentro de outra definição passava no check e abria a recursão (até os 500 passos, ou um erro de script). Agora é recusado (`depth != 1 or in_def`). Testes: os casos de recursão e de definição de dentro chamada de fora.
+- **M8C-02:** a regra de largura não valia para todos os rótulos.
+  - (a) Com até 7 botões, a tela usava uma linha só para blocos e ações, e o Rodar podia sair da tela. Agora a tela também usa duas linhas quando a linha única, estimada com os rótulos das ações, passaria de 460. Teste com 2 procedimentos de 12 letras e 2 mapas.
+  - (b) Rótulos curtos estavam subestimados. Cada botão agora conta no mínimo `PALETTE_MIN_W` = 41 (igual a `BUTTON_HEIGHT`, conferido em teste). A estimativa bate com os botões reais com "ir" e "vo".
+- **M8C-03:** um `para cada` dentro de um procedimento chamado de dentro do laço apagava o pedido no meio. Agora é recusado (`FOR_IN_DEF`), com a mensagem "O para cada não pode ficar dentro de um comando que você criou.". Testes no simulador, no validador e na tela (montado por toques na fila com árvores).
+- **M8C-04:** nova asserção: o passo depois do laço tem item -1.
+- **M8C-05:** testes de gramática para os dois blocos novos dentro de definição.
+
+Mutações da correção (com o vigia):
+- R1 (definir aninhado), R2 e R2w (para_cada em definição, simulador e tela), R3 (sem a largura mínima), R4 (sem as duas linhas automáticas) e R5 (sem o motivo `for_in_def` no validador): todas reprovam.
+- R6 (sem o ramo `for_in_def` na mensagem) passou, mas é equivalente: o ramo genérico já monta `prog_<motivo>`. O ramo redundante foi retirado.
+
+GUT: **347/347**. Verificador: 0 erros.
+
 - **Tablet (APK 0.8.2, com aviso prévio ao usuário):** a instalação passou sem pedir confirmação.
   - Os 2 desafios do 8b que faltavam no save foram resolvidos só com toques. O botão e/ou aparece desativado com um sensor só (M8B-04).
   - **Procedimento:** a definição foi enchida e o programa principal montado só com toques (13 de 14 blocos). A animação entra na definição. Resposta certa, a 60 FPS.
