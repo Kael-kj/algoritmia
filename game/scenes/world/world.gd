@@ -747,8 +747,8 @@ func _log(message: String) -> void:
 		print("[world] " + message)
 
 
-## Pode mostrar um aviso da jornada (Módulo 10b)? Só com o herói livre e o
-## letreiro do HUD parado (nome do mapa, nível ganho).
+## Pode mostrar um aviso da jornada (Módulo 10b)? Só com o herói livre e parado
+## (o "visto" é salvo na hora; M10B-03) e o letreiro do HUD parado.
 func can_show_notice() -> bool:
 	return not _busy and current != null and not _in_overlay() and not event_player.running \
-		and player.controls_enabled and not hud.title_busy()
+		and player.controls_enabled and not player.is_moving() and not hud.title_busy()

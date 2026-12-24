@@ -309,3 +309,28 @@ func test_aviso_nao_visto_volta_depois_de_fechar_o_app() -> void:
 	GameState.reset()
 	await _open(SaveManager.load_game())
 	assert_eq(world.journey_watcher.pending, [], "visto não volta")
+
+
+func test_aviso_espera_o_heroi_parar() -> void:
+	# M10B-03: com o herói andando o save recusa, e o "visto" não iria para o disco.
+	await _open(SaveData.build("village", Vector2i(24, 10), "left", [], 0, 0))
+	await _until_idle()
+	Input.action_press("move_left")
+	await wait_process_frames(4)
+	GameState.mark_done("lg.tutorial.sequencia.001")
+	await wait_process_frames(3)
+	var moving := world.player.is_moving()
+	var shown := GameState.has_flag("ach_seen.primeiro_desafio")
+	Input.action_release("move_left")
+	assert_true(moving, "o herói estava andando")
+	assert_false(shown, "o aviso esperou")
+	await _until_shown(ContentDB.text("ach_notice") % ["Primeiro passo"])
+	assert_true("ach_seen.primeiro_desafio" in SaveManager.load_game()["flags"], "parado: visto vai no save")
+
+
+## Espera o letreiro do nome do mapa sair.
+func _until_idle() -> void:
+	var t := 0.0
+	while world.hud.title_busy() and t < 6.0:
+		await wait_seconds(0.1)
+		t += 0.1
