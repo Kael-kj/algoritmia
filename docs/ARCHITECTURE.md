@@ -368,3 +368,7 @@ Reconfirmar limites em supabase.com/pricing no Módulo 8a.
 - **Regras:** `Achievements` (puro) tira o estado das flags (`seal.*`, `done.*`, `duel.won.*`) e do nível, e diz o que foi ganho agora (`ach.<id>`, `journal.<id>`).
 - **No mundo:** `JourneyWatcher` confere tudo no quadro seguinte a cada mudança de flag ou de nível, e também logo antes de gravar o save, para a conquista ir junto. Os avisos esperam o herói livre (`World.can_show_notice`) e o letreiro do HUD parado. Ao carregar um save, o progresso antigo é ganho **sem aviso**.
 - **Telas:** `scenes/ui/journey/` (`JourneyScreen` e as telas de Selos, Conquistas e Diário), abertas pelo `PauseMenu` em grade de 2 colunas. O Voltar e o Esc voltam da entrada do diário para a lista, da tela para o menu e do menu para o jogo. Um intervalo mínimo entre dois Voltar evita que o Voltar duplo do Android feche o menu junto com a tela.
+
+## Currículo (Módulo 11)
+- **Conteúdo:** `content/pt_BR/curriculum.json` (8 Selos com conceitos, blocos, condições, palavras-chave e tamanho máximo, mais a ordem da jornada). Só o verificador lê: o jogo não carrega o currículo.
+- **Regra pura:** `CurriculumData` confere o formato (`parse`), tira os conceitos de um desafio (`concepts_of`: declarados, blocos da paleta e da solução, condições compostas e palavras-chave do código pelo `SyntaxTokenizer`), mede a solução (`size_of`) e aplica as regras pedagógicas na ordem (`check`). O `ContentLinter` liga tudo (`_check_curriculum`, código `bad_curriculum`).

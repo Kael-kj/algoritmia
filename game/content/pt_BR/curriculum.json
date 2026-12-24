@@ -1,0 +1,24 @@
+{
+  "seals": [
+    {"seal": 1, "concepts": ["sequencia", "algoritmo"], "blocks": ["andar", "virar", "pegar"], "conditions": [], "words": [], "max_size": 8},
+    {"seal": 2, "concepts": ["repeticao"], "blocks": ["repita"], "conditions": [], "words": ["repita", "vezes"], "max_size": 8},
+    {"seal": 3, "concepts": ["condicao"], "blocks": ["se"], "conditions": [], "words": ["se", "senão", "então"], "max_size": 10},
+    {"seal": 4, "concepts": ["variavel", "operador"], "blocks": ["atribuir"], "conditions": ["var"], "words": [], "max_size": 10},
+    {"seal": 5, "concepts": ["repetir_enquanto"], "blocks": ["enquanto"], "conditions": [], "words": ["enquanto", "faça"], "max_size": 12},
+    {"seal": 6, "concepts": ["logica_combinada"], "blocks": [], "conditions": ["and", "or"], "words": ["e", "ou"], "max_size": 12},
+    {"seal": 7, "concepts": ["procedimento"], "blocks": ["definir", "chamar"], "conditions": [], "words": ["procedimento", "definir", "retorne"], "max_size": 14},
+    {"seal": 8, "concepts": ["lista"], "blocks": ["para_cada", "entregar"], "conditions": [], "words": ["para", "cada", "em"], "max_size": 16}
+  ],
+  "journey_order": [
+    {"challenge": "lg.tutorial.caminho.001", "seal": 1},
+    {"challenge": "lg.tutorial.sequencia.001", "seal": 1},
+    {"challenge": "lg.tutorial.ordem.001", "seal": 1},
+    {"challenge": "lg.tutorial.duelo_lia.001", "seal": 1},
+    {"challenge": "lg.tutorial.duelo_lia.002", "seal": 1},
+    {"challenge": "lg.tutorial.duelo_lia.003", "seal": 1},
+    {"challenge": "lg.tutorial.duelo_lia.004", "seal": 1},
+    {"challenge": "lg.tutorial.duelo_iris.001", "seal": 1},
+    {"challenge": "lg.tutorial.duelo_iris.002", "seal": 1},
+    {"challenge": "lg.tutorial.chaves.001", "seal": 2}
+  ]
+}

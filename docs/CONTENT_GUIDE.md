@@ -318,6 +318,42 @@ Três arquivos em `content/pt_BR/`, conferidos pelo código `bad_journey`:
 
 O aviso de conquista e o de entrada nova saem uma vez só, quando o herói fica livre. O progresso que já vinha no save de uma versão anterior é ganho sem aviso.
 
+## 6d. Currículo e guia pedagógico (Módulo 11)
+
+Arquivo `content/pt_BR/curriculum.json`, formato no topo de `scripts/logic/curriculum_data.gd`. Ele tem duas partes:
+
+- **`seals`:** os 8 Selos, na ordem do ADR-019. Cada um diz:
+  - os conceitos que apresenta (o primeiro é o principal);
+  - os blocos, as condições (`var`, `and`, `or`) e as palavras-chave do pseudocódigo que libera;
+  - o tamanho máximo da solução (`max_size`, em blocos no montar o programa e em linhas nos outros tipos).
+- **`journey_order`:** a lista, em ordem, dos desafios que o aluno encontra (terminais e duelos), cada um com o seu Selo. O Selo nunca volta.
+
+**Regras do verificador** (código `bad_curriculum`), só para os desafios da `journey_order`:
+
+| Regra | Reprova |
+|---|---|
+| Pré-requisito | conceito de um Selo depois do Selo do desafio, ou conceito fora do currículo |
+| Uma ideia nova | mais de 1 conceito que nenhum desafio anterior da ordem usou |
+| Tamanho | solução maior que o `max_size` do Selo |
+| Queda de dificuldade | dificuldade que cai mais de 1 entre dois desafios seguidos |
+| Guardião | duelo de guardião do Selo n com desafio de Selo maior que n |
+| Ordem | desafio inexistente, repetido, de outra linguagem que não `logica`, ou Selo que volta |
+
+Os conceitos de um desafio são os declarados em `concepts` **mais** os que saem do que ele usa. Bloco da paleta ou da solução, condição composta e palavra-chave do código (fora de texto entre aspas) contam como o conceito principal do Selo que os libera. Assim, um `se` escondido num desafio de sequência é pego.
+
+### Como escrever um Selo
+1. **Ver → praticar → criar.**
+   - **Ver:** primeiro, um desafio que mostra a ideia (múltipla escolha ou ordenar).
+   - **Praticar:** depois, desafios curtos que usam a ideia.
+   - **Criar:** no fim, um montar o programa avaliado pelo objetivo, em que qualquer solução que funcione vale.
+2. **Uma ideia nova por desafio.** Apresente `sequencia` e `algoritmo` em desafios diferentes; o mesmo vale para `variavel` e `operador`.
+3. **Do concreto ao abstrato:** ações e setas, depois blocos com palavras, depois pseudocódigo.
+4. **Dificuldade sobe devagar.** Ela pode cair 1 nível para respirar, nunca de 3 para 1.
+5. **Explicação é fechamento, dica é empurrão.** No duelo, a explicação só aparece no acerto.
+6. **Duelos:** a guardiã de um Selo só usa desafios até aquele Selo. Os rivais revisam o que veio antes.
+
+O conteúdo de hoje (a vitrine da casa, dos Módulos 8a–8c) fica fora da `journey_order` até o Capítulo 1 (Módulo 12). Ele substitui a vitrine e entra na ordem.
+
 ## 7. Códigos de erro
 
 | Código | Significa |
@@ -342,6 +378,7 @@ O aviso de conquista e o de entrada nova saem uma vez só, quando o herói fica 
 | `bad_map` | Mapa inválido ou com referência quebrada (seção 6). |
 | `text_in_code` | Frase (3+ palavras) numa string de `.gd` (inclusive `"""` em várias linhas), cópia de um texto do conteúdo num `.gd` ou `.tscn`, ou bloco de texto técnico sem fim. Texto do jogo vai para `content/`. |
 | `bad_program` | Montar o programa: grade inválida (torta, maior que 8×6, sem herói ou com dois, letra desconhecida, sem objetivo) ou `solution` que não funciona, usa bloco fora da paleta ou passa de `max_blocks`. |
+| `bad_curriculum` | Currículo (seção 6d): formato do `curriculum.json` ou regra pedagógica quebrada na ordem da jornada. |
 
 ### Mensagens técnicas em `.gd`
 O `text_in_code` ignora comentários e as strings de linhas que **chamam** `push_error`, `push_warning`, `print`, `printerr`, `print_debug`, `assert`, `_log`, `_fail`, `_err` ou `invalid` (mensagens para quem desenvolve, não para o jogador). A chamada precisa estar no código: `print(` num comentário, dentro de uma string ou como parte de outro nome (`blueprint(`) não libera a linha. Para outra string técnica, ponha `# texto técnico` no fim da linha; para várias linhas (ex.: JavaScript), envolva com `# texto técnico: início` e `# texto técnico: fim`. Um bloco sem o `fim` é erro.

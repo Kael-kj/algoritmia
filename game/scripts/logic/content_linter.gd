@@ -83,7 +83,7 @@ const COPY_PREFIX := 24
 const CODES := ["bad_json", "bad_manifest", "schema_version", "bad_id", "duplicate_id",
 	"unknown_type", "unknown_field", "missing_field", "bad_type", "bad_answer", "blank_count",
 	"bad_points", "empty_text", "text_too_long", "bad_code", "missing_challenge",
-	"bad_dialogue", "bad_map", "text_in_code", "bad_program", "bad_duel", "bad_event", "bad_journey"]
+	"bad_dialogue", "bad_map", "text_in_code", "bad_program", "bad_duel", "bad_event", "bad_journey", "bad_curriculum"]
 
 var errors: Array = []
 
@@ -108,6 +108,7 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 
 	var seen := {}  # id do desafio → tipo
 	var difficulty := {}  # id do desafio → dificuldade (tamanho mínimo do duelo, Módulo 10c)
+	var full := {}  # id do desafio → desafio válido (currículo, Módulo 11)
 	var texts := []  # textos do conteúdo (para achar cópias em .gd/.tscn)
 	for name in regions:
 		var where := "regions/%s.json" % [name]
@@ -125,6 +126,7 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 			else:
 				seen[cid] = str(c.get("type", ""))
 				difficulty[cid] = int(c.get("difficulty", 1))
+				full[cid] = c
 
 	var runners := {}  # arquivo de diálogo → DialogueRunner válido
 	for name in dialogues:
@@ -167,6 +169,9 @@ func lint_bundle(bundle: Dictionary, sprite_exists: Callable = Callable()) -> Ar
 				playable.erase(str(c))
 		_check_journey(bundle, playable, texts)
 
+	if bundle.has("curriculum"):
+		_check_curriculum(bundle["curriculum"], full, duels)
+
 	if bundle.has("ui"):
 		check_ui(bundle["ui"], sprite_exists)
 
@@ -192,6 +197,7 @@ static func load_project() -> Dictionary:
 		"journey": _read_json(CONTENT_ROOT + "journey.json"),
 		"achievements": _read_json(CONTENT_ROOT + "achievements.json"),
 		"journal": _read_json(CONTENT_ROOT + "journal.json"),
+		"curriculum": _read_json(CONTENT_ROOT + "curriculum.json"),
 		"maps": {},
 		"sources": {},
 	}
@@ -1099,3 +1105,15 @@ static func _collect_key(v: Variant, key: String, out: Dictionary) -> void:
 	elif v is Array:
 		for x in v:
 			_collect_key(x, key, out)
+
+
+## Currículo (Módulo 11, ADR-019): formato do curriculum.json e as regras
+## pedagógicas na ordem da jornada (código bad_curriculum).
+func _check_curriculum(data: Variant, challenges: Dictionary, duels: Dictionary) -> void:
+	var parsed := CurriculumData.parse(data)
+	var guardians := {}
+	for id in duels:
+		if duels[id]["kind"] == "guardian":
+			guardians[id] = {"seal": int(duels[id]["seal"]), "challenges": duels[id]["challenges"]}
+	for e in parsed["errors"] + CurriculumData.check(parsed, challenges, guardians):
+		_err("bad_curriculum", e["where"], e["message"])

@@ -155,6 +155,7 @@
   - **Do concreto ao abstrato:** ações e setas, depois blocos com palavras, depois pseudocódigo pt-BR.
   - **Python só depois da 1.0**, como tradução dos 8 Selos.
   - **Ordem dos Selos:** Sequência, Repetição, Condição, Variáveis, Repetir enquanto, Lógica combinada, Procedimentos e Listas.
+- **Implementação (Módulo 11, 2026-12-24):** `curriculum.json` + `CurriculumData`, código `bad_curriculum`, só na ordem da jornada; os conceitos saem também dos blocos, das condições e das palavras-chave (CONTENT_GUIDE §6d).
 - **Garantia:** o verificador de conteúdo (Módulo 11) reprova:
   - conceito usado antes de ser apresentado;
   - mais de um conceito novo num desafio;
