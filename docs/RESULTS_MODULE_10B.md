@@ -39,6 +39,11 @@
   O progresso do save foi ganho sem aviso.
 - **iPhone:** com o usuário, depois da publicação.
 
+## 3b. Correções da auditoria (M10B-01, M10B-02)
+- **M10B-01:** se o app fechasse com o aviso ainda na fila (por exemplo, na tela de acerto), o aviso se perdia. Agora o aviso mostrado liga `ach_seen.<id>` / `journal_seen.<id>`, e o jogo salva na hora. O que foi ganho e ainda não visto volta depois de carregar. O progresso que veio de um save antigo é ganho já marcado como visto.
+- **M10B-02:** o verificador recusa uma condição de flag que nenhum conteúdo liga. Valem um `set_flag` de diálogo, cena, duelo ou mapa, ou uma flag que o jogo liga sozinho: `event.<id>`, `duel.won.<id>`, `seal.<n>`, `door_open.<id>` e `done.<id>`. Também recusa uma conquista que pede mais desafios do que o conteúdo tem.
+- **Mutações das correções:** C1–C7, 7 de 7 pegas. **GUT:** 436 testes.
+
 ## 4. Limites conhecidos
 - Nomes dos Selos, conquistas e textos do diário são provisórios e passam pelo usuário nos capítulos.
 - Os Selos 2 a 8 só podem ser ganhos quando existirem as cidades dos capítulos.

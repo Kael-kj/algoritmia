@@ -313,7 +313,7 @@ Três arquivos em `content/pt_BR/`, conferidos pelo código `bad_journey`:
   - `{"level": n}` (2 até o nível máximo);
   - `{"challenges": n}` (desafios feitos);
   - `{"duels": n}` (duelos vencidos).
-  Ganhar liga a flag `ach.<id>`. A tela mostra o nome das que faltam, com "?" no lugar da descrição.
+  Ganhar liga a flag `ach.<id>`. A flag da condição precisa ser ligada por algum conteúdo (um `set_flag`) ou pelo próprio jogo (`event.<id>`, `duel.won.<id>`, `seal.<n>`, `door_open.<id>` ou `done.<id>`). A tela mostra o nome das que faltam, com "?" no lugar da descrição.
 - **`journal.json`**: `{"entries": [...]}`, cada uma com `id`, `title` (até 28), `text` (até 240), `example` (pseudocódigo, até 8 linhas) e `if` com **uma** condição: `{"flag": "x"}` ou `{"done": "<id do desafio>"}`. Liberar liga a flag `journal.<id>`. O exemplo passa pelas mesmas regras do código de um desafio de lógica (indentação de 4 espaços, aspas duplas, nada sem fechar).
 
 O aviso de conquista e o de entrada nova saem uma vez só, quando o herói fica livre. O progresso que já vinha no save de uma versão anterior é ganho sem aviso.

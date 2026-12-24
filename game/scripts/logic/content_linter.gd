@@ -982,6 +982,18 @@ func _check_journey(bundle: Dictionary, seen: Dictionary, texts: Array) -> void:
 		bundle.get("journal"), func(id: String) -> bool: return seen.has(id))
 	for e in parsed["errors"]:
 		_err("bad_journey", e["where"], e["message"])
+	var produced := _produced_flags(bundle, seen)
+	var check_flag := func(where: String, f: String) -> void:
+		if not produced.has(f):
+			_err("bad_journey", where, "nenhum conteúdo liga a flag '%s' (a condição nunca vale)" % [f])
+	for a in parsed["achievements"]:
+		if a["when"].has("flag"):
+			check_flag.call("achievements.json %s" % [a["id"]], str(a["when"]["flag"]))
+		if a["when"].has("challenges") and not seen.is_empty() and int(a["when"]["challenges"]) > seen.size():
+			_err("bad_journey", "achievements.json %s" % [a["id"]], "pede %d desafios, mas o conteúdo tem %d" % [int(a["when"]["challenges"]), seen.size()])
+	for e in parsed["journal"]:
+		if e["if"].has("flag"):
+			check_flag.call("journal.json %s" % [e["id"]], str(e["if"]["flag"]))
 	for s in parsed["seals"]:
 		texts.append(s["name"])  # o conceito é uma palavra solta (aparece em comentários)
 	for a in parsed["achievements"]:
@@ -1012,3 +1024,46 @@ func _check_duels(data: Variant, seen: Dictionary, sprite_exists: Callable, text
 			texts.append(d[k])
 		ok[id] = d
 	return ok
+
+
+## Flags que algum conteúdo liga (Módulo 10b, M10B-02): os "set_flag" de diálogos,
+## eventos, duelos e mapas, mais as que o jogo liga sozinho (cena feita, duelo
+## vencido, Selo, porta aberta, desafio feito).
+static func _produced_flags(bundle: Dictionary, challenges: Dictionary) -> Dictionary:
+	var out := {}
+	for key in ["dialogues", "events", "duels", "maps"]:
+		_collect_set_flags(bundle.get(key), out)
+	var events = bundle.get("events")
+	if events is Dictionary and events.get("events") is Array:
+		for ev in events["events"]:
+			if ev is Dictionary:
+				out[EventData.DONE_PREFIX + str(ev.get("id", ""))] = true
+	var duels = bundle.get("duels")
+	if duels is Dictionary and duels.get("duels") is Array:
+		for d in duels["duels"]:
+			if d is Dictionary:
+				out[DuelData.won_flag(str(d.get("id", "")))] = true
+	for n in range(1, JourneyData.SEAL_COUNT + 1):
+		out[DuelData.seal_flag(n)] = true
+	var maps: Dictionary = bundle.get("maps", {})
+	for id in maps:
+		var m = maps[id]
+		if m is Dictionary and m.get("doors") is Array:
+			for door in m["doors"]:
+				if door is Dictionary and door.has("id"):
+					out[GameState.DOOR_PREFIX + str(door["id"])] = true
+	for cid in challenges:
+		out[DialogueRunner.DONE_PREFIX + str(cid)] = true
+	return out
+
+
+static func _collect_set_flags(v: Variant, out: Dictionary) -> void:
+	if v is Dictionary:
+		for k in v:
+			if k == "set_flag" and v[k] is String:
+				out[v[k]] = true
+			else:
+				_collect_set_flags(v[k], out)
+	elif v is Array:
+		for x in v:
+			_collect_set_flags(x, out)

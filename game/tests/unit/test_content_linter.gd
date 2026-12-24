@@ -658,6 +658,10 @@ func test_jornada_com_o_conteudo_real() -> void:
 		"aspas simples": func(b): b["journal"]["entries"][0]["example"] = "falar('oi')",
 		"desafio inexistente": func(b): b["journal"]["entries"][0]["if"] = {"done": "lg.tutorial.nao_existe.001"},
 		"8 Selos faltando": func(b): b["journey"]["seals"].pop_back(),
+		"flag que ninguém liga (M10B-02)": func(b): b["achievements"]["achievements"][0]["when"] = {"flag": "flag_que_ninguem_liga"},
+		"evento que não existe": func(b): b["achievements"]["achievements"][0]["when"] = {"flag": "event.cena_que_nao_existe"},
+		"mais desafios que o conteúdo": func(b): b["achievements"]["achievements"][0]["when"] = {"challenges": 999},
+		"flag do diário que ninguém liga": func(b): b["journal"]["entries"][0]["if"] = {"flag": "ninguem_liga"},
 	}
 	for k in cases:
 		var b: Dictionary = base.duplicate(true)
@@ -665,3 +669,13 @@ func test_jornada_com_o_conteudo_real() -> void:
 		var codes := _duel_codes(b)
 		assert_true("bad_journey" in codes, k)
 		assert_eq(codes.filter(func(c): return c != "bad_journey"), [], k + ": só bad_journey")
+
+
+func test_flags_que_o_jogo_liga_valem_na_conquista() -> void:
+	# M10B-02: set_flag de diálogo, cena feita, duelo vencido, Selo, porta e desafio.
+	var base := _duel_bundle()
+	for f in ["house_key", "event.gabriel_rota", "duel.won.iris_vila", "seal.3",
+			"door_open.route_1", "done.lg.tutorial.caminho.001"]:
+		var b: Dictionary = base.duplicate(true)
+		b["achievements"]["achievements"][0]["when"] = {"flag": f}
+		assert_eq(_duel_codes(b), [], f)

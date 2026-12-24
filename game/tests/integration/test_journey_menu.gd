@@ -289,3 +289,23 @@ func test_esc_volta_da_tela_para_o_menu() -> void:
 	await wait_process_frames(2)
 	assert_false(menu.achievements_screen.visible)
 	assert_true(menu.is_open())
+
+
+func test_aviso_nao_visto_volta_depois_de_fechar_o_app() -> void:
+	# M10B-01: o app fecha com o aviso na fila (tela de acerto aberta).
+	await _open()
+	GameState.mark_done("lg.tutorial.sequencia.001")
+	assert_true(world.save_now(true), "o save da hora (M8B-02)")
+	world.free()
+	GameState.reset()
+	await _open(SaveManager.load_game())
+	var notice := ContentDB.text("ach_notice") % ["Primeiro passo"]
+	assert_true(notice in world.journey_watcher.pending, "o aviso volta para a fila")
+	await _until_shown(notice)
+	assert_eq(world.hud.map_title.text, notice, "e aparece")
+	assert_true(GameState.has_flag("ach_seen.primeiro_desafio"), "marcado como visto")
+	assert_true("ach_seen.primeiro_desafio" in SaveManager.load_game()["flags"], "visto já vai no save")
+	world.free()
+	GameState.reset()
+	await _open(SaveManager.load_game())
+	assert_eq(world.journey_watcher.pending, [], "visto não volta")
