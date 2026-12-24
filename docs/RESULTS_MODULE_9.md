@@ -81,6 +81,7 @@
 - **M9-05:** teste de que trocar de mapa esquece a fuga.
 - **M9-06:** subir de nível ao resolver um desafio no mundo mostra "Você subiu para o nível N!" quando o desafio fecha.
 - **M9-07:** os duelos usam só desafios de lógica.
+- **Depois da aprovação:** testes para M9-08 (aviso de nível guardado no duelo) e M9-09 (a animação vai até o fim); mutações N4 e N5 pegas. GUT: 389 testes.
 - **Mutações das correções:** R1–R9, 9 de 9 pegas (inclui as duas que o Auditor viu sobreviver: tipo sem tela e `_ignored.clear()`).
 - **GUT:** 388 testes passando; verificador com 0 erros; `BUILD_GAME_OK`.
 

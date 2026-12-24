@@ -56,7 +56,7 @@
 - **Conselheiro Gabriel (RF-14, ADR-015):** autorização confirmada (inclusive repositório público e histórico permanente); sprite `mentor.png`, fora da CC BY/MIT.
 
 ### Em andamento
-Módulo 9 (duelos de lógica): plano aprovado (`docs/PLAN_MODULE_9.md`), implementando.
+Módulo 9 (duelos de lógica): **APROVADO** na re-auditoria (`docs/AUDIT_MODULE_9.md`, `docs/RESULTS_MODULE_9.md`). Versão 0.9.0, 389 testes. Tablet: rival, guardiã, erro, acerto, fuga e Voltar na animação conferidos (60 FPS). Publicação autorizada pelo usuário; falta o teste no iPhone para a tag `m-9`.
 
 ### Problemas conhecidos
 - Docker/WSL2 adiado (ADR-013), agora suspenso: a 1.0 não tem backend (ADR-018). O usuário rodou DISM e `sfc /scannow` no Windows (arquivos corrompidos reparados).
@@ -66,8 +66,9 @@ Módulo 9 (duelos de lógica): plano aprovado (`docs/PLAN_MODULE_9.md`), impleme
 - Pendentes do Auditor: M8C-06 (estimativa de largura 1 px abaixo em rótulos de 12 letras; rever se o limite ou a fonte mudar), M8B-05 (aviso no verificador para o pior caso de layout → Módulos 11–13), reordenar linhas arrastando (desvio do 8a, ainda em aberto), M5C-04 (leitor de tela e texto grande com a cor por cima → Módulo 15), M7-09 (no navegador, fechar a aba logo depois de salvar pode perder a última gravação; não observado no iPhone), M6-R2 (parado na porta segurando não vira; sem efeito prático), M6-06 (NPC descartado vira parede; o verificador pega), M5B-04 (vetores de `alternatives` e achar o bug sem conserto → Módulo 8b), M5B-R3 (bloqueio de 150 ms depois de rolar: rever se perder toque), M5B-S1 (teste da barra pode provar o sentido; o usuário preferiu manter), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
 
 ### Próxima tarefa
-1. Implementar o **Módulo 9** (duelos).
-2. Informar a versão do iOS para liberar a tag `m-1`.
+1. Teste do Módulo 9 no iPhone (usuário) e tag `m-9`.
+2. Planejar o **Módulo 10** (mundo da jornada).
+3. Informar a versão do iOS para liberar a tag `m-1`.
 
 ### Testes executados nesta sessão
 - GUT 242/242 local e no CI (Módulo 5c); 11 mutações reprovam (7 + 4 das correções); fuzz do tokenizador (300 × 4 linguagens; o Auditor rodou 16.000).

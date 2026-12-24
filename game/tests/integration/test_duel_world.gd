@@ -291,6 +291,7 @@ func test_voltar_na_animacao_do_programa_conta_a_tentativa() -> void:
 	Input.parse_input_event(key)
 	await wait_process_frames(2)
 	assert_eq(cs.duel_outcome, "wrong", "o Voltar pulou a animação e a resposta contou")
+	assert_false(w.grid.is_playing(), "a animação foi até o fim (M9-09)")
 	cs.back()  # o mesmo Voltar chega de novo como aviso do sistema
 	await wait_process_frames(1)
 	assert_true(cs.is_open(), "fica aberto com a explicação")
@@ -391,3 +392,21 @@ func test_subir_de_nivel_fora_do_duelo_mostra_o_aviso() -> void:
 	await wait_process_frames(3)
 	assert_eq(world.hud.map_title.text, ContentDB.text("duel_level_up") % [2])
 	assert_gt(world.hud.map_title.modulate.a, 0.0, "aparecendo")
+
+
+func test_nivel_ganho_no_duelo_nao_avisa_de_novo_depois() -> void:
+	# M9-08: o duelo já mostra o nível novo; o próximo desafio no mundo não repete o aviso.
+	GameState.xp = 35
+	var ds := await _duel_lia()
+	for i in 3:
+		await _strike(true)
+	await _finish_duel()
+	assert_eq(GameState.level(), 2, "65: nível 2 pela vitória")
+	var id := "lg.tutorial.ordem.001"
+	assert_true(world.challenge_screen.open(id))
+	await wait_process_frames(2)
+	world.challenge_screen.choose(ContentDB.get_challenge(id)["answer"])
+	assert_eq(GameState.level(), 2, "sem nível novo agora")
+	world.challenge_screen.close()
+	await wait_process_frames(3)
+	assert_ne(world.hud.map_title.text, ContentDB.text("duel_level_up") % [2], "sem aviso repetido")
