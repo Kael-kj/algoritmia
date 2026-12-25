@@ -61,7 +61,7 @@
 - **Módulo 10c (desafios próprios por duelo): APROVADO** na re-auditoria (`docs/PLAN_MODULE_10C.md`, `docs/RESULTS_MODULE_10C.md`). Versão 0.10.2, 444 testes; CI 51670207274 e deploy 51670782027 verdes. Tablet e iPhone: funcionando (usuário). Tag **`m-10c`**.
 
 ### Em andamento
-Módulo 11 (currículo e verificador): plano aprovado (`docs/PLAN_MODULE_11.md`); implementado e **aprovado na re-auditoria** (M11-01 a 04 corrigidos) (`docs/RESULTS_MODULE_11.md`). Para o plano do Módulo 12 (M11-04): trocar `duelo_caio.003` (fala de enquanto) e `duelo_iris.003–005` (repita e se no guardião do Selo 1).
+Módulo 11 (currículo e verificador): plano aprovado (`docs/PLAN_MODULE_11.md`); implementado, **aprovado na re-auditoria** (M11-01 a 04 corrigidos) e publicado (v0.11.0; CI 51702127224, deploy 51702661510); falta conferir no iPhone para a tag `m-11` (`docs/RESULTS_MODULE_11.md`). Para o plano do Módulo 12 (M11-04): trocar `duelo_caio.003` (fala de enquanto) e `duelo_iris.003–005` (repita e se no guardião do Selo 1).
 
 **Pedido do usuário para depois do 11 (2026-12-24):** adaptar a tela à orientação do celular no site. No iPhone, na horizontal, o botão A e o Menu ficam cortados pela barra do Safari (área segura); na vertical, o mapa fica pequeno no meio com faixas cinzas grandes em cima e embaixo. Precisa de plano próprio.
 
