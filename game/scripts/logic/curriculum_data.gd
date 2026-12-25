@@ -19,6 +19,9 @@ const CONDITIONS := ["var", "and", "or"]
 const MAX_SIZE := 40
 ## A dificuldade pode cair no máximo isto entre dois desafios seguidos.
 const MAX_DROP := 1
+## Palavras-chave sem Selo: o "fim" fecha todos os blocos. Toda outra palavra do
+## PseudoLang precisa de um Selo (M11-01), para nenhuma escapar em silêncio.
+const NEUTRAL_WORDS := ["fim"]
 
 
 ## Confere o formato. Devolve {"seals": [8 Selos] ou [], "order": [{"challenge", "seal"}],
@@ -46,6 +49,9 @@ static func parse(d: Variant) -> Dictionary:
 		var why := _seal_error(s, i + 1, concepts, blocks, conds, words)
 		if not why.is_empty():
 			err.call(where, why)
+	for w in PseudoLang.KEYWORDS:
+		if not words.has(w) and not w in NEUTRAL_WORDS:
+			err.call("curriculum.json", "a palavra-chave '%s' não tem Selo" % [w])
 	if not out["errors"].is_empty():
 		return out
 	out["seals"] = seals
@@ -122,11 +128,16 @@ static func concepts_of(c: Dictionary, maps: Dictionary) -> Array:
 	return out
 
 
-## Textos de código do desafio (para as palavras-chave e o tamanho).
+## Textos de código do desafio (para as palavras-chave): o código (no completar,
+## com as fichas da resposta no lugar das lacunas; M11-01), as linhas, os consertos
+## e a opção certa da escolha quando ela é código (tem comando e palavra-chave).
 static func code_texts(c: Dictionary) -> Array:
 	var out := []
 	if c.get("code") is String:
-		out.append(c["code"])
+		out.append(_filled(c) if c.get("type") == "fill_blanks" else c["code"])
+	var right := _right_option(c)
+	if not right.is_empty() and _looks_like_code(right):
+		out.append(right)
 	for key in ["lines", "fixes"]:
 		if c.get(key) is Array:
 			for l in c[key]:
@@ -156,6 +167,7 @@ static func check(parsed: Dictionary, challenges: Dictionary, guardians: Diction
 	var maps := seal_maps(parsed["seals"])
 	var seen := {}
 	var prev_diff := -1
+	var prev_seal := 0
 	var order_seal := {}
 	for o in parsed["order"]:
 		var id: String = o["challenge"]
@@ -187,6 +199,10 @@ static func check(parsed: Dictionary, challenges: Dictionary, guardians: Diction
 		if size > limit:
 			errors.append({"where": where, "message": "tamanho %d passa do limite do Selo %d (%d)" % [size, n, limit]})
 		var diff := int(c.get("difficulty", 1))
+		# Um Selo novo pode recomeçar fácil (M11-03): a queda só conta dentro do Selo.
+		if prev_seal != n:
+			prev_diff = -1
+		prev_seal = n
 		if prev_diff >= 0 and prev_diff - diff > MAX_DROP:
 			errors.append({"where": where, "message": "a dificuldade cai de %d para %d (no máximo %d por vez)" % [prev_diff, diff, MAX_DROP]})
 		prev_diff = diff
@@ -257,6 +273,42 @@ static func _walk_cond(c: Variant, used: Dictionary) -> void:
 	if c.has("var"):
 		used["conditions"]["var"] = true
 
+
+
+## Código do completar com as fichas da resposta nas lacunas (nunca as distratoras).
+static func _filled(c: Dictionary) -> String:
+	var text := {}
+	if c.get("tokens") is Array:
+		for t in c["tokens"]:
+			if t is Dictionary:
+				text[str(t.get("id", ""))] = str(t.get("text", ""))
+	var blanks = c.get("answer", {}).get("blanks", []) if c.get("answer") is Dictionary else []
+	var parts: PackedStringArray = str(c["code"]).split("[__]")
+	var out := parts[0]
+	for i in range(1, parts.size()):
+		var id := str(blanks[i - 1]) if blanks is Array and i - 1 < blanks.size() else ""
+		out += text.get(id, "") + parts[i]
+	return out
+
+
+static func _right_option(c: Dictionary) -> String:
+	if not c.get("answer") is Dictionary or not c.get("options") is Array:
+		return ""
+	for o in c["options"]:
+		if o is Dictionary and str(o.get("id", "")) == str(c["answer"].get("option", "")):
+			return str(o.get("text", ""))
+	return ""
+
+
+## Opção que é código: o realce não dá erro e há comando e palavra-chave.
+static func _looks_like_code(text: String) -> bool:
+	var r := SyntaxTokenizer.tokenize(text, "logica")
+	if not str(r["error"]).is_empty():
+		return false
+	var kinds := {}
+	for t in r["tokens"]:
+		kinds[t["kind"]] = true
+	return kinds.has(SyntaxTokenizer.COMMAND) and kinds.has(SyntaxTokenizer.KEYWORD)
 
 static func _add(list: Array, x: String) -> void:
 	if not x in list:

@@ -339,7 +339,12 @@ Arquivo `content/pt_BR/curriculum.json`, formato no topo de `scripts/logic/curri
 | Guardião | duelo de guardião do Selo n com desafio de Selo maior que n |
 | Ordem | desafio inexistente, repetido, de outra linguagem que não `logica`, ou Selo que volta |
 
-Os conceitos de um desafio são os declarados em `concepts` **mais** os que saem do que ele usa. Bloco da paleta ou da solução, condição composta e palavra-chave do código (fora de texto entre aspas) contam como o conceito principal do Selo que os libera. Assim, um `se` escondido num desafio de sequência é pego.
+Os conceitos de um desafio são os declarados em `concepts` **mais** os que saem do que ele usa, e contam como o conceito principal do Selo que os libera:
+- os blocos da paleta e da solução, inclusive os aninhados;
+- as condições compostas;
+- as palavras-chave do código, fora de texto entre aspas e de comentário. Isso vale no código, nas linhas, nos consertos, no completar (com as fichas **da resposta** nas lacunas) e na opção **certa** da escolha quando ela é código, ou seja, quando tem um comando e uma palavra-chave. Prosa na opção não conta.
+
+Assim, um `se` escondido num desafio de sequência é pego. Toda palavra-chave do pseudocódigo tem um Selo, menos `fim`, que fecha todos os blocos: `não`, `verdadeiro` e `falso` são do Selo 3. A queda de dificuldade só conta **dentro** do mesmo Selo, então um Selo novo pode recomeçar no 1.
 
 ### Como escrever um Selo
 1. **Ver → praticar → criar.**

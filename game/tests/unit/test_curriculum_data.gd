@@ -151,3 +151,59 @@ func test_formato() -> void:
 		cases[k].call(d)
 		var msgs: Array = CurriculumData.parse(d)["errors"].map(func(e): return e["message"])
 		assert_true(_has(msgs, k), "%s: %s" % [k, msgs])
+
+
+# --- correções da auditoria (M11-01 a M11-03) ---------------------------------
+
+func test_fichas_do_completar_contam() -> void:
+	var c := {"id": "f", "language": "logica", "type": "fill_blanks", "difficulty": 1, "concepts": ["condicao"],
+		"code": "se frente livre [__] tem chave então\n    andar\nfim",
+		"tokens": [{"id": "t_e", "text": "e"}, {"id": "t_ou", "text": "ou"}, {"id": "t_x", "text": "enquanto"}],
+		"answer": {"blanks": ["t_e"]}}
+	var maps := CurriculumData.seal_maps(_seals())
+	var got := CurriculumData.concepts_of(c, maps)
+	assert_true("logica_combinada" in got, "a ficha da resposta: %s" % [got])
+	assert_false("repetir_enquanto" in got, "a ficha distratora não conta")
+	var msgs := _check([_choice("a", ["sequencia"]), _choice("b", ["condicao"]), c], [3, 3, 3])
+	assert_true(_has(msgs, "usa 'logica_combinada', do Selo 6"), str(msgs))
+
+
+func test_opcao_certa_que_e_codigo_conta() -> void:
+	var c := _choice("m", ["sequencia"])
+	c["options"] = [{"id": "a", "text": "enquanto não na_bandeira faça andar"}, {"id": "b", "text": "se der, ande"}]
+	c["answer"] = {"option": "a"}
+	var msgs := _check([c], [1])
+	assert_true(_has(msgs, "usa 'repetir_enquanto', do Selo 5"), str(msgs))
+	# Prosa não é código: "e" e "se" são palavras comuns do português.
+	var p := _choice("p", ["sequencia"])
+	p["options"] = [{"id": "a", "text": "Lavar e cortar as frutas"}, {"id": "b", "text": "se der, servir"}]
+	p["answer"] = {"option": "a"}
+	assert_eq(_check([p], [1]), [], "prosa na opção certa")
+	p["answer"] = {"option": "b"}
+	assert_eq(_check([p], [1]), [], "a opção errada nunca conta")
+
+
+func test_nao_verdadeiro_e_falso_tem_selo() -> void:
+	var c := {"id": "o", "language": "logica", "type": "order_lines", "difficulty": 1, "concepts": ["sequencia"],
+		"lines": [{"id": "l1", "text": "pronto ← verdadeiro"}, {"id": "l2", "text": "x ← não pronto"}]}
+	var msgs := _check([c], [1])
+	assert_true(_has(msgs, "usa 'condicao', do Selo 3"), str(msgs))
+	var d := _real()
+	d["seals"][2]["words"].erase("falso")
+	var errs: Array = CurriculumData.parse(d)["errors"].map(func(e): return e["message"])
+	assert_true(_has(errs, "a palavra-chave 'falso' não tem Selo"), str(errs))
+
+
+func test_consertos_do_achar_o_bug_contam() -> void:
+	var c := {"id": "b", "language": "logica", "type": "find_bug", "difficulty": 1, "concepts": ["sequencia"],
+		"lines": [{"id": "l1", "text": "andar"}, {"id": "l2", "text": "virar"}],
+		"fixes": [{"id": "a", "text": "repita 2 vezes"}, {"id": "b", "text": "pegar"}]}
+	var msgs := _check([c], [1])
+	assert_true(_has(msgs, "usa 'repeticao', do Selo 2"), str(msgs))
+
+
+func test_selo_novo_pode_recomecar_facil() -> void:
+	var list := [_choice("a", ["sequencia"], 1), _choice("b", ["sequencia"], 2), _choice("c", ["sequencia"], 3),
+		_program("d", ["andar", "repita"], [{"do": "andar"}], 1)]
+	assert_eq(_check(list, [1, 1, 1, 2]), [], "do 3 no fim do Selo 1 para o 1 no começo do Selo 2")
+	assert_true(_has(_check(list, [1, 1, 2, 2]), "a dificuldade cai de 3 para 1"), "dentro do Selo continua valendo")
