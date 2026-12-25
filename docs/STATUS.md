@@ -60,8 +60,10 @@
 
 - **Módulo 10c (desafios próprios por duelo): APROVADO** na re-auditoria (`docs/PLAN_MODULE_10C.md`, `docs/RESULTS_MODULE_10C.md`). Versão 0.10.2, 444 testes; CI 51670207274 e deploy 51670782027 verdes. Tablet e iPhone: funcionando (usuário). Tag **`m-10c`**.
 
+- **Módulo 11 (currículo e verificador): APROVADO** na re-auditoria (`docs/PLAN_MODULE_11.md`, `docs/RESULTS_MODULE_11.md`). Versão 0.11.0, 459 testes; CI 51702127224 e deploy 51702661510 verdes. Tablet e iPhone: funcionando (usuário). Tag **`m-11`**. Para o plano do Módulo 12 (M11-04): trocar `duelo_caio.003` (fala de enquanto) e `duelo_iris.003–005` (repita e se no guardião do Selo 1).
+
 ### Em andamento
-Módulo 11 (currículo e verificador): plano aprovado (`docs/PLAN_MODULE_11.md`); implementado, **aprovado na re-auditoria** (M11-01 a 04 corrigidos) e publicado (v0.11.0; CI 51702127224, deploy 51702661510); falta conferir no iPhone para a tag `m-11` (`docs/RESULTS_MODULE_11.md`). Para o plano do Módulo 12 (M11-04): trocar `duelo_caio.003` (fala de enquanto) e `duelo_iris.003–005` (repita e se no guardião do Selo 1).
+Planejar a adaptação da tela à orientação (pedido do usuário, abaixo).
 
 **Pedido do usuário para depois do 11 (2026-12-24):** adaptar a tela à orientação do celular no site. No iPhone, na horizontal, o botão A e o Menu ficam cortados pela barra do Safari (área segura); na vertical, o mapa fica pequeno no meio com faixas cinzas grandes em cima e embaixo. Precisa de plano próprio.
 
@@ -73,7 +75,7 @@ Módulo 11 (currículo e verificador): plano aprovado (`docs/PLAN_MODULE_11.md`)
 - Pendentes do Auditor: M8C-06 (estimativa de largura 1 px abaixo em rótulos de 12 letras; rever se o limite ou a fonte mudar), M8B-05 (aviso no verificador para o pior caso de layout → Módulos 11–13), reordenar linhas arrastando (desvio do 8a, ainda em aberto), M5C-04 (leitor de tela e texto grande com a cor por cima → Módulo 15), M7-09 (no navegador, fechar a aba logo depois de salvar pode perder a última gravação; não observado no iPhone), M6-R2 (parado na porta segurando não vira; sem efeito prático), M6-06 (NPC descartado vira parede; o verificador pega), M5B-04 (vetores de `alternatives` e achar o bug sem conserto → Módulo 8b), M5B-R3 (bloqueio de 150 ms depois de rolar: rever se perder toque), M5B-S1 (teste da barra pode provar o sentido; o usuário preferiu manter), M5A-04 (botões de 41 px no limite de 48 pt no Safari: rever se o layout mudar), M5A-07/08 (contrato da resposta e `rev`/`content_version` no evento → Módulos 7 e 8b), M4-R3/R5 (limites conhecidos do `text_in_code`), `m-1` (versão do iOS), fixar actions por SHA e PRs do Dependabot (Módulo 13), package id antes do Módulo 14, fonte 11 px (Módulo 13).
 
 ### Próxima tarefa
-1. Implementar o **Módulo 11** (currículo); depois, planejar a adaptação da tela à orientação (pedido do usuário).
+1. Planejar a adaptação da tela à orientação (pedido do usuário); depois, o **Módulo 12** (Capítulo 1).
 2. Informar a versão do iOS para liberar a tag `m-1`.
 
 ### Testes executados nesta sessão
