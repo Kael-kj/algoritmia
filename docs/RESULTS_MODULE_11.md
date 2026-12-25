@@ -41,3 +41,4 @@ Plano: `docs/PLAN_MODULE_11.md`, aprovado pelo usuário, inclusive a decisão de
     - `duelo_iris.003` a `005` usam repita e se no guardião do Selo 1.
 
     Os dois ficam fora da ordem; o Capítulo 1 precisa trocá-los.
+- **Re-auditoria: APROVADO**, sem achados novos.
